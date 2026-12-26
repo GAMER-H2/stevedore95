@@ -1,0 +1,62 @@
+x-stevedore95:
+  title: "Paperless-ngx"
+  icon: paperless-ngx
+  category: "Office & Productivity"
+  tagline: "The paperless office is finally here"
+  description: "Scans, reads and files your documents so you can search for them later."
+  website: https://docs.paperless-ngx.com
+  web:
+    service: paperless-ngx
+    port: 8000
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8010"
+    - key: DOCUMENTS
+      label: "Documents folder"
+      type: path
+      default: "{{media}}/documents"
+      help: "New files put in its inbox folder are filed automatically."
+    - key: ADMIN_USER
+      label: "Admin user"
+      type: text
+      default: "admin"
+    - key: ADMIN_PASSWORD
+      label: "Admin password"
+      type: password
+      default: ""
+    - key: SECRET_KEY
+      label: "Secret key"
+      type: password
+      default: ""
+
+services:
+  paperless-ngx:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    restart: unless-stopped
+    environment:
+      USERMAP_UID: ${PUID}
+      USERMAP_GID: ${PGID}
+      PAPERLESS_TIME_ZONE: ${TZ}
+      PAPERLESS_REDIS: redis://redis:6379
+      PAPERLESS_ADMIN_USER: ${ADMIN_USER}
+      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PAPERLESS_SECRET_KEY: ${SECRET_KEY}
+    ports:
+      - "${WEB_PORT}:8000"
+    volumes:
+      - ./data:/usr/src/paperless/data
+      - ${DOCUMENTS}/library:/usr/src/paperless/media
+      - ${DOCUMENTS}/inbox:/usr/src/paperless/consume
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    volumes:
+      - redis:/data
+
+volumes:
+  redis:

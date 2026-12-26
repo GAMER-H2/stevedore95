@@ -1,0 +1,33 @@
+x-stevedore95:
+  title: "Grafana"
+  icon: grafana
+  category: "Programming"
+  tagline: "Charts so good you'll print them"
+  description: "Dashboards and graphs for almost any data source."
+  website: https://grafana.com/oss/grafana
+  web:
+    service: grafana
+    port: 3000
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "3003"
+    - key: ADMIN_PASSWORD
+      label: "Password for admin"
+      type: password
+      default: ""
+
+services:
+  grafana:
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    ports:
+      - "${WEB_PORT}:3000"
+    volumes:
+      - data:/var/lib/grafana
+
+volumes:
+  data:

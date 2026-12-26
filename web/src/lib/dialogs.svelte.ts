@@ -1,0 +1,47 @@
+import type { IconName } from '../ui/icons'
+
+export interface Dialog {
+  id: number
+  title: string
+  message: string
+  icon: IconName
+  buttons: string[]
+  input?: { value: string; password?: boolean }
+  check?: { label: string; value: boolean }
+  resolve: (button: string | null) => void
+}
+
+export const dialogs = $state({ list: [] as Dialog[] })
+let nextId = 1
+
+function show(d: Omit<Dialog, 'id' | 'resolve'>): Promise<{ button: string | null; value: string; checked: boolean }> {
+  return new Promise((done) => {
+    const id = nextId++
+    dialogs.list.push({
+      ...d, id,
+      resolve(button) {
+        const i = dialogs.list.findIndex((x) => x.id === id)
+        if (i < 0) return
+        const [gone] = dialogs.list.splice(i, 1)
+        done({ button, value: gone!.input?.value ?? '', checked: gone!.check?.value ?? false })
+      },
+    })
+  })
+}
+
+export const alert = (message: string, title = 'Stevedore95', icon: IconName = 'info') =>
+  show({ title, message, icon, buttons: ['OK'] }).then(() => {})
+
+export const showError = (e: unknown, title = 'Error') => alert((e instanceof Error ? e.message : String(e)).replace(/^./, (c) => c.toUpperCase()), title, 'error')
+
+export const confirm = (message: string, title: string, ok = 'Yes', icon: IconName = 'question') =>
+  show({ title, message, icon, buttons: [ok, ok === 'Yes' ? 'No' : 'Cancel'] }).then((r) => r.button === ok)
+
+export const choose = (message: string, title: string, buttons: string[], icon: IconName = 'question') =>
+  show({ title, message, icon, buttons }).then((r) => r.button)
+
+export const confirmCheck = (message: string, title: string, ok: string, check: string, icon: IconName = 'warning') =>
+  show({ title, message, icon, buttons: [ok, 'Cancel'], check: { label: check, value: false } }).then((r) => ({ ok: r.button === ok, checked: r.checked }))
+
+export const prompt = (message: string, title: string, value = '') =>
+  show({ title, message, icon: 'question', buttons: ['OK', 'Cancel'], input: { value } }).then((r) => (r.button === 'OK' ? r.value : null))

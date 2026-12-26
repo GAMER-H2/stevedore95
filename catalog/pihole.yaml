@@ -1,0 +1,36 @@
+x-stevedore95:
+  title: "Pi-hole"
+  icon: pi-hole
+  category: "Internet & Network"
+  tagline: "Say goodbye to pop-up ads!"
+  description: "Blocks adverts and trackers for every device on your network."
+  website: https://pi-hole.net
+  notes: "Needs port 53. Ubuntu's own DNS helper uses that port: set DNSStubListener=no in /etc/systemd/resolved.conf and restart systemd-resolved first."
+  web:
+    service: pihole
+    port: 80
+    path: /admin
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8053"
+    - key: WEB_PASSWORD
+      label: "Web page password"
+      type: password
+      default: ""
+
+services:
+  pihole:
+    image: pihole/pihole:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      FTLCONF_webserver_api_password: ${WEB_PASSWORD}
+      FTLCONF_dns_listeningMode: ALL
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "${WEB_PORT}:80/tcp"
+    volumes:
+      - ./etc-pihole:/etc/pihole

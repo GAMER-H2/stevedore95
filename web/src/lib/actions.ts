@@ -1,0 +1,63 @@
+// Things you can do to containers and apps, shared by the desktop, menus and Settings.
+import { api, post, q } from './api'
+import { confirm, confirmCheck, showError } from './dialogs.svelte'
+import { webUrl } from './format'
+import { follow } from './jobs.svelte'
+import { refreshApps, server } from './state.svelte'
+import type { Container, JobView, Stack } from './types'
+import { open, openOnce } from './wm.svelte'
+
+export async function launch(c: Container) {
+  if (c.state !== 'running') {
+    if (await confirm(`${c.title} isn't running. Start it now?`, c.title)) await containerAction(c, 'start')
+    return
+  }
+  const url = webUrl(c, location.hostname.includes(':') ? `[${location.hostname.replace(/[[\]]/g, '')}]` : location.hostname)
+  if (url) window.open(url, '_blank', 'noopener')
+  else properties(c)
+}
+
+export const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: `${c.title} Properties` }, 'name')
+export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: `${c.title} - Log`, icon: 'notepad' })
+export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: `${c.title} - Terminal` })
+export const editStack = (name: string) => openOnce('compose', { name }, { title: `${name} - Compose Editor` }, 'name')
+export const stackOf = (c: Container) => server.stacks.find((s) => s.name === c.stack)
+
+export async function containerAction(c: Container, action: 'start' | 'stop' | 'restart' | 'remove') {
+  try {
+    await post(`/containers/${q(c.id)}/${action}`)
+  } catch (e) {
+    showError(e, c.title)
+  }
+  await refreshApps().catch(() => {})
+}
+
+export async function removeContainer(c: Container) {
+  const ok = await confirm(`Delete the container ${c.name}?\n\nIt isn't part of a compose app, so Stevedore95 can't recreate it.`, 'Confirm Delete', 'Delete', 'warning')
+  if (ok) await containerAction(c, 'remove')
+}
+
+export async function stackAction(s: Stack, action: 'up' | 'stop' | 'restart' | 'down' | 'update'): Promise<boolean> {
+  try {
+    return await follow(await post<JobView>(`/stacks/${q(s.name)}/${action}`))
+  } catch (e) {
+    showError(e, s.title)
+    return false
+  }
+}
+
+export async function removeStack(s: Stack) {
+  let files = false
+  if (s.inStacks) {
+    const r = await confirmCheck(`Remove ${s.title}?\n\nIts containers will be deleted. Its folder ${s.dir} is kept, so you can start it again later.`,
+      'Remove App', 'Remove', "Also delete the app's folder, settings and Docker volumes")
+    if (!r.ok) return
+    files = r.checked
+    if (files && !(await confirm(`This permanently deletes everything in\n${s.dir}\nand the app's Docker volumes. Files in other folders, such as your media, are not touched.`, 'Are you sure?', 'Delete everything', 'warning'))) return
+  } else if (!(await confirm(`Remove ${s.title}?\n\nIts containers will be deleted. Its compose file in ${s.dir} is kept.`, 'Remove App', 'Remove', 'warning'))) return
+  try {
+    await follow(await api<JobView>('DELETE', `/stacks/${q(s.name)}${files ? '?files=1' : ''}`))
+  } catch (e) {
+    showError(e, s.title)
+  }
+}

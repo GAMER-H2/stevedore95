@@ -1,0 +1,28 @@
+x-stevedore95:
+  title: "Prowlarr"
+  icon: prowlarr
+  category: "Movies & Music"
+  tagline: "One search to rule them all"
+  description: "Manages indexers in one place for Sonarr, Radarr and Lidarr."
+  website: https://prowlarr.com
+  web:
+    service: prowlarr
+    port: 9696
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "9696"
+
+services:
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:9696"
+    volumes:
+      - ./config:/config

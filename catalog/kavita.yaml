@@ -1,0 +1,31 @@
+x-stevedore95:
+  title: "Kavita"
+  icon: kavita
+  category: "Movies & Music"
+  tagline: "Comics, manga & e-books online"
+  description: "A fast reading server for comics, manga and books, with a reader built into the web page."
+  website: https://www.kavitareader.com
+  web:
+    service: kavita
+    port: 5000
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "5000"
+    - key: BOOKS
+      label: "Books folder"
+      type: path
+      default: "{{media}}/books"
+
+services:
+  kavita:
+    image: jvmilazz0/kavita:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:5000"
+    volumes:
+      - ./config:/kavita/config
+      - ${BOOKS}:/books

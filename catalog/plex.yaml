@@ -1,0 +1,32 @@
+x-stevedore95:
+  title: "Plex"
+  icon: plex
+  category: "Movies & Music"
+  tagline: "Stream your movies anywhere"
+  description: "Media server with polished apps for nearly every device. Needs a free Plex account."
+  website: https://www.plex.tv
+  notes: "Do the first setup from a computer on the same network as the server. Port 32400 is fixed."
+  web:
+    service: plex
+    port: 32400
+    path: /web
+  inputs:
+    - key: MEDIA
+      label: "Media folder"
+      type: path
+      default: "{{media}}"
+      help: "Where your films, shows and music live. A mergerfs pool works well."
+
+services:
+  plex:
+    image: lscr.io/linuxserver/plex:latest
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      VERSION: docker
+    volumes:
+      - ./config:/config
+      - ${MEDIA}:/media

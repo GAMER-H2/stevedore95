@@ -1,0 +1,5 @@
+The interface font files web/src/ui/ms_sans_serif*.woff2 come from 98.css and are
+based on the FontStruction "MS Sans Serif" by "lou"
+(https://fontstruct.com/fontstructions/show/1384746), licensed under
+Creative Commons Attribution-ShareAlike 3.0
+(http://creativecommons.org/licenses/by-sa/3.0/).

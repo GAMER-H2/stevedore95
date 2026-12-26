@@ -1,0 +1,35 @@
+x-stevedore95:
+  title: "Sonarr"
+  icon: sonarr
+  category: "Movies & Music"
+  tagline: "Never miss an episode"
+  description: "Keeps track of TV series and organises the episodes you collect."
+  website: https://sonarr.tv
+  notes: "Uses one shared media folder for downloads and library, so finished files move instantly instead of being copied."
+  web:
+    service: sonarr
+    port: 8989
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8989"
+    - key: MEDIA
+      label: "Media folder"
+      type: path
+      default: "{{media}}"
+      help: "Where your films, shows and music live. A mergerfs pool works well."
+
+services:
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:8989"
+    volumes:
+      - ./config:/config
+      - ${MEDIA}:/media

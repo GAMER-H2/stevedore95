@@ -1,0 +1,30 @@
+x-stevedore95:
+  title: "Seerr"
+  icon: seerr
+  category: "Movies & Music"
+  tagline: "Be kind, request online"
+  description: "Lets family and friends request films and shows for your Jellyfin or Plex server."
+  website: https://seerr.dev
+  web:
+    service: seerr
+    port: 5055
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "5055"
+
+services:
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    init: true
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:5055"
+    volumes:
+      - config:/app/config
+
+volumes:
+  config:

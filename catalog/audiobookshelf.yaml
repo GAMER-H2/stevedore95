@@ -1,0 +1,37 @@
+x-stevedore95:
+  title: "Audiobookshelf"
+  icon: audiobookshelf
+  category: "Movies & Music"
+  tagline: "Books on tape, minus the tape"
+  description: "Audiobook and podcast server that remembers where you stopped on every device."
+  website: https://www.audiobookshelf.org
+  web:
+    service: audiobookshelf
+    port: 80
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "13378"
+    - key: AUDIOBOOKS
+      label: "Audiobooks folder"
+      type: path
+      default: "{{media}}/audiobooks"
+    - key: PODCASTS
+      label: "Podcasts folder"
+      type: path
+      default: "{{media}}/podcasts"
+
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:80"
+    volumes:
+      - ./config:/config
+      - ./metadata:/metadata
+      - ${AUDIOBOOKS}:/audiobooks
+      - ${PODCASTS}:/podcasts

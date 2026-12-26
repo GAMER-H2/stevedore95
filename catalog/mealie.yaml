@@ -1,0 +1,30 @@
+x-stevedore95:
+  title: "Mealie"
+  icon: mealie
+  category: "Home & Family"
+  tagline: "What's cooking, good looking?"
+  description: "Recipe manager and meal planner. Paste a link and it keeps just the recipe."
+  website: https://mealie.io
+  notes: "First login: changeme@example.com with the password MyPassword. Change it straight away."
+  web:
+    service: mealie
+    port: 9000
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "9925"
+
+services:
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      ALLOW_SIGNUP: "false"
+    ports:
+      - "${WEB_PORT}:9000"
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,33 @@
+x-stevedore95:
+  title: "Gitea"
+  icon: gitea
+  category: "Programming"
+  tagline: "Your code's home page"
+  description: "Git hosting with issues, pull requests and packages."
+  website: https://about.gitea.com
+  web:
+    service: gitea
+    port: 3000
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "3002"
+    - key: SSH_PORT
+      label: "Git SSH port"
+      type: port
+      default: "2222"
+
+services:
+  gitea:
+    image: gitea/gitea:latest
+    restart: unless-stopped
+    environment:
+      USER_UID: ${PUID}
+      USER_GID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:3000"
+      - "${SSH_PORT}:22"
+    volumes:
+      - ./data:/data

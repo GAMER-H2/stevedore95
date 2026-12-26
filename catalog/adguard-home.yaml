@@ -1,0 +1,28 @@
+x-stevedore95:
+  title: "AdGuard Home"
+  icon: adguard-home
+  category: "Internet & Network"
+  tagline: "Surf without the junk mail"
+  description: "Network-wide ad and tracker blocking with per-device rules."
+  website: https://adguard.com/adguard-home/overview.html
+  notes: "In the setup wizard, keep the web interface on port 3000. Needs port 53: set DNSStubListener=no in /etc/systemd/resolved.conf and restart systemd-resolved first."
+  web:
+    service: adguard-home
+    port: 3000
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "3053"
+
+services:
+  adguard-home:
+    image: adguard/adguardhome:latest
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "${WEB_PORT}:3000/tcp"
+    volumes:
+      - ./work:/opt/adguardhome/work
+      - ./conf:/opt/adguardhome/conf

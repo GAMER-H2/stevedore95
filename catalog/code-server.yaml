@@ -1,0 +1,39 @@
+x-stevedore95:
+  title: "code-server"
+  icon: code-server
+  category: "Programming"
+  tagline: "Visual Studio, now with more Internet"
+  description: "VS Code in your browser, running on the server."
+  website: https://github.com/coder/code-server
+  web:
+    service: code-server
+    port: 8443
+    scheme: http
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8443"
+    - key: WEB_PASSWORD
+      label: "Password"
+      type: password
+      default: ""
+    - key: PROJECTS
+      label: "Projects folder"
+      type: path
+      default: "/srv/projects"
+
+services:
+  code-server:
+    image: lscr.io/linuxserver/code-server:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      PASSWORD: ${WEB_PASSWORD}
+    ports:
+      - "${WEB_PORT}:8443"
+    volumes:
+      - ./config:/config
+      - ${PROJECTS}:/projects

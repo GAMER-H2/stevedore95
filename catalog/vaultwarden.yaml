@@ -1,0 +1,27 @@
+x-stevedore95:
+  title: "Vaultwarden"
+  icon: vaultwarden
+  category: "Office & Productivity"
+  tagline: "No more sticky notes on the monitor"
+  description: "A light password server that works with every Bitwarden app."
+  website: https://github.com/dani-garcia/vaultwarden
+  notes: "Browsers only allow the vault over HTTPS. Put it behind Nginx Proxy Manager or another HTTPS proxy."
+  web:
+    service: vaultwarden
+    port: 80
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8222"
+
+services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:80"
+    volumes:
+      - ./data:/data

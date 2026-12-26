@@ -1,0 +1,85 @@
+// Command fakehost runs the Stevedore95 desktop against a simulated server, so
+// the interface can be developed on any machine. Log in with "password".
+package main
+
+import (
+	"context"
+	"flag"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/docker"
+	"github.com/GAMER-H2/stevedore95/internal/fakehost"
+	"github.com/GAMER-H2/stevedore95/internal/files"
+	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/server"
+	"github.com/GAMER-H2/stevedore95/internal/stats"
+	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/web"
+	"golang.org/x/crypto/bcrypt"
+)
+
+func check(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func main() {
+	listen := flag.String("listen", "127.0.0.1:9595", "address")
+	compose := flag.String("compose", "", "docker-compose program used to validate files")
+	flag.Parse()
+	// Unix socket paths have a short length limit, so keep this one short.
+	root, err := os.MkdirTemp("/tmp", "s95-")
+	check(err)
+	h, err := fakehost.New(root)
+	check(err)
+	h.ComposeBin, h.Delay = *compose, 700*time.Millisecond
+	ctx := context.Background()
+	check(h.ServeDocker(ctx))
+	apps, err := catalog.Load(catalogfiles.Files)
+	check(err)
+	st, err := store.Open(filepath.Join(h.Root, "data"), store.Settings{ServerName: "homeserver", StacksDir: filepath.Join(h.Root, "opt/stacks"),
+		MediaDir: filepath.Join(h.Root, "srv/media"), Background: "#008080", Pattern: "none", Clock24: true})
+	check(err)
+	hash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.MinCost)
+	check(err)
+	check(st.Update(func(c *store.Config) error { c.PasswordHash = string(hash); return nil }))
+	for _, a := range apps {
+		switch a.ID {
+		case "jellyfin", "sonarr", "radarr", "immich", "home-assistant", "vaultwarden":
+			values := map[string]string{}
+			for _, in := range a.Inputs {
+				if in.Type != "password" {
+					values[in.Key] = strings.ReplaceAll(in.Default, "{{media}}", filepath.Join(h.Root, "srv/media"))
+				}
+			}
+			env, err := a.Env(values, nil)
+			check(err)
+			dir := filepath.Join(h.Root, "opt/stacks", a.ID)
+			check(os.MkdirAll(dir, 0o755))
+			check(os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o600))
+			check(h.AddStack(a.ID, a.Compose))
+		}
+	}
+	h.AddContainer("dockge", "louislam/dockge:1", "running", "healthy", [2]int{5001, 5001})
+	h.AddContainer("uptime-kuma", "louislam/uptime-kuma:1", "running", "unhealthy", [2]int{3001, 3001})
+	h.AddContainer("old-nextcloud", "nextcloud:27", "exited", "", [2]int{8080, 80})
+
+	sampler := &stats.Sampler{}
+	go sampler.Run(ctx)
+	assets, err := fs.Sub(web.Dist, "dist")
+	check(err)
+	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
+		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
+		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Version: "dev (simulated server)"}
+	log.Printf("Simulated server at http://%s (password: password), files in %s", *listen, h.Root)
+	check(http.ListenAndServe(*listen, srv.Handler()))
+}

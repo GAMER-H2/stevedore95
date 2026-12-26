@@ -1,0 +1,28 @@
+x-stevedore95:
+  title: "FreshRSS"
+  icon: freshrss
+  category: "Internet & Network"
+  tagline: "Extra! Extra! Read all about it!"
+  description: "A feed reader that brings news from all your favourite sites onto one page."
+  website: https://freshrss.org
+  web:
+    service: freshrss
+    port: 80
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8085"
+
+services:
+  freshrss:
+    image: lscr.io/linuxserver/freshrss:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:80"
+    volumes:
+      - ./config:/config

@@ -1,0 +1,35 @@
+x-stevedore95:
+  title: "Radarr"
+  icon: radarr
+  category: "Movies & Music"
+  tagline: "Two thumbs up!"
+  description: "Keeps track of films and organises your collection."
+  website: https://radarr.video
+  notes: "Uses one shared media folder for downloads and library, so finished files move instantly instead of being copied."
+  web:
+    service: radarr
+    port: 7878
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "7878"
+    - key: MEDIA
+      label: "Media folder"
+      type: path
+      default: "{{media}}"
+      help: "Where your films, shows and music live. A mergerfs pool works well."
+
+services:
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:7878"
+    volumes:
+      - ./config:/config
+      - ${MEDIA}:/media

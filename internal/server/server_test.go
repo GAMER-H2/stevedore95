@@ -1,0 +1,266 @@
+package server_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/docker"
+	"github.com/GAMER-H2/stevedore95/internal/fakehost"
+	"github.com/GAMER-H2/stevedore95/internal/files"
+	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/server"
+	"github.com/GAMER-H2/stevedore95/internal/stats"
+	"github.com/GAMER-H2/stevedore95/internal/store"
+	"golang.org/x/crypto/bcrypt"
+)
+
+type client struct {
+	t     *testing.T
+	url   string
+	token string
+	host  *fakehost.Host
+	code  string
+}
+
+func setup(t *testing.T) *client {
+	t.Helper()
+	root, err := os.MkdirTemp("/tmp", "s95t-") // short, for the socket path
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(root) })
+	h, err := fakehost.New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	if err := h.ServeDocker(ctx); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(filepath.Join(h.Root, "data"), store.Settings{ServerName: "test", StacksDir: h.Root + "/opt/stacks", MediaDir: h.Root + "/srv/media", Background: "#008080"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := server.EnsureSetupCode(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apps, err := catalog.Load(catalogfiles.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
+		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
+		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, HashCost: bcrypt.MinCost}
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(ts.Close)
+	return &client{t: t, url: ts.URL, host: h, code: code}
+}
+
+func (c *client) call(method, path string, in any) (int, map[string]any) {
+	c.t.Helper()
+	raw, _ := json.Marshal(in)
+	req, _ := http.NewRequest(method, c.url+path, bytes.NewReader(raw))
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	out := map[string]any{}
+	json.NewDecoder(res.Body).Decode(&out)
+	return res.StatusCode, out
+}
+
+func (c *client) login() *client {
+	c.t.Helper()
+	code, out := c.call("POST", "/api/setup", map[string]string{"code": c.code, "password": "correct horse"})
+	if code != 200 {
+		c.t.Fatal(code, out)
+	}
+	c.token = out["token"].(string)
+	return c
+}
+
+func (c *client) job(method, path string, in any) map[string]any {
+	c.t.Helper()
+	code, out := c.call(method, path, in)
+	if code != 200 {
+		c.t.Fatal(path, code, out)
+	}
+	for range 200 {
+		_, v := c.call("GET", "/api/jobs/"+out["id"].(string), nil)
+		if v["status"] != "running" {
+			return v
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	c.t.Fatal("job never finished")
+	return nil
+}
+
+func TestSetupNeedsCode(t *testing.T) {
+	t.Parallel()
+	c := setup(t)
+	if code, _ := c.call("POST", "/api/setup", map[string]string{"code": "WRONG", "password": "correct horse"}); code == 200 {
+		t.Fatal("setup without the code")
+	}
+	c.login()
+	if code, _ := c.call("POST", "/api/setup", map[string]string{"code": c.code, "password": "another one"}); code == 200 {
+		t.Fatal("setup ran twice")
+	}
+}
+
+func TestEverythingNeedsLogin(t *testing.T) {
+	t.Parallel()
+	c := setup(t)
+	for _, r := range [][2]string{{"GET", "/api/apps"}, {"GET", "/api/files?path=/"}, {"PUT", "/api/files/text"}, {"POST", "/api/files/upload"}, {"GET", "/api/disks"}, {"POST", "/api/disks/format"},
+		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}} {
+		if code, _ := c.call(r[0], r[1], nil); code != 401 {
+			t.Errorf("%s %s = %d", r[0], r[1], code)
+		}
+	}
+	for _, p := range []string{"/api/terminal?kind=host", "/api/files/download?path=/etc/passwd"} {
+		if code, _ := c.call("GET", p, nil); code != 403 {
+			t.Errorf("%s = %d", p, code)
+		}
+	}
+}
+
+func TestLoginThrottle(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	for range 8 {
+		c.call("POST", "/api/login", map[string]string{"password": "guess"})
+	}
+	if code, _ := c.call("POST", "/api/login", map[string]string{"password": "correct horse"}); code != 429 {
+		t.Fatal(code)
+	}
+}
+
+func TestPasswordChangeEndsOtherSessions(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	old := c.token
+	_, out := c.call("POST", "/api/password", map[string]string{"old": "correct horse", "password": "battery staple"})
+	if code, _ := c.call("GET", "/api/apps", nil); code != 401 {
+		t.Fatal("old session still works")
+	}
+	c.token = out["token"].(string)
+	if code, _ := c.call("GET", "/api/apps", nil); code != 200 || c.token == old {
+		t.Fatal("new session doesn't work")
+	}
+}
+
+func TestDownloadTicketWorksOnce(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	page := c.host.Root + "/srv/media/evil page.html"
+	os.WriteFile(page, []byte("<script>"), 0o644)
+	_, out := c.call("POST", "/api/ticket", nil)
+	link := c.url + "/api/files/download?path=" + url.QueryEscape(page) + "&ticket=" + out["ticket"].(string)
+	res, err := http.Get(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(res.Body)
+	if string(raw) != "<script>" || res.Header.Get("Content-Type") != "application/octet-stream" || res.Header.Get("Content-Disposition") != "attachment; filename*=UTF-8''evil%20page.html" {
+		t.Fatalf("%q %v", raw, res.Header)
+	}
+	if res, _ := http.Get(link); res.StatusCode != 403 {
+		t.Fatal("ticket worked twice")
+	}
+}
+
+func TestStoreInstallToRemoval(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	if v := c.job("POST", "/api/catalog/navidrome", map[string]any{"values": map[string]string{"WEB_PORT": "4999"}}); v["status"] != "done" {
+		t.Fatal(v)
+	}
+	_, out := c.call("GET", "/api/apps", nil)
+	app := out["containers"].([]any)[0].(map[string]any)
+	if app["title"] != "Navidrome" || app["web"].(map[string]any)["port"] != 4999.0 {
+		t.Fatal(app)
+	}
+	if _, err := os.Stat(c.host.Root + "/srv/media/music"); err != nil {
+		t.Fatal("media folder wasn't created", err)
+	}
+	dir := c.host.Root + "/opt/stacks/navidrome"
+	if st, err := os.Stat(dir + "/.env"); err != nil || st.Mode().Perm() != 0o600 {
+		t.Fatal(".env must be private", err)
+	}
+	if code, out := c.call("POST", "/api/catalog/navidrome", map[string]any{"name": "second", "values": map[string]string{"WEB_PORT": "4999"}}); code == 200 || !strings.Contains(out["error"].(string), "4999") {
+		t.Fatal("port clash", code, out)
+	}
+	if v := c.job("DELETE", "/api/stacks/navidrome", nil); v["status"] != "done" {
+		t.Fatal(v)
+	}
+	if _, err := os.Stat(dir); err != nil {
+		t.Fatal("files were deleted without asking")
+	}
+	if v := c.job("DELETE", "/api/stacks/navidrome?files=1", nil); v["status"] != "done" {
+		t.Fatal(v)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatal("files are still there")
+	}
+}
+
+func TestInvalidComposeLeavesNothingBehind(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	good := map[string]any{"name": "app", "compose": "services: {a: {image: x}}\n", "env": "A=1\n"}
+	if v := c.job("POST", "/api/stacks", good); v["status"] != "done" {
+		t.Fatal(v)
+	}
+	c.host.Fail["docker compose"] = errors.New("exit status 15")
+	if code, _ := c.call("POST", "/api/stacks", map[string]any{"name": "bad", "compose": "services: {a: {image: x}}"}); code == 200 {
+		t.Fatal("invalid file accepted")
+	}
+	if _, err := os.Stat(c.host.Root + "/opt/stacks/bad"); !os.IsNotExist(err) {
+		t.Fatal("folder left behind")
+	}
+	if code, _ := c.call("PUT", "/api/stacks/app", map[string]any{"compose": "broken", "env": "B=2"}); code == 200 {
+		t.Fatal("invalid edit accepted")
+	}
+	if _, out := c.call("GET", "/api/stacks/app", nil); out["compose"] != good["compose"] || out["env"] != good["env"] {
+		t.Fatal("original not restored", out)
+	}
+	for _, name := range []string{"../x", "", "A", "-p"} {
+		if code, _ := c.call("POST", "/api/stacks", map[string]any{"name": name, "compose": "services: {a: {image: x}}"}); code == 200 {
+			t.Errorf("name %q accepted", name)
+		}
+	}
+}
+
+func TestUpdateCheck(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	c.host.AddContainer("sonarr", "lscr.io/linuxserver/sonarr:latest", "running", "")
+	c.host.AddContainer("radarr", "lscr.io/linuxserver/radarr:latest", "running", "")
+	c.host.AddContainer("pinned", "x@sha256:abc", "running", "")
+	c.call("POST", "/api/updates", nil)
+	_, out := c.call("GET", "/api/apps", nil)
+	for _, v := range out["containers"].([]any) {
+		m := v.(map[string]any)
+		if m["update"] != (m["name"] == "sonarr") {
+			t.Errorf("%s update = %v", m["name"], m["update"])
+		}
+	}
+}

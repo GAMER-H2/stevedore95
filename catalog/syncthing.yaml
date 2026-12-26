@@ -1,0 +1,37 @@
+x-stevedore95:
+  title: "Syncthing"
+  icon: syncthing
+  category: "Files & Backup"
+  tagline: "Briefcase, but it works"
+  description: "Keeps folders in sync between your computers and phones, with no cloud in between."
+  website: https://syncthing.net
+  notes: "Set a username and password on first use; until then anyone on your network can open it."
+  web:
+    service: syncthing
+    port: 8384
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8384"
+    - key: SYNC
+      label: "Folder to sync"
+      type: path
+      default: "{{media}}/sync"
+
+services:
+  syncthing:
+    image: lscr.io/linuxserver/syncthing:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:8384"
+      - "22000:22000"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+    volumes:
+      - ./config:/config
+      - ${SYNC}:/sync

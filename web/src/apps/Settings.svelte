@@ -1,0 +1,163 @@
+<script lang="ts">
+  import { editStack, removeStack, stackAction } from '../lib/actions'
+  import { get, post, setToken } from '../lib/api'
+  import { alert, confirm, showError } from '../lib/dialogs.svelte'
+  import { bytes } from '../lib/format'
+  import { follow } from '../lib/jobs.svelte'
+  import { session } from '../lib/session.svelte'
+  import { refreshApps, saveSettings, server } from '../lib/state.svelte'
+  import type { JobView, Stack } from '../lib/types'
+  import { close, open, openOnce, type Win } from '../lib/wm.svelte'
+  import AppIcon from '../ui/AppIcon.svelte'
+  import Icon from '../ui/Icon.svelte'
+  import { showMenu } from '../ui/menu.svelte'
+
+  let { win, tab: first = 'Display' }: { win: Win; tab?: string } = $props()
+  const tabs = ['Display', 'General', 'Apps', 'Docker', 'Password', 'About']
+  // svelte-ignore state_referenced_locally
+  let tab = $state(first)
+  // svelte-ignore state_referenced_locally
+  let form = $state({ ...server.settings! })
+  const dirty = $derived(JSON.stringify(form) !== JSON.stringify(server.settings))
+  const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
+  const patterns = [['none', '(None)'], ['dots', 'Dots'], ['tiles', 'Tiles'], ['bricks', 'Bricks']]
+
+  interface Sys { system: Record<string, string | number>; version: string; root: boolean; docker?: Record<string, string | number>; dockerError?: string }
+  let sys = $state<Sys | null>(null)
+  $effect(() => void get<Sys>('/system').then((s) => (sys = s), () => {}))
+
+  async function apply(): Promise<boolean> {
+    try {
+      await saveSettings({ ...form })
+      form = { ...server.settings! }
+      session.serverName = form.serverName
+      refreshApps().catch(() => {})
+      return true
+    } catch (e) {
+      showError(e, 'Settings')
+      return false
+    }
+  }
+
+  let checking = $state(false)
+  async function check() {
+    checking = true
+    try {
+      const r = await post<{ container: string; available: boolean; error?: string }[]>('/updates')
+      await refreshApps()
+      const n = r.filter((u) => u.available).length, bad = r.filter((u) => u.error)
+      await alert(`${n ? `Updates are available for ${n} container(s).` : 'Everything is up to date.'}${bad.length ? `\n\nCouldn't check ${bad.length}:\n${bad.map((b) => `${b.container}: ${b.error}`).join('\n')}` : ''}`, 'Updates')
+    } catch (e) {
+      showError(e, 'Updates')
+    }
+    checking = false
+  }
+  async function updateAll() {
+    for (const s of server.stacks.filter((x) => x.update && x.managed)) if (!(await stackAction(s, 'update'))) return
+  }
+  const appMenu = (s: Stack) => [
+    { label: s.state === 'running' ? 'Restart' : 'Start', disabled: !s.managed, run: () => stackAction(s, s.state === 'running' ? 'restart' : 'up') },
+    { label: 'Stop', disabled: !s.managed || s.state === 'down' || s.state === 'stopped', run: () => stackAction(s, 'stop') },
+    { label: 'Update', disabled: !s.managed, run: () => stackAction(s, 'update') },
+    null,
+    { label: 'Edit compose file', disabled: !s.managed, run: () => editStack(s.name) },
+    { label: 'Open folder', disabled: !s.managed, run: () => open('explorer', { path: s.dir }) },
+    null,
+    { label: 'Remove...', disabled: !s.managed, run: () => removeStack(s) },
+  ]
+  const states = { running: 'Running', partial: 'Partly running', stopped: 'Stopped', down: 'Not started' }
+
+  async function prune() {
+    if (!(await confirm('Delete every image that no container uses?\n\nThey are downloaded again if you need them later. Your app data is not touched.', 'Clean Up', 'Clean up'))) return
+    await post<JobView>('/prune').then(follow, showError)
+  }
+
+  let pw = $state({ old: '', password: '', again: '' })
+  async function changePassword(e: SubmitEvent) {
+    e.preventDefault()
+    if (pw.password !== pw.again) return showError("The new passwords don't match.", 'Password')
+    try {
+      setToken((await post<{ token: string }>('/password', { old: pw.old, password: pw.password })).token)
+      pw = { old: '', password: '', again: '' }
+      await alert('Your password was changed. Other browsers have been logged off.', 'Password')
+    } catch (err) {
+      showError(err, 'Password')
+    }
+  }
+</script>
+
+<div class="col settings">
+  <div class="tabs" role="tablist">
+    {#each tabs as t (t)}<button role="tab" aria-selected={tab === t} class={{ sel: tab === t }} onclick={() => (tab = t)}>{t}</button>{/each}
+  </div>
+  <div class="sheet panel" role="tabpanel">
+    {#if tab === 'Display'}
+      <div class="preview"><div class="crt"><div class="scr pattern-{form.pattern}" style:background-color={form.background}></div></div></div>
+      <fieldset><legend>Background colour</legend>
+        <div class="row wrap">{#each colours as c (c)}<button class={['swatch', { on: form.background === c }]} style:background={c} aria-label="Colour {c}" onclick={() => (form.background = c)}></button>{/each}
+          <label class="row">Other: <input type="color" bind:value={form.background} /></label></div></fieldset>
+      <fieldset><legend>Options</legend>
+        <div class="form"><label for="p{win.id}">Pattern:</label><select id="p{win.id}" bind:value={form.pattern}>{#each patterns as [v, n] (v)}<option value={v}>{n}</option>{/each}</select></div>
+        <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />24-hour clock</label>
+        <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.hideNonWeb} />Only show containers that have a web page</label></fieldset>
+    {:else if tab === 'General'}
+      <fieldset><legend>Server</legend><div class="form">
+        <label for="n{win.id}">Name:</label><input id="n{win.id}" type="text" bind:value={form.serverName} />
+        <label for="u{win.id}">Terminal account:</label><input id="u{win.id}" type="text" bind:value={form.terminalUser} placeholder="root" />
+        <span class="help">The account the Terminal logs in as. Store apps also run as this account where they can.</span></div></fieldset>
+      <fieldset><legend>Folders</legend><div class="form">
+        <label for="s{win.id}">Apps:</label><input id="s{win.id}" type="text" bind:value={form.stacksDir} />
+        <span class="help">One folder per app, each with a compose file. Dockge uses /opt/stacks, so both can share it.</span>
+        <label for="m{win.id}">Media:</label><input id="m{win.id}" type="text" bind:value={form.mediaDir} />
+        <span class="help">Suggested to apps from the store. Set it to your mergerfs pool.</span></div></fieldset>
+    {:else if tab === 'Apps'}
+      <div class="row" style="margin-bottom: 8px"><button onclick={() => openOnce('browser')}><Icon name="ie" />Add new app...</button><span class="grow"></span>
+        <button disabled={checking} onclick={check}>{checking ? 'Checking...' : 'Check for updates'}</button><button disabled={!server.stacks.some((s) => s.update && s.managed)} onclick={updateAll}>Update all</button></div>
+      <div class="sunken applist">
+        <table class="list"><thead><tr><th>App</th><th>Status</th><th></th></tr></thead><tbody>
+          {#each server.stacks as s (s.name)}
+            <tr oncontextmenu={(e) => showMenu(e, appMenu(s))}><td title={s.dir}><AppIcon src={s.icon} size={16} />&nbsp; {s.title}</td>
+              <td>{states[s.state]}{s.update ? ', update available' : ''}{s.managed ? '' : ' (file not readable)'}</td>
+              <td style="text-align: right"><button class="mini" onclick={(e) => showMenu(e, appMenu(s))}>Actions</button></td></tr>
+          {:else}<tr><td colspan="3">No compose apps yet.</td></tr>{/each}
+        </tbody></table>
+      </div>
+    {:else if tab === 'Docker'}
+      {#if sys?.docker}
+        <fieldset><legend>Docker Engine</legend><div class="form selectable">
+          <span>Version:</span><span>{sys.docker.ServerVersion}</span><span>Containers:</span><span>{sys.docker.ContainersRunning} running, {sys.docker.Containers} in total</span>
+          <span>Images:</span><span>{sys.docker.Images}</span><span>Data folder:</span><span>{sys.docker.DockerRootDir} ({sys.docker.Driver})</span></div></fieldset>
+        <fieldset><legend>Clean up</legend><div class="row"><span class="grow">Old images are left behind after updates.</span><button onclick={prune}>Delete unused images...</button></div></fieldset>
+      {:else}<p><Icon name="warning" /> {sys?.dockerError ?? 'Loading...'}</p>{/if}
+    {:else if tab === 'Password'}
+      <form onsubmit={changePassword}><fieldset><legend>Change password</legend><div class="form">
+        <label for="o{win.id}">Current:</label><input id="o{win.id}" type="password" bind:value={pw.old} autocomplete="current-password" required />
+        <label for="w{win.id}">New:</label><input id="w{win.id}" type="password" bind:value={pw.password} autocomplete="new-password" minlength="8" required />
+        <label for="g{win.id}">Confirm new:</label><input id="g{win.id}" type="password" bind:value={pw.again} autocomplete="new-password" required />
+        <span></span><span><button>Change password</button></span></div></fieldset></form>
+    {:else}
+      <div class="row about"><img src="/icon.svg" width="64" height="64" alt="" /><div class="selectable"><b>Stevedore95</b><br />Version {sys?.version}<br /><br />{sys?.system.hostname}<br />{sys?.system.os} ({sys?.system.arch})<br />Kernel {sys?.system.kernel}<br />{sys?.system.cpu || 'Unknown processor'}, {sys?.system.cores} threads<br />{bytes(server.stats?.memTotal ?? 0)} memory</div></div>
+      {#if sys && !sys.root}<p class="note"><Icon name="warning" /> Not running as root, so disk, power and some file features won't work.</p>{/if}
+      <hr /><p class="muted">Interface font from 98.css, based on "MS Sans Serif" by lou (CC BY-SA 3.0). App icons from Dashboard Icons. Not affiliated with Microsoft.</p>
+    {/if}
+  </div>
+  <div class="row end" style="padding-top: 8px"><button class="default" onclick={async () => (!dirty || (await apply())) && close(win)}>OK</button><button onclick={() => close(win)}>Cancel</button><button disabled={!dirty} onclick={apply}>Apply</button></div>
+</div>
+
+<style>
+  .settings { flex: 1; padding: 8px; }
+  .tabs { display: flex; position: relative; z-index: 1; padding-left: 2px; }
+  .tabs button { min-width: 0; min-height: 21px; padding: 3px 8px; margin-top: 2px; box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 var(--shadow); border-radius: 3px 3px 0 0; }
+  .tabs button.sel { margin: 0 -2px -2px; padding: 4px 10px 6px; }
+  .sheet { flex: 1; min-height: 0; overflow: auto; padding: 14px 12px; display: flex; flex-direction: column; }
+  .preview { display: grid; place-items: center; margin-bottom: 10px; }
+  .crt { padding: 10px 10px 14px; background: var(--face); box-shadow: var(--raised); } .scr { width: 150px; height: 104px; box-shadow: var(--sunken); }
+  .swatch, .swatch:not(:disabled):active { min-width: 0; width: 24px; height: 22px; padding: 0; box-shadow: var(--sunken); } .swatch.on { outline: 2px solid #000; outline-offset: 1px; }
+  input[type='color'] { width: 40px; height: 22px; padding: 2px; border: 0; background: #fff; box-shadow: var(--sunken); }
+  .applist { flex: 1; min-height: 80px; overflow: auto; padding: 2px; } .mini { min-width: 0; min-height: 18px; padding: 1px 6px; }
+  .about { gap: 20px; align-items: flex-start; margin-bottom: 12px; line-height: 1.5; }
+  .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
+  .pattern-dots { background-image: radial-gradient(#0004 1px, transparent 1px); background-size: 8px 8px; }
+  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: 32px 32px; background-position: 0 0, 16px 16px; }
+  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: 32px 16px, 32px 32px, 32px 32px; background-position: 0 0, 0 0, 16px 16px; }
+</style>

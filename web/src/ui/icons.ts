@@ -1,0 +1,37 @@
+// Hand-drawn 32x32 icons in the 16-colour Windows palette.
+const p = (fill: string, d: string) => `<path fill="${fill}" d="${d}"/>`
+const K = '#000', W = '#fff', G = '#c0c0c0', D = '#808080', N = '#000080', B = '#0000ff', T = '#008080', C = '#00ffff', Y = '#ffff00', O = '#808000', R = '#ff0000', M = '#800000', E = '#00ff00', F = '#008000'
+
+const folder = p(K, 'M2 7h1V6h10v1h1v2h15v1h1v17h-1v1H3v-1H2z') + p('#ffe680', 'M3 7h10v3h16v16H3z') + p(W, 'M3 7h9v1H4v18H3zM4 11h25v1H4z') + p(O, 'M28 12h1v15H4v-1h24z')
+const page = p(K, 'M6 2h15l6 6v22H6z') + p(W, 'M7 3h13v6h6v20H7z') + p(G, 'M21 4l4 4h-4z')
+const drive = p(K, 'M3 12h26v11H3z') + p(G, 'M4 13h24v9H4z') + p(W, 'M4 13h24v1H4zM4 13h1v9H4z') + p(D, 'M5 21h23v1H5zM27 14h1v8h-1z')
+const screen = p(K, 'M4 3h24v19H4z') + p(G, 'M5 4h22v17H5z') + p(W, 'M5 4h22v1H5zM5 4h1v17H5z') + p(D, 'M7 6h18v13H7z')
+const crate = p(K, 'M2 8h28v18H2z') + p('#4a90d9', 'M3 9h26v16H3z') + p('#9cc9f5', 'M3 9h26v1H3zM3 9h1v16H3z') + p('#1f5a99', 'M4 24h25v1H4zM28 10h1v15h-1zM8 12h1v11H8zM13 12h1v11h-1zM18 12h1v11h-1zM23 12h1v11h-1z')
+const circle = (c: string) => p(K, 'M11 2h10v1h3v1h2v2h2v2h1v3h1v10h-1v3h-1v2h-2v2h-2v1h-3v1H11v-1H8v-1H6v-2H4v-2H3v-3H2V11h1V8h1V6h2V4h2V3h3z') + p(c, 'M11 3h10v1h3v2h2v2h2v3h1v10h-1v3h-2v2h-2v2h-3v1H11v-1H8v-2H6v-2H4v-3H3V11h1V8h2V6h2V4h3z')
+
+const art = {
+  computer: p(K, 'M5 3h22v17H5zM2 21h28v7H2z') + p(G, 'M6 4h20v15H6zM3 22h26v5H3z') + p(W, 'M6 4h20v1H6zM6 4h1v15H6zM3 22h26v1H3z') + p(D, 'M8 6h16v11H8z') + p(T, 'M9 7h14v9H9z') + p(K, 'M18 24h9v1h-9z') + p(E, 'M5 24h2v1H5z'),
+  folder,
+  file: page + p(D, 'M10 12h12v1H10zM10 15h12v1H10zM10 18h12v1H10zM10 21h8v1h-8z'),
+  notepad: p(K, 'M5 4h22v26H5z') + p(W, 'M6 6h20v23H6z') + p(C, 'M6 5h20v3H6z') + p(K, 'M8 2h2v4H8zM13 2h2v4h-2zM18 2h2v4h-2zM23 2h2v4h-2z') + p(N, 'M9 12h14v1H9zM9 16h14v1H9zM9 20h14v1H9zM9 24h8v1H9z'),
+  picture: page + p(C, 'M9 11h14v14H9z') + p(Y, 'M18 13h3v3h-3z') + p(F, 'M9 21h3v-2h3v2h2v-1h3v2h3v3H9z') + p(K, 'M9 10h14v1H9zM9 25h14v1H9zM8 11h1v14H8zM23 11h1v14h-1z'),
+  terminal: screen + p(K, 'M7 6h18v13H7zM10 22h12v4H10zM6 26h20v3H6z') + p(G, 'M11 22h10v4H11zM7 27h18v1H7z') + p(W, 'M9 9h1v1h1v1h1v1h-1v1h-1v1H9v-1h1v-1h1v-1h-1v-1H9zM13 14h5v1h-5z'),
+  settings: p(K, 'M13 1h6v30h-6zM1 13h30v6H1zM4 7h3V4h5v24H7v-3H4v-5h24v5h-3v3h-5V4h5v3h3v5H4zM6 6h20v20H6z') + p(G, 'M14 2h4v28h-4zM2 14h28v4H2zM5 8h3V5h3v3h10V5h3v3h3v3h-3v10h3v3h-3v3h-3v-3H11v3H8v-3H5v-3h3V11H5z') + p(W, 'M14 2h1v6h-1zM2 14h6v1H2zM8 8h12v1H8zM8 8h1v12H8z') + p(D, 'M9 22h14v1H9zM22 9h1v14h-1z') + p(K, 'M13 11h6v2h2v6h-2v2h-6v-2h-2v-6h2z') + p(T, 'M14 12h4v2h2v4h-2v2h-4v-2h-2v-4h2z'),
+  ie: circle('#1c64d8') + p(F, 'M6 7h5v3H8v4H5v-3h1zM20 5h4v3h-3zM23 20h4v3h-2v2h-3v-3h1zM9 24h4v3h-3z') + p(W, 'M12 9h8v2h2v2h1v5H12v2h2v1h5v-1h3v2h-2v2h-8v-2h-2v-2H9v-7h1v-2h2zM13 12v3h6v-2h-1v-1z') + p(Y, 'M3 23l3 1 8-3 11-9 3-5-2-2 4-1v3l-4 7-9 8-9 4H4l-2-1z'),
+  disk: drive + p(E, 'M23 18h3v2h-3z') + p(K, 'M7 17h11v1H7z') + p(D, 'M7 18h11v1H7z'),
+  pool: p(K, 'M3 3h26v8H3zM3 12h26v8H3zM3 21h26v8H3z') + p(G, 'M4 4h24v6H4zM4 13h24v6H4zM4 22h24v6H4z') + p(W, 'M4 4h24v1H4zM4 13h24v1H4zM4 22h24v1H4z') + p(E, 'M24 7h2v1h-2zM24 16h2v1h-2zM24 25h2v1h-2z') + p(N, 'M6 7h12v1H6zM6 16h12v1H6zM6 25h12v1H6z'),
+  crate,
+  monitor: screen + p(K, 'M7 6h18v13H7zM10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(E, 'M7 14h3v-2h2v-3h2v6h2v-4h2v2h2v-5h2v4h3v1h-4v-3h0v4h-4v-1h0v3h-4v-6h0v4h-2v1H7z'),
+  programs: p(K, 'M3 5h26v22H3z') + p(G, 'M4 6h24v20H4z') + p(N, 'M5 7h22v3H5z') + p(W, 'M5 11h22v14H5z') + p('#4a90d9', 'M8 13h5v4H8z') + p(Y, 'M15 13h5v4h-5z') + p(R, 'M8 19h5v4H8z') + p(F, 'M15 19h5v4h-5z'),
+  shutdown: screen + p(T, 'M7 6h18v13H7z') + p(K, 'M10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(Y, 'M15 7h2v5h-2zM12 9h2v1h-1v4h1v1h4v-1h1v-4h-1V9h2v1h1v4h-1v2h-1v1h-6v-1h-1v-2h-1v-4h1z'),
+  logoff: p(K, 'M9 2h14v3h3v24H9z') + p('#c08040', 'M10 3h12v25H10z') + p('#804000', 'M12 5h8v9h-8zM12 16h8v10h-8z') + p(Y, 'M19 15h2v2h-2z') + p(K, 'M2 14h5v-3l5 5-5 5v-3H2z') + p(E, 'M3 15h5v-2l3 3-3 3v-2H3z'),
+  info: circle(W) + p(B, 'M14 7h4v4h-4zM12 13h6v9h2v3h-8v-3h2v-6h-2z'),
+  question: circle(W) + p(B, 'M12 7h8v2h2v5h-2v2h-2v3h-4v-5h2v-2h2v-3h-4v3h-4V9h2zM14 21h4v4h-4z'),
+  warning: p(K, 'M15 2h2v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v3H3v-3h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1V8h1V6h1V4h1z') + p(Y, 'M15 5h2v3h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2H6v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1V8h1z') + p(K, 'M14 11h4v8h-4zM14 21h4v3h-4z'),
+  error: circle(R) + p(W, 'M9 8h2v1h1v1h1v1h1v1h1v1h2v-1h1v-1h1v-1h1V9h1V8h2v2h-1v1h-1v1h-1v1h-1v1h-1v3h1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-1v1h-1v1H9v-2h1v-1h1v-1h1v-1h1v-1h1v-3h-1v-1h-1v-1h-1v-1h-1v-1H9z'),
+  up: folder + p(F, 'M16 13l6 6h-4v5h-4v-5h-4z'),
+  link: p(K, 'M0 20h12v12H0z') + p(W, 'M1 21h10v10H1z') + p(K, 'M4 22h6v6H9v-3H8v1H7v1H6v3H3v-3h1v-2h1v-1h1v-1H4z'),
+}
+
+export type IconName = keyof typeof art
+export const icons: Record<IconName, string> = art

@@ -1,0 +1,41 @@
+x-stevedore95:
+  title: "Minecraft Server"
+  icon: minecraft
+  category: "Games & Fun"
+  tagline: "More fun than Minesweeper"
+  description: "A Minecraft Java Edition server for you and your friends."
+  website: https://docker-minecraft-server.readthedocs.io
+  notes: "There is no web page. Join from the game using your server's address."
+  web:
+    service: minecraft
+  inputs:
+    - key: GAME_PORT
+      label: "Game port"
+      type: port
+      default: "25565"
+    - key: MEMORY
+      label: "Memory"
+      type: text
+      default: "2G"
+    - key: EULA
+      label: "Type TRUE to accept the Minecraft EULA"
+      type: text
+      default: ""
+      help: "Read it at https://aka.ms/MinecraftEULA"
+
+services:
+  minecraft:
+    image: itzg/minecraft-server:latest
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    environment:
+      EULA: ${EULA}
+      MEMORY: ${MEMORY}
+      TZ: ${TZ}
+      UID: ${PUID}
+      GID: ${PGID}
+    ports:
+      - "${GAME_PORT}:25565"
+    volumes:
+      - ./data:/data

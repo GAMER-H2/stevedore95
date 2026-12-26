@@ -1,0 +1,32 @@
+x-stevedore95:
+  title: "Navidrome"
+  icon: navidrome
+  category: "Movies & Music"
+  tagline: "The jukebox that never runs out of quarters"
+  description: "Music server and web player. Works with Subsonic phone apps."
+  website: https://www.navidrome.org
+  web:
+    service: navidrome
+    port: 4533
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "4533"
+    - key: MUSIC
+      label: "Music folder"
+      type: path
+      default: "{{media}}/music"
+
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      ND_SCANSCHEDULE: 1h
+    ports:
+      - "${WEB_PORT}:4533"
+    volumes:
+      - ./data:/data
+      - ${MUSIC}:/music:ro

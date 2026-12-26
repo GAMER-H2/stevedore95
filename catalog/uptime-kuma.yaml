@@ -1,0 +1,26 @@
+x-stevedore95:
+  title: "Uptime Kuma"
+  icon: uptime-kuma
+  category: "Internet & Network"
+  tagline: "Is it down or is it just me?"
+  description: "Watches your websites and services and alerts you when one stops."
+  website: https://uptime.kuma.pet
+  web:
+    service: uptime-kuma
+    port: 3001
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "3001"
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:3001"
+    volumes:
+      - ./data:/app/data

@@ -1,0 +1,25 @@
+x-stevedore95:
+  title: "Stirling PDF"
+  icon: stirling-pdf
+  category: "Office & Productivity"
+  tagline: "Better than Acrobat. Cheaper, too."
+  description: "Merge, split, sign, convert and edit PDF files in your browser."
+  website: https://www.stirlingpdf.com
+  web:
+    service: stirling-pdf
+    port: 8080
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8086"
+
+services:
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT}:8080"
+    volumes:
+      - ./configs:/configs
+      - ./tessdata:/usr/share/tessdata

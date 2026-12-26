@@ -1,0 +1,23 @@
+x-stevedore95:
+  title: "Home Assistant"
+  icon: home-assistant
+  category: "Home & Family"
+  tagline: "The house of tomorrow, today!"
+  description: "Controls lights, heating, sensors and thousands of other smart devices without the cloud."
+  website: https://www.home-assistant.io
+  notes: "Runs with full access to the server and its network, so it can find devices. Port 8123 is fixed."
+  web:
+    service: home-assistant
+    port: 8123
+
+services:
+  home-assistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ./config:/config
+      - /run/dbus:/run/dbus:ro

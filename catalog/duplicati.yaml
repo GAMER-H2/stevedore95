@@ -1,0 +1,48 @@
+x-stevedore95:
+  title: "Duplicati"
+  icon: duplicati
+  category: "Files & Backup"
+  tagline: "Because floppies fail"
+  description: "Encrypted, scheduled backups to another disk, server or cloud storage."
+  website: https://duplicati.com
+  web:
+    service: duplicati
+    port: 8200
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8200"
+    - key: SOURCE
+      label: "Folder to back up"
+      type: path
+      default: "{{media}}"
+    - key: BACKUPS
+      label: "Backups folder"
+      type: path
+      default: "/srv/backups"
+    - key: WEB_PASSWORD
+      label: "Web page password"
+      type: password
+      default: ""
+    - key: ENCRYPTION_KEY
+      label: "Settings encryption key"
+      type: password
+      default: ""
+
+services:
+  duplicati:
+    image: lscr.io/linuxserver/duplicati:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      SETTINGS_ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      DUPLICATI__WEBSERVICE_PASSWORD: ${WEB_PASSWORD}
+    ports:
+      - "${WEB_PORT}:8200"
+    volumes:
+      - ./config:/config
+      - ${SOURCE}:/source:ro
+      - ${BACKUPS}:/backups

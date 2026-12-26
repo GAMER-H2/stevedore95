@@ -1,0 +1,35 @@
+x-stevedore95:
+  title: "Jellyfin"
+  icon: jellyfin
+  category: "Movies & Music"
+  tagline: "Your own video store, no late fees!"
+  description: "Streams your films, TV and music to browsers, phones and televisions. Free and open source."
+  website: https://jellyfin.org
+  notes: "When the setup wizard asks for libraries, look in /media."
+  web:
+    service: jellyfin
+    port: 8096
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8096"
+    - key: MEDIA
+      label: "Media folder"
+      type: path
+      default: "{{media}}"
+      help: "Where your films, shows and music live. A mergerfs pool works well."
+
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    ports:
+      - "${WEB_PORT}:8096"
+    volumes:
+      - ./config:/config
+      - ${MEDIA}:/media

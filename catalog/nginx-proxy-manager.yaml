@@ -1,0 +1,30 @@
+x-stevedore95:
+  title: "Nginx Proxy Manager"
+  icon: nginx-proxy-manager
+  category: "Internet & Network"
+  tagline: "Traffic cop for the Information Superhighway"
+  description: "Gives your apps proper web addresses and free HTTPS certificates."
+  website: https://nginxproxymanager.com
+  notes: "Uses ports 80 and 443 on the server."
+  web:
+    service: nginx-proxy-manager
+    port: 81
+  inputs:
+    - key: WEB_PORT
+      label: "Admin page port"
+      type: port
+      default: "81"
+
+services:
+  nginx-proxy-manager:
+    image: jc21/nginx-proxy-manager:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "${WEB_PORT}:81"
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt

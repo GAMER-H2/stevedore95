@@ -1,0 +1,32 @@
+x-stevedore95:
+  title: "n8n"
+  icon: n8n
+  category: "Office & Productivity"
+  tagline: "Put your computer to work"
+  description: "Connects apps together with automations you draw as a flowchart."
+  website: https://n8n.io
+  web:
+    service: n8n
+    port: 5678
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "5678"
+
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      GENERIC_TIMEZONE: ${TZ}
+      # Lets you log in over plain HTTP on your own network. Remove behind HTTPS.
+      N8N_SECURE_COOKIE: "false"
+    ports:
+      - "${WEB_PORT}:5678"
+    volumes:
+      - data:/home/node/.n8n
+
+volumes:
+  data:

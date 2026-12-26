@@ -1,0 +1,22 @@
+x-stevedore95:
+  title: "Excalidraw"
+  icon: excalidraw
+  category: "Games & Fun"
+  tagline: "Paint, all grown up"
+  description: "A hand-drawn style whiteboard for sketches and diagrams."
+  website: https://excalidraw.com
+  web:
+    service: excalidraw
+    port: 80
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8088"
+
+services:
+  excalidraw:
+    image: excalidraw/excalidraw:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT}:80"

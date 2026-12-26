@@ -1,0 +1,22 @@
+x-stevedore95:
+  title: "IT Tools"
+  icon: it-tools
+  category: "Programming"
+  tagline: "A Swiss Army knife for webmasters"
+  description: "Dozens of handy converters, generators and calculators for developers."
+  website: https://it-tools.tech
+  web:
+    service: it-tools
+    port: 80
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8087"
+
+services:
+  it-tools:
+    image: corentinth/it-tools:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT}:80"

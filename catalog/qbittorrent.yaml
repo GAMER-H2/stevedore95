@@ -1,0 +1,39 @@
+x-stevedore95:
+  title: "qBittorrent"
+  icon: qbittorrent
+  category: "Internet & Network"
+  tagline: "Download at 56k... or faster!"
+  description: "BitTorrent client with a full web page to control it."
+  website: https://www.qbittorrent.org
+  notes: "A temporary password for the user admin is printed in the log: right-click the shortcut and choose View log. Then set the download folder to /media/downloads."
+  web:
+    service: qbittorrent
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "8080"
+    - key: MEDIA
+      label: "Media folder"
+      type: path
+      default: "{{media}}"
+      help: "Where your films, shows and music live. A mergerfs pool works well."
+
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      WEBUI_PORT: ${WEB_PORT}
+      TORRENTING_PORT: 6881
+    ports:
+      # The inside and outside web ports must match, or qBittorrent rejects logins.
+      - "${WEB_PORT}:${WEB_PORT}"
+      - "6881:6881"
+      - "6881:6881/udp"
+    volumes:
+      - ./config:/config
+      - ${MEDIA}:/media

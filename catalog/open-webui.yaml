@@ -1,0 +1,30 @@
+x-stevedore95:
+  title: "Open WebUI"
+  icon: open-webui
+  category: "Office & Productivity"
+  tagline: "It looks like you're writing a letter..."
+  description: "Chat with AI models that run on your own server. Includes Ollama."
+  website: https://openwebui.com
+  notes: "A very large download, and models need several GB of memory."
+  web:
+    service: open-webui
+    port: 8080
+  inputs:
+    - key: WEB_PORT
+      label: "Web page port"
+      type: port
+      default: "3080"
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:ollama
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT}:8080"
+    volumes:
+      - data:/app/backend/data
+      - ollama:/root/.ollama
+
+volumes:
+  data:
+  ollama:

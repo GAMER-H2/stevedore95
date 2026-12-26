@@ -1,0 +1,42 @@
+x-stevedore95:
+  title: "Samba"
+  icon: samba-server
+  category: "Files & Backup"
+  tagline: "Put your server in Network Neighborhood"
+  description: "Shares a folder with Windows, Mac and Linux computers on your network."
+  website: https://github.com/dockur/samba
+  notes: "There is no web page. Connect to \\\\your-server\\Data from Windows, or smb://your-server/Data from a Mac. Uses port 445, so it can't run alongside another Samba server."
+  web:
+    service: samba
+  inputs:
+    - key: SHARE
+      label: "Folder to share"
+      type: path
+      default: "{{media}}"
+    - key: SHARE_NAME
+      label: "Share name"
+      type: text
+      default: "Data"
+    - key: SHARE_USER
+      label: "User name"
+      type: text
+      default: "samba"
+    - key: SHARE_PASSWORD
+      label: "Password"
+      type: password
+      default: ""
+
+services:
+  samba:
+    image: dockurr/samba:latest
+    restart: always
+    environment:
+      NAME: ${SHARE_NAME}
+      USER: ${SHARE_USER}
+      PASS: ${SHARE_PASSWORD}
+      UID: ${PUID}
+      GID: ${PGID}
+    ports:
+      - "445:445"
+    volumes:
+      - ${SHARE}:/storage
