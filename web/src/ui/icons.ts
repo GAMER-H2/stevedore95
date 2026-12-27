@@ -12,6 +12,7 @@ const circle = (c: string) => p(K, 'M11 2h10v1h3v1h2v2h2v2h1v3h1v10h-1v3h-1v2h-2
 const art = {
   computer: p(K, 'M5 3h22v17H5zM2 21h28v7H2z') + p(G, 'M6 4h20v15H6zM3 22h26v5H3z') + p(W, 'M6 4h20v1H6zM6 4h1v15H6zM3 22h26v1H3z') + p(D, 'M8 6h16v11H8z') + p(T, 'M9 7h14v9H9z') + p(K, 'M18 24h9v1h-9z') + p(E, 'M5 24h2v1H5z'),
   folder,
+  mines: p(K, 'M15 2h2v4h3v1h2v1h2v2h1v2h1v3h4v2h-4v3h-1v2h-1v2h-2v1h-2v1h-3v4h-2v-4h-3v-1h-2v-1H8v-2H7v-2H6v-3H2v-2h4v-3h1v-2h1V8h2V7h2V6h3zM6 5h2v1h1v2H7V7H6zM24 5h2v2h-1v1h-2V6h1zM7 24h2v2H8v1H6v-2h1zM23 24h2v1h1v2h-2v-1h-1z') + p(W, 'M11 10h4v1h-1v1h-1v1h-1v2h-1z') + p(D, 'M20 20h1v1h-1v1h-3v-1h2v-1z'),
   file: page + p(D, 'M10 12h12v1H10zM10 15h12v1H10zM10 18h12v1H10zM10 21h8v1h-8z'),
   notepad: p(K, 'M5 4h22v26H5z') + p(W, 'M6 6h20v23H6z') + p(C, 'M6 5h20v3H6z') + p(K, 'M8 2h2v4H8zM13 2h2v4h-2zM18 2h2v4h-2zM23 2h2v4h-2z') + p(N, 'M9 12h14v1H9zM9 16h14v1H9zM9 20h14v1H9zM9 24h8v1H9z'),
   picture: page + p(C, 'M9 11h14v14H9z') + p(Y, 'M18 13h3v3h-3z') + p(F, 'M9 21h3v-2h3v2h2v-1h3v2h3v3H9z') + p(K, 'M9 10h14v1H9zM9 25h14v1H9zM8 11h1v14H8zM23 11h1v14h-1z'),

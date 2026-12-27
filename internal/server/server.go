@@ -51,12 +51,15 @@ type Server struct {
 	Catalog []catalog.App
 	Assets  fs.FS
 	Icons   *IconCache
-	Version string
+	// Wallpapers holds a folder of pictures and videos for each user.
+	Wallpapers string
+	Version    string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
 	HashCost int
 
 	auth     *auth
 	procs    procs.Lister
+	media    mediaLinks
 	started  int64
 	lastSeen atomic.Int64
 	leaving  atomic.Pointer[power.State]
@@ -157,6 +160,15 @@ func (s *Server) Handler() http.Handler {
 	anyone("GET /api/positions", func(_ http.ResponseWriter, r *http.Request) (any, error) { return who(r).Positions, nil })
 	anyone("PUT /api/positions", s.savePositions)
 
+	anyone("GET /api/wallpapers", s.wallpapers)
+	anyone("POST /api/wallpapers", s.addWallpaper)
+	anyone("POST /api/wallpapers/copy", s.copyWallpaper)
+	anyone("DELETE /api/wallpapers/{name}", s.deleteWallpaper)
+	anyone("POST /api/media", s.mediaLink)
+	mux.HandleFunc("GET /api/media/{id}", s.serveMedia)
+	anyone("GET /api/mines", s.mines)
+	anyone("POST /api/mines", s.saveMines)
+
 	anyone("GET /api/stats", s.statsNow)
 	anyone("GET /api/stats/history", func(http.ResponseWriter, *http.Request) (any, error) { return s.Stats.History(), nil })
 	anyone("GET /api/system", s.system)
@@ -248,7 +260,7 @@ func headers(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "+
-			"img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+			"img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		next.ServeHTTP(w, r)

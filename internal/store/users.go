@@ -28,9 +28,21 @@ type Prefs struct {
 	Tiling     bool   `json:"tiling"`
 	// Keys holds changed keyboard shortcuts by action; "" turns one off.
 	Keys map[string]string `json:"keys"`
+
+	Wallpaper      string `json:"wallpaper"` // a file in the user's wallpaper folder
+	WallpaperFit   string `json:"wallpaperFit"`
+	WallpaperSound bool   `json:"wallpaperSound"`
+	Saver          string `json:"saver"`
+	SaverWhen      string `json:"saverWhen"` // always or idle
+	SaverMinutes   int    `json:"saverMinutes"`
 }
 
-var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "outline"}
+var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "outline"}.Fill()
+
+var (
+	fits   = []string{"fill", "fit", "stretch", "tile", "centre"}
+	savers = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
+)
 
 // Folder is a place a limited user may open.
 type Folder struct {
@@ -57,6 +69,18 @@ func (p Prefs) Fill() Prefs {
 	if p.Keys == nil {
 		p.Keys = map[string]string{}
 	}
+	if p.WallpaperFit == "" {
+		p.WallpaperFit = "fill"
+	}
+	if p.Saver == "" {
+		p.Saver = "none"
+	}
+	if p.SaverWhen == "" {
+		p.SaverWhen = "always"
+	}
+	if p.SaverMinutes == 0 {
+		p.SaverMinutes = 5
+	}
 	return p
 }
 
@@ -64,6 +88,15 @@ func (p Prefs) Fill() Prefs {
 func (p Prefs) Check() error {
 	if p.WindowDrag != "outline" && p.WindowDrag != "full" {
 		return errors.New("unknown way of moving windows")
+	}
+	if len(p.Wallpaper) > 200 || !slices.Contains(fits, p.WallpaperFit) {
+		return errors.New("unknown wallpaper setting")
+	}
+	if !slices.Contains(savers, p.Saver) || p.SaverWhen != "always" && p.SaverWhen != "idle" {
+		return errors.New("unknown screen saver")
+	}
+	if p.SaverMinutes < 1 || p.SaverMinutes > 999 {
+		return errors.New("the screen saver can wait from 1 to 999 minutes")
 	}
 	if len(p.Keys) > 100 {
 		return errors.New("too many keyboard shortcuts")

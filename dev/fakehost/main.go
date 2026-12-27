@@ -82,7 +82,7 @@ func main() {
 	check(err)
 	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
-		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Version: "dev (simulated server)", DiskChanges: true}
+		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Wallpapers: filepath.Join(h.Root, "wallpapers"), Version: "dev (simulated server)", DiskChanges: true}
 	log.Printf("Simulated server at http://%s (user: admin, password: password), files in %s", *listen, h.Root)
 	check(http.ListenAndServe(*listen, srv.Handler()))
 }

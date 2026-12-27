@@ -7,9 +7,11 @@
   import Format from '../apps/Format.svelte'
   import Health from '../apps/Health.svelte'
   import Job from '../apps/Job.svelte'
+  import Mines from '../apps/Mines.svelte'
   import Monitor from '../apps/Monitor.svelte'
   import Mount from '../apps/Mount.svelte'
   import Notepad from '../apps/Notepad.svelte'
+  import Picker from '../apps/Picker.svelte'
   import Picture from '../apps/Picture.svelte'
   import Pool from '../apps/Pool.svelte'
   import Properties from '../apps/Properties.svelte'
@@ -22,8 +24,9 @@
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container } from '../lib/types'
   import { onKey } from '../lib/shortcuts.svelte'
-  import { TASKBAR, open, openOnce, setTiling, wm, type AppName } from '../lib/wm.svelte'
+  import { TASKBAR, open, openOnce, setTiling, tileOf, wm, type AppName } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
+  import Background from './Background.svelte'
   import ContextMenu from './ContextMenu.svelte'
   import Icon from './Icon.svelte'
   import type { IconName } from './icons'
@@ -33,7 +36,7 @@
 
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, picture: Picture, properties: Properties,
-    compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account,
+    compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
@@ -52,6 +55,8 @@
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
   ])
+  /** Nothing of the desktop can be seen, so its animations can rest. */
+  const covered = $derived(wm.windows.some((w) => !w.min && (w.max || tileOf(w))))
   /** A shutdown planned with a delay, for example "sudo shutdown -r +10". */
   const planned = $derived.by(() => {
     const s = server.stats
@@ -137,6 +142,7 @@
 <div class="desktop pattern-{server.settings?.pattern ?? 'none'}" style:background-color={server.settings?.background}
   onpointerdown={(e) => e.target === e.currentTarget && ((selected = ''), (wm.active = 0))}
   oncontextmenu={(e) => (e.target === e.currentTarget ? desktopMenu(e) : e.preventDefault())}>
+  {#if server.settings}<Background look={server.settings} w={wm.area.w} h={wm.area.h} {covered} />{/if}
   {#each items as item (item.id)}
     {const cell = $derived(cells[item.id]!)}
     {const c = $derived(item.container)}

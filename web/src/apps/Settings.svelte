@@ -8,15 +8,18 @@
   import { isAdmin, session } from '../lib/session.svelte'
   import { refreshApps, saveSettings, server } from '../lib/state.svelte'
   import { roleNames, type JobView, type Stack } from '../lib/types'
-  import { close, open, openOnce, type Win } from '../lib/wm.svelte'
+  import { close, open, openOnce, wm, type Win } from '../lib/wm.svelte'
   import Accounts from './Accounts.svelte'
+  import Wallpapers from './Wallpapers.svelte'
   import Shortcuts from './Shortcuts.svelte'
+  import { saverNames } from '../lib/savers'
+  import Background from '../ui/Background.svelte'
   import AppIcon from '../ui/AppIcon.svelte'
   import Icon from '../ui/Icon.svelte'
   import { showMenu } from '../ui/menu.svelte'
 
   let { win, tab: first = 'Display' }: { win: Win; tab?: string } = $props()
-  const tabs = isAdmin() ? ['Display', 'Windows', 'Keyboard', 'General', 'Apps', 'Docker', 'Accounts', 'Password', 'About'] : ['Display', 'Windows', 'Keyboard', 'Password', 'About']
+  const tabs = isAdmin() ? ['Display', 'Screen Saver', 'Windows', 'Keyboard', 'General', 'Apps', 'Docker', 'Accounts', 'Password', 'About'] : ['Display', 'Screen Saver', 'Windows', 'Keyboard', 'Password', 'About']
   // svelte-ignore state_referenced_locally
   let tab = $state(first)
   // svelte-ignore state_referenced_locally
@@ -26,6 +29,12 @@
     const on = server.settings?.tiling ?? false
     untrack(() => (form.tiling = on))
   })
+  // The wallpaper can also be set from File Explorer, or be deleted.
+  $effect(() => {
+    const w = server.settings?.wallpaper ?? ''
+    untrack(() => (form.wallpaper = w))
+  })
+  const scale = $derived(Math.min(170 / wm.area.w, 108 / wm.area.h))
   const dirty = $derived(JSON.stringify(form) !== JSON.stringify(server.settings))
   const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
   const patterns = [['none', '(None)'], ['dots', 'Dots'], ['tiles', 'Tiles'], ['bricks', 'Bricks']]
@@ -99,8 +108,12 @@
     {#each tabs as t (t)}<button role="tab" aria-selected={tab === t} class={{ sel: tab === t }} onclick={() => (tab = t)}>{t}</button>{/each}
   </div>
   <div class="sheet panel" role="tabpanel">
+    {#if tab === 'Display' || tab === 'Screen Saver'}
+      <div class="preview"><div class="crt"><div class="scr" style:width="{Math.round(wm.area.w * scale)}px" style:height="{Math.round(wm.area.h * scale)}px"><div class="full pattern-{form.pattern}" style:background-color={form.background} style:width="{wm.area.w}px" style:height="{wm.area.h}px" style:scale={scale}>
+        <Background look={tab === 'Display' ? { ...form, saver: 'none' } : form} w={wm.area.w} h={wm.area.h} preview /></div></div></div></div>
+    {/if}
     {#if tab === 'Display'}
-      <div class="preview"><div class="crt"><div class="scr pattern-{form.pattern}" style:background-color={form.background}></div></div></div>
+      <Wallpapers bind:form id={win.id} />
       <fieldset><legend>Background colour</legend>
         <div class="row wrap">{#each colours as c (c)}<button class={['swatch', { on: form.background === c }]} style:background={c} aria-label="Colour {c}" onclick={() => (form.background = c)}></button>{/each}
           <label class="row">Other: <input type="color" bind:value={form.background} /></label></div></fieldset>
@@ -108,6 +121,15 @@
         <div class="form"><label for="p{win.id}">Pattern:</label><select id="p{win.id}" bind:value={form.pattern}>{#each patterns as [v, n] (v)}<option value={v}>{n}</option>{/each}</select></div>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />24-hour clock</label>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.hideNonWeb} />Only show containers that have a web page</label></fieldset>
+    {:else if tab === 'Screen Saver'}
+      <fieldset><legend>Effect</legend>
+        <select aria-label="Effect" bind:value={form.saver}>{#each saverNames as [v, n] (v)}<option value={v}>{n}</option>{/each}</select>
+        <p class="muted" style="margin: 8px 0 0">Plays over the background, behind your icons and windows.</p></fieldset>
+      <fieldset disabled={form.saver === 'none'}><legend>When to play</legend>
+        <label class="check"><input type="radio" name="s{win.id}" value="always" bind:group={form.saverWhen} />Always</label>
+        <div class="row" style="margin-top: 8px"><label class="check"><input type="radio" name="s{win.id}" value="idle" bind:group={form.saverWhen} />After</label>
+          <input type="number" aria-label="Minutes" min="1" max="999" style="width: 52px" disabled={form.saverWhen !== 'idle'} bind:value={form.saverMinutes} />minutes without mouse or keyboard</div></fieldset>
+      <p class="muted">To save power, effects and video wallpapers pause while windows cover the whole desktop or this browser tab is hidden.</p>
     {:else if tab === 'Windows'}
       <fieldset><legend>Moving and resizing</legend>
         <label class="check"><input type="radio" name="d{win.id}" value="outline" bind:group={form.windowDrag} />Show only an outline, like Windows 95</label>
@@ -165,7 +187,8 @@
   .settings { flex: 1; padding: 8px; }
   .sheet { flex: 1; min-height: 0; overflow: auto; padding: 14px 12px; display: flex; flex-direction: column; }
   .preview { display: grid; place-items: center; margin-bottom: 10px; }
-  .crt { padding: 10px 10px 14px; background: var(--face); box-shadow: var(--raised); } .scr { width: 150px; height: 104px; box-shadow: var(--sunken); }
+  .crt { padding: 10px 10px 14px; background: var(--face); box-shadow: var(--raised); } .scr { position: relative; display: grid; place-items: center; overflow: hidden; background: #000; }
+  .full { position: absolute; }
   .swatch, .swatch:not(:disabled):active { min-width: 0; width: 24px; height: 22px; padding: 0; box-shadow: var(--sunken); } .swatch.on { outline: 2px solid #000; outline-offset: 1px; }
   input[type='color'] { width: 40px; height: 22px; padding: 2px; border: 0; background: #fff; box-shadow: var(--sunken); }
   .applist { flex: 1; min-height: 80px; overflow: auto; padding: 2px; } .mini { min-width: 0; min-height: 18px; padding: 1px 6px; }

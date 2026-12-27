@@ -11,7 +11,10 @@ export interface Settings {
   serverName: string; stacksDir: string; mediaDir: string; terminalUser: string; hideNonWeb: boolean
   background: string; pattern: string; clock24: boolean
   windowDrag: 'outline' | 'full'; tiling: boolean; keys: Record<string, string>
+  wallpaper: string; wallpaperFit: 'fill' | 'fit' | 'stretch' | 'tile' | 'centre'; wallpaperSound: boolean
+  saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
 }
+export interface Wallpaper { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
 export interface Stats extends Sample {
   diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number

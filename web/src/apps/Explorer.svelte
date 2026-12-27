@@ -1,13 +1,14 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { download, get, getToken, post, q } from '../lib/api'
+  import { download, get, post, q } from '../lib/api'
   import { clipboard } from '../lib/clipboard.svelte'
   import { alert, choose, confirm, prompt, showError } from '../lib/dialogs.svelte'
   import { basename, bytes, date, join, parent } from '../lib/format'
   import { follow, newTask } from '../lib/jobs.svelte'
+  import { canBeWallpaper, sendFile } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
-  import { server } from '../lib/state.svelte'
-  import type { Device, FileEntry, JobView, Listing, Overview } from '../lib/types'
+  import { saveSettings, server } from '../lib/state.svelte'
+  import type { Device, FileEntry, JobView, Listing, Overview, Wallpaper } from '../lib/types'
   import { open, wm, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
   import type { IconName } from '../ui/icons'
@@ -196,22 +197,7 @@
     let failed = 0
     for (const f of files) {
       task.log += f.name + '\n'
-      // XMLHttpRequest, because fetch can't report upload progress.
-      const err = await new Promise<string>((done) => {
-        const x = new XMLHttpRequest()
-        x.open('POST', `/api/files/upload?dir=${q(dest)}&name=${q(f.name)}`)
-        x.setRequestHeader('Authorization', 'Bearer ' + getToken())
-        x.upload.onprogress = (e) => (task.progress = ((sent + e.loaded) / total) * 100)
-        x.onload = () => {
-          let msg = `error ${x.status}`
-          try {
-            msg = JSON.parse(x.responseText).error
-          } catch {}
-          done(x.status === 200 ? '' : msg)
-        }
-        x.onerror = () => done('the connection was lost')
-        x.send(f)
-      })
+      const err = await sendFile(`/files/upload?dir=${q(dest)}&name=${q(f.name)}`, f, (n) => (task.progress = ((sent + n) / total) * 100)).then(() => '', (e: Error) => e.message)
       sent += f.size
       if (err) {
         failed++
@@ -231,6 +217,14 @@
     upload([...(e.dataTransfer?.files ?? [])])
   }
 
+  async function setWallpaper(name: string) {
+    try {
+      const w = await post<Wallpaper>('/wallpapers/copy', { path: join(path, name) })
+      await saveSettings({ ...server.settings!, wallpaper: w.name })
+    } catch (e) {
+      showError(e, 'Wallpaper')
+    }
+  }
   async function info(e: FileEntry) {
     await alert(`${join(path, e.name)}\n\nType: ${e.link ? `link to ${e.link}` : e.dir ? 'folder' : 'file'}\nSize: ${e.dir ? '-' : `${bytes(e.size)} (${e.size.toLocaleString()} bytes)`}\nChanged: ${date(e.modTime)}\nOwner: ${e.owner}\nPermissions: ${e.mode}`, 'Properties')
   }
@@ -241,6 +235,7 @@
     showMenu(ev, [
       { label: 'Open', bold: true, disabled: !one, run: () => openEntry(e) },
       { label: e.dir ? 'Download as zip' : 'Download', disabled: !one, run: () => download(join(path, e.name)).catch(showError) },
+      ...(one && !e.dir && canBeWallpaper(e.name) ? [{ label: 'Set as wallpaper', run: () => setWallpaper(e.name) }] : []),
       null,
       { label: 'Cut', disabled: !canWrite, run: () => copy(true) },
       { label: 'Copy', run: () => copy(false) },

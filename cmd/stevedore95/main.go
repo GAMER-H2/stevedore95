@@ -121,6 +121,8 @@ func start() error {
 		Icons:   &server.IconCache{Dir: filepath.Join(*data, "icons")},
 		Version: version,
 
+		Wallpapers: filepath.Join(*data, "wallpapers"),
+
 		DiskChanges: *diskChanges,
 	}
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}

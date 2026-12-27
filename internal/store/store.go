@@ -34,6 +34,8 @@ type Config struct {
 	Users     []User              `json:"users"`
 	SetupCode string              `json:"setupCode,omitempty"`
 	Logins    map[string]Login    `json:"logins"` // by sha256(token)
+	// Mines holds the best Minesweeper times in ms, by level and user ID.
+	Mines map[string]map[string]int `json:"mines,omitempty"`
 }
 
 type Store struct {

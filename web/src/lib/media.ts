@@ -1,0 +1,26 @@
+import { getToken } from './api'
+
+const ext = (name: string) => name.split('.').pop()!.toLowerCase()
+export const isVideo = (name: string) => ['mp4', 'm4v', 'webm'].includes(ext(name))
+/** What the server accepts as a wallpaper. */
+export const canBeWallpaper = (name: string) => isVideo(name) || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'svg'].includes(ext(name))
+
+/** Sends a file as the request body. XMLHttpRequest, because fetch can't report upload progress. */
+export function sendFile<T = unknown>(path: string, file: File, progress: (sent: number) => void): Promise<T> {
+  return new Promise((done, fail) => {
+    const x = new XMLHttpRequest()
+    x.open('POST', '/api' + path)
+    x.setRequestHeader('Authorization', 'Bearer ' + getToken())
+    x.upload.onprogress = (e) => progress(e.loaded)
+    x.onload = () => {
+      let r: { error?: string } = {}
+      try {
+        r = JSON.parse(x.responseText)
+      } catch {}
+      if (x.status === 200) done(r as T)
+      else fail(new Error(r.error ?? `error ${x.status}`))
+    }
+    x.onerror = () => fail(new Error('the connection was lost'))
+    x.send(file)
+  })
+}

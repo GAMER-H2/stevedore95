@@ -81,9 +81,10 @@
       </div>
       {#if programs}
         <div class="programs panel">
+          <button onclick={() => pick(() => open('mines'))}><Icon name="mines" />Minesweeper</button><hr />
           {#each server.containers.filter((c) => c.web) as c (c.id)}
             <button class={{ dim: c.state !== 'running' }} onclick={() => pick(() => launch(c))}><AppIcon src={c.icon} size={16} />{c.title}</button>
-          {:else}<button disabled>(Empty)</button>{/each}
+          {:else}<button disabled>(No apps yet)</button>{/each}
           {#if isAdmin()}<hr />
           <button onclick={() => pick(() => openOnce('settings', { tab: 'Apps' }))}><Icon name="programs" />Add/Remove Programs</button>{/if}
         </div>

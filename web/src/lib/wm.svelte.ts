@@ -4,7 +4,7 @@ import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, ty
 
 export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'picture' | 'properties'
-  | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account'
+  | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
 
 export interface Win {
   id: number
@@ -25,7 +25,7 @@ export interface Win {
 const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: number; fixed?: boolean }> = {
   explorer: { title: 'My Computer', icon: 'computer', w: 720, h: 480 },
   terminal: { title: 'Terminal', icon: 'terminal', w: 680, h: 420 },
-  settings: { title: 'Settings', icon: 'settings', w: 560, h: 480 },
+  settings: { title: 'Settings', icon: 'settings', w: 620, h: 600 },
   browser: { title: 'Internet Explorer', icon: 'ie', w: 860, h: 600 },
   notepad: { title: 'Notepad', icon: 'notepad', w: 620, h: 440 },
   picture: { title: 'Picture', icon: 'picture', w: 560, h: 440 },
@@ -34,6 +34,8 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   monitor: { title: 'System Monitor', icon: 'monitor', w: 460, h: 440 },
   tasks: { title: 'Task Manager', icon: 'tasks', w: 640, h: 460 },
   account: { title: 'User', icon: 'user', w: 440, h: 380, fixed: true },
+  picker: { title: 'Open', icon: 'folder', w: 420, h: 400, fixed: true },
+  mines: { title: 'Minesweeper', icon: 'mines', w: 208, h: 300, fixed: true },
   job: { title: 'Working...', icon: 'settings', w: 460, h: 300 },
   format: { title: 'Format', icon: 'disk', w: 360, h: 390, fixed: true },
   mount: { title: 'Mount Disk', icon: 'disk', w: 380, h: 250, fixed: true },

@@ -138,7 +138,8 @@ func (s *Server) saveUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return nil, s.Store.Update(func(c *store.Config) error {
+	var gone *store.User
+	err := s.Store.Update(func(c *store.Config) error {
 		by, u := c.User(who(r).ID), c.User(r.PathValue("id"))
 		switch {
 		case by == nil || u == nil:
@@ -152,10 +153,21 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 			return err
 		}
 		id := u.ID
+		gone = &store.User{ID: id}
+		for _, times := range c.Mines {
+			delete(times, id)
+		}
 		c.EndSessions(id)
 		c.Users = slices.DeleteFunc(c.Users, func(x store.User) bool { return x.ID == id })
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	if gone != nil && gone.ID != "" {
+		os.RemoveAll(s.wallpaperDir(gone))
+	}
+	return nil, nil
 }
 
 // transfer hands the owner role to an admin. The old owner stays an admin.
