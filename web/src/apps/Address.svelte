@@ -21,6 +21,8 @@
   })
 
   let step = $state<'' | 'trying' | 'open' | 'kept' | 'undone'>('')
+  /** With two cards connected, the other one may be the way to the internet after the change. */
+  const shown = $derived(step === 'kept' ? address.trim() : (main?.address ?? address))
   let why = $state(''), link = $state('')
   /** The old address is gone after the change, and a request to it would hang for long. */
   const soon = <T,>(p: Promise<T>) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error()), 4000))])
@@ -62,7 +64,7 @@
 
 <b>{t`A fixed address`}</b>
 {#if step === 'kept' || (!step && main && !main.dynamic)}
-  <p class="ok"><Icon name="info" size={32} /> <span>{t`The server keeps the address ${main?.address ?? address}. Also reserve it in your router if you can, so that no other device gets it.`}</span></p>
+  <p class="ok"><Icon name="info" size={32} /> <span>{t`The server keeps the address ${shown}. Also reserve it in your router if you can, so that no other device gets it.`}</span></p>
 {:else if step === 'open'}
   <p>{t`The server is moving to its new address. Open it there within two minutes and log in again, or the old address comes back.`}</p>
   <div class="row"><a class="btn default" href={link} target="_blank" rel="noopener">{t`Open http://${address.trim()}`}</a></div>

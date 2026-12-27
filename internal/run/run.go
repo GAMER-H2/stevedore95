@@ -24,7 +24,11 @@ type Exec struct{}
 func command(ctx context.Context, name string, args []string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, name, args...)
 	// LC_ALL keeps tool output parseable whatever the server's language is.
-	cmd.Env = append(os.Environ(), "LC_ALL=C", "NO_COLOR=1", "DEBIAN_FRONTEND=noninteractive")
+	locale := "C"
+	if name == "nmcli" { // it prints a ? for each letter outside ASCII otherwise, also in the names of Wi-Fi networks
+		locale = "C.UTF-8"
+	}
+	cmd.Env = append(os.Environ(), "LC_ALL="+locale, "NO_COLOR=1", "DEBIAN_FRONTEND=noninteractive")
 	return cmd
 }
 
