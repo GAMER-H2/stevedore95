@@ -281,9 +281,12 @@ func EnsureSetupCode(s *store.Store) (string, error) {
 	return code, err
 }
 
-// ResetPassword gives an account a new random password, for the recovery command.
-func ResetPassword(s *store.Store, name string) (string, error) {
-	password := strings.ToLower(rand.Text()[:10])
+// ResetPassword gives an account a new password, for the recovery command. A
+// blank one becomes a random password, which is returned.
+func ResetPassword(s *store.Store, name, password string) (string, error) {
+	if password == "" {
+		password = strings.ToLower(rand.Text()[:10])
+	}
 	h, err := hashPassword(password, bcrypt.DefaultCost)
 	if err != nil {
 		return "", err
@@ -294,7 +297,7 @@ func ResetPassword(s *store.Store, name string) (string, error) {
 			u = c.TheOwner()
 		}
 		if u == nil {
-			return errors.New("there is no user called " + name + "; -list-users shows them all")
+			return errors.New("there is no user called " + name + "; \"stevedore95 users\" shows them all")
 		}
 		u.PasswordHash = h
 		c.EndSessions(u.ID)

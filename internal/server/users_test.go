@@ -211,7 +211,7 @@ func TestUpgradeFromSinglePassword(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pw, err := server.ResetPassword(st, "harry")
+	pw, err := server.ResetPassword(st, "harry", "")
 	if err != nil {
 		t.Fatal(err)
 	}

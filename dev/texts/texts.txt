@@ -7,7 +7,9 @@
 - unknown language
 - unknown wallpaper setting
 - unknown screen saver
-- there is no user called {0}; -list-users shows them all
+- there is no user called {0}; "stevedore95 users" shows them all
+- another copy of Stevedore95 is running
+- this needs sudo
 - Saved as
 - Deleting old version
 - No space left on device

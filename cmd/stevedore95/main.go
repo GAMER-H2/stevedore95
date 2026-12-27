@@ -17,11 +17,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/creack/pty"
 	"github.com/shirou/gopsutil/v4/host"
 
 	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/cli"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
@@ -39,7 +41,28 @@ import (
 
 var version = "dev"
 
+const (
+	dataDir       = "/var/lib/stevedore95"
+	controlSocket = "/run/stevedore95.sock"
+)
+
 func main() {
+	args := os.Args[1:]
+	// Without anything, a person gets the help and systemd gets the service.
+	if _, _, err := pty.Getsize(os.Stdout); len(args) == 0 && err == nil {
+		args = []string{"help"}
+	}
+	if len(args) > 0 && (cli.Known(args[0]) || args[0] == "--help" || !strings.HasPrefix(args[0], "-")) {
+		tool := cli.Tool{Socket: cmp.Or(os.Getenv("STEVEDORE95_SOCKET"), controlSocket), Version: version, Data: dataDir, Out: os.Stdout, Err: os.Stderr, In: os.Stdin,
+			Password: func(name, password string) (string, error) {
+				st, err := store.Open(dataDir, store.Settings{})
+				if err != nil {
+					return "", err
+				}
+				return server.ResetPassword(st, name, password)
+			}}
+		os.Exit(tool.Main(args))
+	}
 	if err := start(); err != nil {
 		fmt.Fprintln(os.Stderr, "stevedore95:", err)
 		os.Exit(1)
@@ -49,9 +72,10 @@ func main() {
 func start() error {
 	paths := disks.SystemPaths
 	listen := flag.String("listen", ":80,:9595", "addresses to listen on, separated by commas; one that is taken is skipped")
-	data := flag.String("data", "/var/lib/stevedore95", "folder for Stevedore95's own settings")
+	data := flag.String("data", dataDir, "folder for Stevedore95's own settings")
 	stacks := flag.String("stacks", "/opt/stacks", "apps folder used on first run")
 	account := flag.String("user", "", "terminal account used on first run")
+	control := flag.String("control", controlSocket, "socket for the command line tool; empty turns it off")
 	socket := flag.String("docker", "/var/run/docker.sock", "Docker socket")
 	flag.Bool("disk-changes", false, "no longer used: the owner can allow erasing disks in My Computer")
 	cert := flag.String("tls-cert", "", "certificate file; turns on HTTPS together with -tls-key")
@@ -87,7 +111,7 @@ func start() error {
 		return nil
 	}
 	if *resetPassword != "" {
-		password, err := server.ResetPassword(st, *resetPassword)
+		password, err := server.ResetPassword(st, *resetPassword, "")
 		if err == nil {
 			fmt.Printf("New password: %s\n", password)
 		}
@@ -155,7 +179,7 @@ func start() error {
 	}
 	handler := srv.Handler()
 	go srv.Background(ctx)
-	hs := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	hs := &http.Server{Handler: handler, ConnContext: server.ConnContext, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()
 		srv.Leave(power.Stopping(context.Background(), runner))
@@ -167,7 +191,17 @@ func start() error {
 	if err != nil {
 		return err
 	}
+	for _, l := range listeners {
+		srv.Listening = append(srv.Listening, l.Addr().String())
+	}
 	failed := make(chan error, len(listeners))
+	if *control != "" {
+		if l, err := server.ListenControl(*control); err != nil {
+			log.Printf("The command line tool can't be used: %v", err)
+		} else {
+			go hs.Serve(l)
+		}
+	}
 	for _, l := range listeners {
 		log.Printf("Stevedore95 %s listening on %s", version, l.Addr())
 		go func() {

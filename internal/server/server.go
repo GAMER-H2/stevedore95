@@ -61,6 +61,8 @@ type Server struct {
 	Parity  *parity.Service
 	Updater *updater.Service
 	Version string
+	// Listening are the addresses of the desktop, such as ":80".
+	Listening []string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
 	HashCost int
 
@@ -137,9 +139,9 @@ func (s *Server) Handler() http.Handler {
 	// closed to limited users unless it is opened on purpose.
 	anyone := func(p string, h handler) {
 		mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
-			u := s.auth.user(bearer(r))
-			if u == nil {
-				reply(w, http.StatusUnauthorized, map[string]string{"error": "please log in"})
+			u, err := s.caller(r)
+			if err != nil {
+				wrap(func(http.ResponseWriter, *http.Request) (any, error) { return nil, err })(w, r)
 				return
 			}
 			wrap(h)(w, withUser(r, u))
@@ -451,6 +453,9 @@ func (s *Server) savePositions(_ http.ResponseWriter, r *http.Request) (any, err
 
 func (s *Server) system(_ http.ResponseWriter, r *http.Request) (any, error) {
 	out := map[string]any{"system": stats.Describe(r.Context()), "version": s.Version, "root": os.Geteuid() == 0, "timezone": timezone()}
+	if who(r).IsAdmin() {
+		out["listening"] = s.Listening
+	}
 	info, err := s.Docker.Engine.Info(r.Context())
 	if err != nil {
 		out["dockerError"] = err.Error()

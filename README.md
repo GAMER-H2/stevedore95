@@ -46,10 +46,10 @@ To use other ports, run `sudo systemctl edit stevedore95` and add these lines. C
     ExecStart=
     ExecStart=/usr/local/bin/stevedore95 -listen :9595
 
-Forgot a password? This prints a new one, and works while the service is running:
+Forgot a password? This sets a new one, also while the service is running:
 
-    sudo stevedore95 -list-users
-    sudo stevedore95 -reset-password NAME
+    sudo stevedore95 users
+    sudo stevedore95 password NAME
 
 ## Updates
 
@@ -58,6 +58,20 @@ Open **Updater** in the Start menu. It looks for updates after the server starts
 - **Stevedore95** comes from the [releases on GitHub](https://github.com/GAMER-H2/stevedore95/releases). The desktop is gone for a few seconds; your apps keep running. If the new version doesn't keep running, the old one is put back. Running `install.sh` of a newer release works too.
 - **Apps** get their newest Docker images.
 - **System** upgrades run in a terminal window with the package manager you pick: apt, [Nala](https://github.com/volitank/nala) or aptitude. If you close the window or lose the connection, the upgrade goes on, and you can open it again.
+
+## Command line
+
+`stevedore95` also controls the desktop's service from a terminal or over SSH. `stevedore95 help` lists everything; the main ones are:
+
+    stevedore95 status                 # load, apps, updates and alerts
+    stevedore95 apps                   # also: apps start|stop|restart|update|logs NAME
+    stevedore95 containers             # every Docker container and the app it belongs to
+    sudo stevedore95 update            # installs a new version; "update check" only looks
+    sudo stevedore95 restart           # also start and stop; apps keep running
+    stevedore95 logs -f
+    sudo stevedore95 doctor            # looks for common problems
+
+Root can do everything. The account the desktop's terminal uses can look around without `sudo`; other accounts can't do anything. `--json` gives output for scripts.
 
 ## Accounts
 

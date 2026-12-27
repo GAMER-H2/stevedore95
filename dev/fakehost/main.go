@@ -37,6 +37,7 @@ func main() {
 	listen := flag.String("listen", "127.0.0.1:9595", "address")
 	compose := flag.String("compose", "", "docker-compose program used to validate files")
 	api := flag.String("api", updater.Repo, "where to look for releases of Stevedore95")
+	control := flag.String("control", "", "socket for the command line tool; use it with STEVEDORE95_SOCKET")
 	flag.Parse()
 	// Unix socket paths have a short length limit, so keep this one short.
 	root, err := os.MkdirTemp("/tmp", "s95-")
@@ -93,5 +94,12 @@ func main() {
 	handler := srv.Handler()
 	go srv.Background(ctx)
 	log.Printf("Simulated server at http://%s (user: admin, password: password), files in %s", *listen, h.Root)
-	check(http.ListenAndServe(*listen, handler))
+	srv.Listening = []string{*listen}
+	hs := &http.Server{Addr: *listen, Handler: handler, ConnContext: server.ConnContext}
+	if *control != "" {
+		l, err := server.ListenControl(*control)
+		check(err)
+		go hs.Serve(l)
+	}
+	check(hs.ListenAndServe())
 }
