@@ -450,7 +450,7 @@ func (s *Server) savePositions(_ http.ResponseWriter, r *http.Request) (any, err
 }
 
 func (s *Server) system(_ http.ResponseWriter, r *http.Request) (any, error) {
-	out := map[string]any{"system": stats.Describe(r.Context()), "version": s.Version, "root": os.Geteuid() == 0}
+	out := map[string]any{"system": stats.Describe(r.Context()), "version": s.Version, "root": os.Geteuid() == 0, "timezone": timezone()}
 	info, err := s.Docker.Engine.Info(r.Context())
 	if err != nil {
 		out["dockerError"] = err.Error()

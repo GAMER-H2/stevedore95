@@ -5,6 +5,7 @@
   import Backup from '../apps/Backup.svelte'
   import Backups from '../apps/Backups.svelte'
   import Browser from '../apps/Browser.svelte'
+  import Calendar from '../apps/Calendar.svelte'
   import Compose from '../apps/Compose.svelte'
   import Explorer from '../apps/Explorer.svelte'
   import Folder from '../apps/Folder.svelte'
@@ -52,7 +53,7 @@
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
-    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater,
+    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater, calendar: Calendar,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
@@ -221,9 +222,6 @@
 
 <style>
   .desktop { position: absolute; inset: 0 0 var(--taskbar); overflow: hidden; }
-  .pattern-dots { background-image: conic-gradient(from 90deg at 1px 1px, transparent 270deg, #0005 0); background-size: calc(8px * var(--glyph)) calc(8px * var(--glyph)); }
-  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
-  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: calc(32px * var(--glyph)) calc(16px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
   .windows { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .windows > :global(.window) { pointer-events: auto; }
   .ghost { position: absolute; z-index: 4000000; pointer-events: none; padding: 4px; background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }

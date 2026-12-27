@@ -111,13 +111,16 @@
       {#if u.reboot}<p class="row"><Icon name="warning" /><span class="grow">Restart the server to finish installing earlier updates.</span><button onclick={shutdown}>Restart...</button></p>{/if}
       {@render problem(problems.packages)}
     </fieldset>
-    <div class="row"><label for="every">Look for updates:</label><select id="every" bind:value={() => u!.every, (every) => save({ every })}>{#each choices as [hours, text] (hours)}<option value={hours}>{text}</option>{/each}</select><span class="grow"></span><button disabled={checking.release || checking.apps || checking.packages} onclick={checkAll}>Check for updates</button></div>
   {/if}
 </div>
+{#if u}
+  <div class="row foot"><label for="every">Look for updates:</label><select id="every" bind:value={() => u!.every, (every) => save({ every })}>{#each choices as [hours, text] (hours)}<option value={hours}>{text}</option>{/each}</select><span class="grow"></span><button disabled={checking.release || checking.apps || checking.packages} onclick={checkAll}>Check for updates</button></div>
+{/if}
 
 <style>
   .body { gap: 8px; overflow: auto; } fieldset { margin: 0; } p { margin: 6px 0 0; overflow-wrap: anywhere; }
   .notes { max-height: 110px; overflow: auto; padding: 6px; margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .foot { flex: none; padding: 8px 10px 10px; } .body { padding-bottom: 0; }
   .links { margin-top: 6px; }
   .app { padding: 3px 0 0 42px; } .mini { min-width: 0; min-height: 0; padding: 1px 6px; }
   .system { flex: 1 0 200px; display: flex; flex-direction: column; gap: 6px; } .packages { flex: 1; min-height: 80px; overflow: auto; padding: 2px; }

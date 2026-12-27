@@ -6,6 +6,7 @@ test('lengths follow the size, thin lines do not', () => {
   expect(scaleCss('margin-top: 8px')).toBe('margin-top: round(calc(8px * var(--k)), 1px)')
   expect(scaleCss('a { width: calc(100% - 8px); }')).toBe('a { width: calc(100% - round(calc(8px * var(--k)), 1px)); }')
 })
+test('small drawings have a size of their own', () => expect(scaleCss('a{width:calc(7px * var(--glyph))}')).toBe('a{width:calc(7px * var(--glyph))}'))
 test('letters keep their exact size, and lines of text whole pixels', () =>
   expect(scaleCss("a{font:11px/14px 'W95'}")).toBe("a{font:calc(11px * var(--k))/round(calc(14px * var(--k)), 1px) 'W95'}"))
 test('leaves pictures and other values alone', () => {

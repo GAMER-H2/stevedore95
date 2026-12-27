@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
   import { launch } from '../lib/actions'
   import { dateText, timeText } from '../lib/clock'
+  import { serverTime } from '../lib/time.svelte'
   import { bytes, percent } from '../lib/format'
   import { logoff, shutdown } from '../lib/power'
   import { openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
@@ -15,25 +15,14 @@
   import Icon from './Icon.svelte'
   import { menu, showMenu } from './menu.svelte'
   import StartSearch from './StartSearch.svelte'
+  import Time from './Time.svelte'
 
-  let now = $state(Date.now())
   let more = $state(false)
   let bar = $state<HTMLElement>()
-  $effect(() => {
-    let t: ReturnType<typeof setTimeout>
-    const tick = () => {
-      now = Date.now()
-      t = setTimeout(tick, 1000 - ((now + server.skew) % 1000)) // when the server's second changes
-    }
-    untrack(tick)
-    return () => clearTimeout(t)
-  })
   const s = $derived(server.stats)
-  // Shift into the server's zone, then print as UTC: this is the server's clock, not the browser's.
-  const serverTime = $derived(new Date(now + server.skew + (s?.offset ?? 0) * 1000))
-  const clock = $derived(timeText(serverTime, server.settings?.clockSeconds ?? false, server.settings?.clock24 ?? true))
-  const day = $derived(dateText(serverTime, 'full'))
-  const shownDate = $derived(dateText(serverTime, server.settings?.clockDate ?? 'none'))
+  const clock = $derived(timeText(serverTime(), server.settings?.clockSeconds ?? false, server.settings?.clock24 ?? true))
+  const day = $derived(dateText(serverTime(), 'full'))
+  const shownDate = $derived(dateText(serverTime(), server.settings?.clockDate ?? 'none'))
   const cpu = $derived(Math.round(s?.cpu ?? 0))
   const ram = $derived(percent(s?.memUsed ?? 0, s?.memTotal ?? 0))
   const disk = $derived(percent(s?.diskUsed ?? 0, s?.diskTotal ?? 0))
@@ -41,7 +30,7 @@
   const updates = $derived(s?.updates && symbols(s.updates, server.stacks.filter((a) => a.update).length))
 
   /** Programs in the submenu, so that the Start menu stays short. */
-  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'mines'])
+  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'calendar', 'mines'])
   const entries = $derived<(Program | null)[]>([
     ...programs().filter((p) => !inner.has(p.id)),
     null,
@@ -49,6 +38,12 @@
     { id: '', label: `Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },
     ...(isAdmin() ? [{ id: '', label: 'Shut Down...', icon: 'shutdown' as const, run: shutdown }] : []),
   ])
+  /** The clock opens the calendar, and closes it again. */
+  function calendar() {
+    const w = wm.windows.find((w) => w.app === 'calendar')
+    if (w && !w.min && wm.active === w.id) close(w)
+    else openOnce('calendar')
+  }
   function pick(run: () => unknown) {
     wm.start = more = false
     run()
@@ -129,16 +124,18 @@
   <div class="notify">
   {#if updates}<button class="updates" title={updates.text} aria-label="Updates" onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Updater', bold: true, run: () => openOnce('updater') }, { label: 'Check for Updates Now', run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button><div class="sep"></div>{/if}
   <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Task Manager', run: () => openOnce('tasks') }, { label: 'Show Desktop', run: showDesktop }])}
-    title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s\n${day} (server time)` : ''}>
+    title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s` : ''}>
     {#if s}
       {#each [['CPU', cpu], ['RAM', ram], ['HDD', disk]] as [name, value] (name)}
         <span class="stat"><span class="name">{name}</span><span class={['meter', { hot: Number(value) >= 90 }]}><i style:height="{value}%"></i></span><span class="num fixed" data-room="100%">{value}%</span></span>
       {/each}
       {#if s.temp}<span class="temp fixed" data-room="00°C">{Math.round(s.temp)}°C</span>{/if}
-      <span class="sep"></span>
     {/if}
+  </button>
+  <div class="sep"></div>
+  <button class="tray when" title="{day}&#10;Server time" onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Calendar', bold: true, run: () => openOnce('calendar') }, { label: 'Clock Settings', run: () => openSettings('Display') }])}>
     {#if shownDate}<span class="date">{shownDate}</span>{/if}
-    <span class="clock">{#each clock as c, i (i)}{#if c >= '0' && c <= '9'}<span class="fixed digit" data-room="0">{c}</span>{:else}{c}{/if}{/each}</span>
+    <span class="clock"><Time text={clock} /></span>
   </button>
   </div>
 </footer>
@@ -158,8 +155,6 @@
   .notify .sep { flex: none; align-self: center; height: 14px; margin: 0; }
   .notify button, .notify button:not(:disabled):active { background: none; }
   .stat { display: flex; align-items: center; gap: 3px; }
-  /* As wide as the widest text it can have, so that nothing moves when the numbers change. */
-  .fixed { display: inline-grid; text-align: left; } .fixed::after { content: attr(data-room); height: 0; overflow: hidden; visibility: hidden; } .digit { justify-items: center; }
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }
   .meter i { width: 100%; background: #00ff00; } .meter.hot i { background: #ff0000; }
   .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }

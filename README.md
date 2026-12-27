@@ -19,6 +19,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Wallpapers and screen savers:** pictures, animated GIFs and MP4 or WebM videos, uploaded or picked from the server, with optional effects such as bouncing bubbles, a DVD logo and flying toasters on top. Each user has their own.
 - **Start search:** open the Start menu and type, or press Alt+Shift+Space, to find programs, apps, settings and actions, or to work out a sum. Right-click a program to pin it to the taskbar.
 - **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
+- **Calendar:** click the clock for the month or the whole year, with the time in another time zone next to the server's.
 - **Minesweeper**, with best times shared between users.
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.

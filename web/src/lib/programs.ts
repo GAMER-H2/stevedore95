@@ -23,6 +23,7 @@ const all: Program[] = [
   { id: 'monitor', label: 'System Monitor', icon: 'monitor', run: () => openOnce('monitor'), words: 'cpu ram memory network temperature performance stats' },
   { id: 'settings', label: 'Settings', icon: 'settings', run: () => openOnce('settings'), words: 'control panel options preferences' },
   { id: 'notepad', label: 'Notepad', icon: 'notepad', run: () => open('notepad'), admin: true, words: 'text editor new file write' },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', run: () => openOnce('calendar'), words: 'date time clock month year day time zone world' },
   { id: 'mines', label: 'Minesweeper', icon: 'mines', run: () => open('mines'), words: 'game play' },
 ]
 export const programs = () => all.filter((p) => !p.admin || isAdmin())

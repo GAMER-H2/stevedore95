@@ -26,6 +26,7 @@ type Prefs struct {
 	Clock24      bool   `json:"clock24"`
 	ClockSeconds bool   `json:"clockSeconds"`
 	ClockDate    string `json:"clockDate"`
+	OtherZone    string `json:"otherZone"`  // shown next to the server's time in the Calendar
 	WindowDrag   string `json:"windowDrag"` // outline or full
 	Tiling       bool   `json:"tiling"`
 	// Keys holds changed keyboard shortcuts by action; "" turns one off.
@@ -108,6 +109,9 @@ func (p Prefs) Check() error {
 	}
 	if !slices.Contains(dates, p.ClockDate) {
 		return errors.New("unknown way of showing the date")
+	}
+	if len(p.OtherZone) > 64 {
+		return errors.New("unknown time zone")
 	}
 	if len(p.Wallpaper) > 200 || !slices.Contains(fits, p.WallpaperFit) {
 		return errors.New("unknown wallpaper setting")

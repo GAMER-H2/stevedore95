@@ -4,13 +4,17 @@
   import { Terminal } from '@xterm/xterm'
   import '@xterm/xterm/css/xterm.css'
   import { q, ticket } from '../lib/api'
-  import { d, scale } from '../lib/scale.svelte'
+  import { scale } from '../lib/scale.svelte'
+  import { Bar } from '../lib/scrollbars'
   import { close, wm, type Win } from '../lib/wm.svelte'
   let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade'; id?: string; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
-  let full = $state(false) // there is something to scroll
   let term: Terminal
+  const bar = new Bar(true, () => {
+    const b = term?.buffer.active
+    return b ? { at: b.viewportY, view: term.rows, all: b.baseY + term.rows } : { at: 0, view: 1, all: 1 }
+  }, (to) => term.scrollToLine(Math.max(0, Math.round(to))), () => 1)
   let refit = () => {}
   let ws: WebSocket | undefined
   let gone = false
@@ -70,12 +74,16 @@
         black: '#000000', red: '#c00000', green: '#00a800', yellow: '#a87000', blue: '#3a5fd9', magenta: '#a800a8', cyan: '#00a8a8', white: '#c0c0c0',
         brightBlack: '#808080', brightRed: '#ff5555', brightGreen: '#55ff55', brightYellow: '#ffff55', brightBlue: '#7a96ff', brightMagenta: '#ff55ff', brightCyan: '#55ffff', brightWhite: '#ffffff',
       },
-      overviewRuler: { width: d(16) * scale.z },
+      overviewRuler: { width: 1 }, // the space for its own scroll bar, which isn't used
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(el)
-    refit = () => el?.offsetWidth && fit.fit()
+    refit = () => {
+      if (!el?.offsetWidth) return
+      fit.fit()
+      bar.update()
+    }
     refit()
     const enc = new TextEncoder()
     term.onData((d) => {
@@ -84,7 +92,7 @@
       if (!d.startsWith('\x1b')) typed = true
       ws.send(enc.encode(d))
     })
-    term.onRender(() => (full = term.buffer.active.baseY > 0))
+    term.onRender(() => bar.update())
     term.onResize(({ cols, rows }) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ cols, rows })))
     const ro = new ResizeObserver(refit)
     ro.observe(el)
@@ -101,7 +109,8 @@
   })
 </script>
 
-<div class={['term', { full }]}><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div></div>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="term"><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
 {#if ended}
   <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>Reconnect</button></div>
 {/if}
@@ -112,9 +121,7 @@
   .fit { flex: 1; min-width: 0; height: 100%; overflow: hidden; }
   .term :global {
     .xterm { height: 100%; }
-    .scrollbar.vertical { opacity: 1 !important; pointer-events: auto !important; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px !important; }
-    .scrollbar.vertical > .slider { background: var(--face) !important; box-shadow: var(--raised); }
-    .shadow { display: none !important; }
+    .scrollbar, .shadow { display: none !important; }
   }
-  .term:not(.full) :global(.slider) { display: none; }
+  .side { display: flex; margin-top: calc(2px - 3px); }
 </style>

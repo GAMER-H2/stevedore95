@@ -2,7 +2,8 @@
 // "8 times --k, on a whole pixel". Lines of 1 and 2 pixels stay as thin as they are. See src/lib/scale.ts.
 import type { Plugin } from 'vite'
 
-const LENGTH = /(?<![\w.#'"-])(-?\d*\.?\d+)px\b/g
+/** Sizes of small drawings are a number of their own pixels (--glyph) already. */
+const LENGTH = /(?<![\w.#'"-])(-?\d*\.?\d+)px\b(?!\s*\*\s*var\(--glyph\))/g
 const thin = (n: string) => Math.abs(Number(n)) <= 2
 const whole = (css: string) => css.replace(LENGTH, (all, n: string) => (thin(n) ? all : `round(calc(${n}px * var(--k)), 1px)`))
 /** The size of letters has to match their font exactly, also when that is half a pixel. */

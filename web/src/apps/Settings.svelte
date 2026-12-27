@@ -213,7 +213,4 @@
   .applist { flex: 1; min-height: 80px; overflow: auto; padding: 2px; } .mini { min-width: 0; min-height: 18px; padding: 1px 6px; }
   .about { gap: 20px; align-items: flex-start; margin-bottom: 12px; line-height: 1.5; }
   .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
-  .pattern-dots { background-image: conic-gradient(from 90deg at 1px 1px, transparent 270deg, #0005 0); background-size: calc(8px * var(--glyph)) calc(8px * var(--glyph)); }
-  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
-  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: calc(32px * var(--glyph)) calc(16px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
 </style>
