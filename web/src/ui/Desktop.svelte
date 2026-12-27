@@ -183,7 +183,7 @@
           {#if c.web}<span class="arrow"><Icon name="link" size={32} /></span>{/if}
           {#if c.state === 'running' && c.health === 'unhealthy'}<span class="badge"><Icon name="warning" size={14} /></span>
           {:else if c.state !== 'running'}<span class="badge stop"></span>
-          {:else if c.update}<span class="badge new">NEW</span>{/if}
+          {/if}
         {:else}<Icon name={item.icon!} size={32} />{/if}
       </span>
       <span class="label">{item.label}</span>
@@ -230,7 +230,6 @@
   .arrow { position: absolute; left: 0; bottom: 0; line-height: 0; }
   .badge { position: absolute; right: -5px; bottom: -3px; line-height: 0; }
   .stop { width: 9px; height: 9px; background: #c00000; border: 1px solid #fff; }
-  .new { line-height: 10px; font-size: 9px; padding: 0 2px; background: #ff0; color: #c00000; border: 1px solid #000; right: -12px; }
   .notice { position: absolute; right: 10px; bottom: 10px; max-width: 340px; padding: 6px 8px; background: var(--tip); border: 1px solid #000; }
   .offline { position: fixed; top: 10px; left: 50%; translate: -50%; z-index: 95000; padding: 6px 10px; background: var(--tip); border: 1px solid #000; }
 </style>

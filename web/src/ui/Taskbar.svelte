@@ -124,7 +124,7 @@
   </div>
   {#if s?.alerts}<button class="tool alert" title="{s.alerts} {s.alerts === 1 ? 'thing needs' : 'things need'} attention" aria-label="Alerts" onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
   <div class="notify">
-  {#if updates}<button class="updates" title={updates.text} aria-label="Updates" onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Updater', bold: true, run: () => openOnce('updater') }, { label: 'Check for Updates Now', run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button>{/if}
+  {#if updates}<button class="updates" title={updates.text} aria-label="Updates" onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Updater', bold: true, run: () => openOnce('updater') }, { label: 'Check for Updates Now', run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button><div class="sep"></div>{/if}
   <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Task Manager', run: () => openOnce('tasks') }, { label: 'Show Desktop', run: showDesktop }])}
     title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s\n${day} (server time)` : ''}>
     {#if s}
@@ -132,6 +132,7 @@
         <span class="stat"><span class="name">{name}</span><span class={['meter', { hot: Number(value) >= 90 }]}><i style:height="{value}%"></i></span><span class="num">{value}%</span></span>
       {/each}
       {#if s.temp}<span class="temp">{Math.round(s.temp)}°C</span>{/if}
+      <span class="sep"></span>
     {/if}
     {#if shownDate}<span class="date">{shownDate}</span>{/if}
     <span class="clock">{clock}</span>
@@ -148,9 +149,11 @@
   .task { flex: 0 1 160px; min-width: 24px; justify-content: flex-start; padding: 2px 5px; height: 22px; overflow: hidden; }
   .task.on { font-weight: 700; padding: 3px 4px 1px 6px; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
   .task span { overflow: hidden; text-overflow: ellipsis; }
-  .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px; gap: 9px; box-shadow: none; }
+  .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px 0 5px; gap: 9px; box-shadow: none; }
   .notify { display: flex; flex: none; height: 22px; box-shadow: var(--thin); }
-  .updates, .updates:not(:disabled):active { min-width: 0; height: 22px; min-height: 0; padding: 0 0 0 6px; gap: 3px; box-shadow: none; }
+  .updates, .updates:not(:disabled):active { min-width: 0; height: 22px; min-height: 0; padding: 0 5px 0 6px; gap: 3px; box-shadow: none; }
+  .notify .sep { flex: none; align-self: center; height: 14px; margin: 0; }
+  .notify button, .notify button:not(:disabled):active { background: none; }
   .stat { display: flex; align-items: center; gap: 3px; }
   .num { min-width: 25px; text-align: left; }
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }
@@ -167,6 +170,6 @@
   .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: #fff; }
   .programs { position: absolute; left: calc(100% - 4px); top: 0; min-width: 160px; padding: 3px; box-shadow: var(--window); max-height: calc(100vh - 60px); overflow-y: auto; }
   @media (max-height: 700px) { .programs { top: auto; bottom: 0; } }
-  @media (max-width: 760px) { .name, .num, .temp, .date { display: none; } .tray { gap: 4px; } .task span { display: none; } .task { flex-basis: 26px; } }
+  @media (max-width: 760px) { .name, .num, .temp, .date { display: none; } .tray { gap: 5px; } .task span { display: none; } .task { flex-basis: 26px; } }
   @media (max-width: 420px) { .programs { left: 60px; } }
 </style>
