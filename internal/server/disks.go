@@ -217,11 +217,26 @@ func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error
 	if name == "" {
 		return nil, bad("unknown tool")
 	}
+	add := func(ctx context.Context, w io.Writer, names ...string) error {
+		return s.Run.Stream(ctx, w, "", "apt-get", append([]string{"install", "-y", "--no-install-recommends", "--no-remove"}, names...)...)
+	}
 	install := func(ctx context.Context, w io.Writer) error {
-		return errors.Join(s.Run.Stream(ctx, w, "", "apt-get", "update"), s.Run.Stream(ctx, w, "", "apt-get", "install", "-y", "--no-install-recommends", name))
+		return errors.Join(s.Run.Stream(ctx, w, "", "apt-get", "update"), add(ctx, w, name))
 	}
 	if name == "xvfb" {
-		return s.Jobs.Start("Installing the Viewer", "apt", install)
+		return s.Jobs.Start("Installing the Viewer", "apt", func(ctx context.Context, w io.Writer) error {
+			had := s.Viewer != nil && s.Viewer.Installed()
+			if err := install(ctx, w); err != nil {
+				return err
+			}
+			// Another sound system can be in the way. Programs work without sound too.
+			err := add(ctx, w, "pulseaudio", "libasound2-plugins")
+			if err != nil && !had {
+				fmt.Fprintln(w, "The sound couldn't be installed, so programs are silent:", err)
+				return nil
+			}
+			return err
+		})
 	}
 	return s.Jobs.Start("Installing "+name, "apt", install)
 }

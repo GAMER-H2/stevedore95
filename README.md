@@ -64,7 +64,9 @@ Open **Updater** in the Start menu. It looks for updates after the server starts
 
 A server has no screen, but you can still use a graphical Linux program on it: type its name in the Terminal, and its window opens on the desktop. **Viewer** (use Search, it isn't in the Start menu) lists what is running and can start programs too. Over SSH, `stevedore95 run COMMAND` does the same.
 
-The first time, the desktop offers to install the package `xvfb`: a screen that only exists in memory, and only while a program uses it. Typing, the mouse, menus, several windows and copying text work; sound doesn't, 3D is slow because there is no graphics card behind it, and programs that need Wayland won't start. Programs run as the terminal account and keep running when you close the browser. Only admins see them.
+The first time, the desktop offers to install the packages `xvfb`, a screen that only exists in memory, and `pulseaudio`, the same for sound. Both only run while a program uses them. Typing, the mouse, menus, several windows, sound and copying text work. 3D is slow because there is no graphics card behind it, and programs that need Wayland won't start. Programs run as the terminal account and keep running when you close the browser. Only admins see them.
+
+Sound plays in the browser, about a twentieth of a second late on a home network, for programs that use PulseAudio, ALSA or SDL. Its volume is the slider in Settings > Sounds; muting the system sounds there doesn't silence programs. If the desktop is open in several places, only the one you used last plays. Programs started with `sudo` are silent, unless you use `sudo --preserve-env=PULSE_SERVER`.
 
 Copying from a program to your computer needs a key press or a click right after it, because browsers want that.
 

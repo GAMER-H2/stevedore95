@@ -1203,13 +1203,15 @@
   "Viewer": "Visor",
   "End": "Finalizar",
   "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "Los programas gráficos del servidor obtienen una ventana en este escritorio. Escriba el nombre de uno aquí o en un terminal y aparecerá solo.",
-  "The Viewer needs the package xvfb, which isn't installed yet.": "El Visor necesita el paquete xvfb, que aún no está instalado.",
   "Run": "Ejecutar",
   "#viewer Windows": "Ventanas",
   "Process": "Proceso",
   "No graphical programs are open.": "No hay programas gráficos abiertos.",
   "{0} isn't responding. End it? What isn't saved is lost.": "{0} no responde. ¿Desea finalizarlo? Se perderá lo que no esté guardado.",
-  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "Para mostrar programas gráficos del servidor en este escritorio, el Visor necesita el paquete xvfb: una pantalla que solo existe en la memoria. ¿Desea instalarlo ahora?"
+  "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "El Visor necesita los paquetes xvfb y pulseaudio, que aún no están instalados.",
+  "Programs are silent because the package pulseaudio isn't installed.": "Los programas no tienen sonido porque el paquete pulseaudio no está instalado.",
+  "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "Para reproducir el sonido de los programas gráficos en este navegador, el Visor necesita el paquete pulseaudio. ¿Desea instalarlo ahora?",
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "Para mostrar los programas gráficos del servidor en este escritorio, el Visor necesita los paquetes xvfb (una pantalla que solo existe en la memoria) y pulseaudio (para el sonido). ¿Desea instalarlos ahora?"
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",
@@ -1718,6 +1720,7 @@
   "bad program": "programa no válido",
   "this program doesn't open windows of its own": "este programa no abre ventanas propias",
   "the Viewer needs the package xvfb": "el Visor necesita el paquete xvfb",
-  "this program has ended already": "este programa ya ha terminado"
+  "this program has ended already": "este programa ya ha terminado",
+  "The sound couldn't be installed, so programs are silent:": "No se pudo instalar el sonido, así que los programas no tienen sonido:"
  }
 }

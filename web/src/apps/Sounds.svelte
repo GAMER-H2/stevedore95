@@ -56,7 +56,7 @@
 </script>
 
 <fieldset><legend>{t`Volume`}</legend>
-  <div class="row"><Icon name="sound" /><input type="range" class="grow" min="1" max="100" aria-label={t`Volume`} disabled={form.mute} bind:value={form.volume} /><span class="pct">{form.volume}%</span>
+  <div class="row"><Icon name="sound" /><input type="range" class="grow" min="1" max="100" aria-label={t`Volume`} bind:value={form.volume} /><span class="pct">{form.volume}%</span>
     <label class="check"><input type="checkbox" bind:checked={form.mute} />{t`Mute system sounds`}</label></div>
 </fieldset>
 {#if isAdmin()}

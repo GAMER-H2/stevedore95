@@ -24,7 +24,8 @@ func (s *Server) AsTerminalUser(ctx context.Context, name string, args ...string
 	return a.Command(ctx, name, args...), nil
 }
 
-// viewerDesk is the connection that shows the windows of graphical programs on a desktop.
+// viewerDesk is the connection that shows the windows of graphical programs on a desktop, and
+// with sound=1 another one that plays their sound.
 func (s *Server) viewerDesk(w http.ResponseWriter, r *http.Request) {
 	u := s.auth.redeem(r.FormValue("ticket"))
 	if u == nil || !u.IsAdmin() {
@@ -39,7 +40,11 @@ func (s *Server) viewerDesk(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	go s.whileAdmin(ctx, cancel, u.ID)
-	s.Viewer.Serve(ctx, ws, u.ID)
+	if name := r.FormValue("desk"); r.FormValue("sound") == "1" {
+		s.Viewer.ServeSound(ctx, ws, u.ID, name)
+	} else {
+		s.Viewer.Serve(ctx, ws, u.ID, name)
+	}
 }
 
 func (s *Server) viewerRun(_ http.ResponseWriter, r *http.Request) (any, error) {

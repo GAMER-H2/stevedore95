@@ -1203,13 +1203,15 @@
   "Viewer": "Viewer",
   "End": "Beenden",
   "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "Grafische Programme auf dem Server bekommen ein Fenster auf diesem Desktop. Geben Sie hier oder in einem Terminal den Namen eines Programms ein, dann erscheint es von selbst.",
-  "The Viewer needs the package xvfb, which isn't installed yet.": "Der Viewer braucht das Paket xvfb, das noch nicht installiert ist.",
   "Run": "Ausführen",
   "#viewer Windows": "Fenster",
   "Process": "Prozess",
   "No graphical programs are open.": "Es sind keine grafischen Programme geöffnet.",
   "{0} isn't responding. End it? What isn't saved is lost.": "{0} reagiert nicht. Beenden? Nicht gespeicherte Daten gehen verloren.",
-  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "Um grafische Programme des Servers auf diesem Desktop zu zeigen, braucht der Viewer das Paket xvfb: einen Bildschirm, den es nur im Arbeitsspeicher gibt. Jetzt installieren?"
+  "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "Der Viewer braucht die Pakete xvfb und pulseaudio, die noch nicht installiert sind.",
+  "Programs are silent because the package pulseaudio isn't installed.": "Programme sind stumm, weil das Paket pulseaudio nicht installiert ist.",
+  "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "Um den Ton grafischer Programme in diesem Browser abzuspielen, braucht der Viewer das Paket pulseaudio. Jetzt installieren?",
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "Um grafische Programme des Servers auf diesem Desktop zu zeigen, braucht der Viewer die Pakete xvfb (ein Bildschirm, den es nur im Arbeitsspeicher gibt) und pulseaudio (für den Ton). Jetzt installieren?"
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",
@@ -1718,6 +1720,7 @@
   "bad program": "Ungültiges Programm",
   "this program doesn't open windows of its own": "Dieses Programm öffnet keine eigenen Fenster",
   "the Viewer needs the package xvfb": "Der Viewer braucht das Paket xvfb",
-  "this program has ended already": "Dieses Programm wurde bereits beendet"
+  "this program has ended already": "Dieses Programm wurde bereits beendet",
+  "The sound couldn't be installed, so programs are silent:": "Der Ton konnte nicht installiert werden, Programme sind deshalb stumm:"
  }
 }

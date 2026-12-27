@@ -117,3 +117,5 @@
 - The screen of the Viewer didn't start: {0}
 - this display is in use
 - it ended at once: {0}
+- PulseAudio ended at once: {0}
+- PulseAudio didn't start

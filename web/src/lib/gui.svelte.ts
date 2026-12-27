@@ -2,6 +2,7 @@
 import { ticket } from './api'
 import { confirm } from './dialogs.svelte'
 import { pointerName } from './gui-keys'
+import { hush, listen, ready } from './gui-sound'
 import { t } from './i18n'
 import { follow } from './jobs.svelte'
 import { post } from './api'
@@ -28,6 +29,8 @@ export function canvasOf(id: number): HTMLCanvasElement {
   return c
 }
 
+/** The server plays sound where the user is, which this name tells. */
+const tab = Math.random().toString(36).slice(2)
 let ws: WebSocket | undefined
 let timer: ReturnType<typeof setTimeout> | undefined
 let wait = 1000
@@ -50,6 +53,7 @@ export function start() {
     document.removeEventListener('visibilitychange', sleep)
     removeEventListener('focus', screen)
     ws?.close()
+    hush()
   }
 }
 
@@ -69,7 +73,7 @@ async function connect() {
     return again()
   }
   if (stopped) return
-  const sock = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/viewer/desk?ticket=${pass}`))
+  const sock = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/viewer/desk?desk=${tab}&ticket=${pass}`))
   sock.binaryType = 'arraybuffer'
   let queue = Promise.resolve()
   sock.onopen = () => {
@@ -77,6 +81,7 @@ async function connect() {
     // Windows that are still there come again, at their place.
     for (const id of Object.keys(gui.views)) gone(+id)
     if (document.hidden) send('sleep', { On: true })
+    ticket().then((pass) => ws === sock && listen(`/api/viewer/desk?sound=1&desk=${tab}&ticket=${pass}`), () => {})
   }
   sock.onmessage = (e) => {
     // One after the other, as a picture takes a moment to decode.
@@ -84,6 +89,7 @@ async function connect() {
   }
   sock.onclose = () => {
     if (ws === sock) ws = undefined
+    hush()
     again()
   }
 }
@@ -105,6 +111,7 @@ function hear(m: any) {
     case 'min': return void (winOf(m.id) && minimise(winOf(m.id)!))
     case 'cursor': return cursor(m)
     case 'clip': return copy(m.text)
+    case 'sound': return ready()
     case 'missing': return void install()
     case 'hung': return void confirm(t`${title(gui.views[m.id])} isn't responding. End it? What isn't saved is lost.`, t`Viewer`, t`End`, 'warning').then((yes) => yes && send('kill', { ID: m.id }))
   }
@@ -233,12 +240,12 @@ export function give() {
 // --- setting it up
 
 let asking = false
-/** Offers to install what is missing. Resolves to true once it is there. */
-export async function install(): Promise<boolean> {
+/** Offers to install what is missing, which can be just the sound. Resolves to true once it is there. */
+export async function install(sound = false): Promise<boolean> {
   if (asking) return false
   asking = true
   try {
-    if (!(await confirm(t`To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?`, t`Viewer`, t`Install`))) return false
+    if (!(await confirm(sound ? t`To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?` : t`To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?`, t`Viewer`, t`Install`))) return false
     return await follow(await post<JobView>('/tools/viewer'))
   } catch (e) {
     showError(e, t`Viewer`)

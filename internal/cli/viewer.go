@@ -20,7 +20,7 @@ desktop don't need this: just type the name of the program there.
   stevedore95 run gimp picture.png &`
 
 const viewerHelp = `  viewer                lists the graphical programs that are open
-  viewer install        installs what the Viewer needs (the package xvfb)
+  viewer install        installs what the Viewer needs (the packages xvfb and pulseaudio)
   viewer end NUMBER     ends a program; what isn't saved is lost`
 
 func init() {
@@ -34,6 +34,9 @@ func init() {
 			text = "not installed, which only matters for graphical programs; install it with: sudo stevedore95 viewer install"
 		} else if v.Display == "" {
 			text = "it found no free display; look at: stevedore95 logs"
+		}
+		if v.Installed && v.Display != "" && !v.Sound {
+			text += ", but without sound; add it with: sudo stevedore95 viewer install"
 		}
 		line(!v.Installed || v.Display != "", "Viewer", text)
 	})
@@ -99,6 +102,9 @@ func (t *Tool) viewer(args []string) error {
 	if !v.Installed {
 		fmt.Fprintln(t.Out, "The Viewer needs the package xvfb. Install it with: sudo stevedore95 viewer install")
 		return nil
+	}
+	if !v.Sound {
+		fmt.Fprintln(t.Err, "Programs are silent. Add sound with: sudo stevedore95 viewer install")
 	}
 	if len(v.Programs) == 0 {
 		fmt.Fprintf(t.Out, "No graphical programs are open. The display is %s.\n", v.Display)

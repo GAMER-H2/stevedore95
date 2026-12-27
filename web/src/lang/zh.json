@@ -1203,13 +1203,15 @@
   "Viewer": "查看器",
   "End": "结束",
   "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "服务器上的图形程序会在此桌面上显示为窗口。在这里或终端中输入程序名称，它就会自动出现。",
-  "The Viewer needs the package xvfb, which isn't installed yet.": "查看器需要软件包 xvfb，但尚未安装。",
   "Run": "运行",
   "#viewer Windows": "窗口",
   "Process": "进程",
   "No graphical programs are open.": "没有打开的图形程序。",
   "{0} isn't responding. End it? What isn't saved is lost.": "{0} 没有响应。要结束它吗？未保存的内容将会丢失。",
-  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "要在此桌面上显示服务器的图形程序，查看器需要软件包 xvfb：一个只存在于内存中的屏幕。现在安装吗？"
+  "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "查看器需要软件包 xvfb 和 pulseaudio，它们尚未安装。",
+  "Programs are silent because the package pulseaudio isn't installed.": "程序没有声音，因为未安装软件包 pulseaudio。",
+  "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "要在此浏览器中播放图形程序的声音，查看器需要软件包 pulseaudio。现在安装吗？",
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "要在此桌面上显示服务器的图形程序，查看器需要软件包 xvfb（仅存在于内存中的屏幕）和 pulseaudio（用于声音）。现在安装吗？"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -1718,6 +1720,7 @@
   "bad program": "程序无效",
   "this program doesn't open windows of its own": "此程序不会打开自己的窗口",
   "the Viewer needs the package xvfb": "查看器需要软件包 xvfb",
-  "this program has ended already": "此程序已经结束"
+  "this program has ended already": "此程序已经结束",
+  "The sound couldn't be installed, so programs are silent:": "无法安装声音，因此程序没有声音："
  }
 }

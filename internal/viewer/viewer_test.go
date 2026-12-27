@@ -14,8 +14,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -65,7 +68,7 @@ func connect(t *testing.T, s *Service, user string) *desk {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ws, err := websocket.Accept(w, r, nil)
 		if err == nil {
-			s.Serve(r.Context(), ws, user)
+			s.Serve(r.Context(), ws, user, "tab")
 			ws.CloseNow()
 		}
 	}))
@@ -298,6 +301,101 @@ func TestScreen(t *testing.T) {
 		time.Sleep(time.Second)
 		if _, err := net.Dial("unix", socket(s.number+behind)); err == nil {
 			t.Error("Xvfb still runs")
+		}
+	}
+}
+
+func listenTo(t *testing.T, s *Service, user, name string) *desk {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ws, err := websocket.Accept(w, r, nil)
+		if err == nil {
+			s.ServeSound(r.Context(), ws, user, name)
+			ws.CloseNow()
+		}
+	}))
+	t.Cleanup(srv.Close)
+	ws, _, err := websocket.Dial(context.Background(), srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ws.CloseNow() })
+	return &desk{t, ws}
+}
+
+// loud counts the pieces with sound that arrive in a time, by channel.
+func (d *desk) loud(wait time.Duration) (n [2]int) {
+	ctx, stop := context.WithTimeout(context.Background(), wait)
+	defer stop()
+	for {
+		_, p, err := d.ws.Read(ctx)
+		if err != nil {
+			return n
+		}
+		if bytes.ContainsFunc(p[1:], func(r rune) bool { return r != 0 }) {
+			n[p[0]]++
+		}
+		d.ws.Write(ctx, websocket.MessageText, []byte(strconv.Itoa(len(p))))
+	}
+}
+
+func TestSound(t *testing.T) {
+	for _, n := range []string{"pulseaudio", "parec", "pacat"} {
+		if _, err := exec.LookPath(n); err != nil {
+			t.Skip("PulseAudio isn't installed")
+		}
+	}
+	s := service(t, "Xvfb")
+	s.Idle = 200 * time.Millisecond
+	play := func(user string) {
+		t.Helper()
+		cmd := exec.Command("pacat", "--raw", "--rate=48000", "--channels=2", "--format=s16le", "--latency-msec=20")
+		cmd.Env = append(os.Environ(), s.Env(user)...)
+		cmd.Stdin = bytes.NewReader(bytes.Repeat([]byte{0, 0x20}, 48000)) // half a second
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Error(err, string(out))
+		}
+	}
+	// A read that times out ends the connection, so each round has its own.
+	round := func(user string, touch int, who ...string) (heard [][2]int) {
+		t.Helper()
+		var wait sync.WaitGroup
+		heard = make([][2]int, len(who))
+		for i, u := range who {
+			d := listenTo(t, s, u, strconv.Itoa(i))
+			for ok := false; !ok; time.Sleep(time.Millisecond) {
+				s.mu.Lock()
+				ok = len(s.ears) == i+1
+				s.mu.Unlock()
+			}
+			wait.Go(func() { heard[i] = d.loud(2 * time.Second) })
+		}
+		s.touched(&Desk{user: who[touch], name: strconv.Itoa(touch)})
+		play(user)
+		wait.Wait()
+		for n := 1; n > 0; time.Sleep(time.Millisecond) {
+			s.mu.Lock()
+			n = len(s.ears)
+			s.mu.Unlock()
+		}
+		return heard
+	}
+	all := func(n int) bool { return n >= 45 && n <= 52 }
+	if h := round("ann", 0, "ann", "ann", "bob"); !all(h[0][0]) || h[1] != [2]int{} || h[2] != [2]int{} {
+		t.Fatal("the desktop that was used last should hear it, and only that one:", h)
+	}
+	if h := round("ann", 1, "ann", "ann"); !all(h[1][0]) || h[0] != [2]int{} {
+		t.Fatal("the other desktop is used now:", h)
+	}
+	if h := round("", 0, "bob"); !all(h[0][1]) || h[0][0] != 0 {
+		t.Fatal("a program of nobody in particular:", h)
+	}
+	for begin := time.Now(); ; time.Sleep(20 * time.Millisecond) {
+		left, _ := filepath.Glob(filepath.Join(s.Private, "pulse*"))
+		if len(left) == 0 {
+			break
+		}
+		if time.Since(begin) > 5*time.Second {
+			t.Fatal("it should have ended:", left)
 		}
 	}
 }

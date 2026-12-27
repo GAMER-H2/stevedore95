@@ -1203,13 +1203,15 @@
   "Viewer": "ビューアー",
   "End": "終了",
   "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "サーバー上のグラフィカルなプログラムは、このデスクトップのウィンドウに表示されます。ここまたはターミナルでプログラムの名前を入力すると、自動的に表示されます。",
-  "The Viewer needs the package xvfb, which isn't installed yet.": "ビューアーにはパッケージ xvfb が必要ですが、まだインストールされていません。",
   "Run": "実行",
   "#viewer Windows": "ウィンドウ",
   "Process": "プロセス",
   "No graphical programs are open.": "開いているグラフィカルなプログラムはありません。",
   "{0} isn't responding. End it? What isn't saved is lost.": "{0} が応答していません。終了しますか? 保存していない内容は失われます。",
-  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "サーバーのグラフィカルなプログラムをこのデスクトップに表示するには、ビューアーにパッケージ xvfb (メモリ上だけに存在する画面) が必要です。今すぐインストールしますか?"
+  "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "ビューアーにはパッケージ xvfb と pulseaudio が必要ですが、まだインストールされていません。",
+  "Programs are silent because the package pulseaudio isn't installed.": "パッケージ pulseaudio がインストールされていないため、プログラムの音は出ません。",
+  "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "グラフィカルプログラムの音をこのブラウザーで再生するには、ビューアーにパッケージ pulseaudio が必要です。今すぐインストールしますか?",
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "サーバーのグラフィカルプログラムをこのデスクトップに表示するには、ビューアーにパッケージ xvfb (メモリ内だけに存在する画面) と pulseaudio (音声用) が必要です。今すぐインストールしますか?"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",
@@ -1718,6 +1720,7 @@
   "bad program": "プログラムが正しくありません",
   "this program doesn't open windows of its own": "このプログラムは独自のウィンドウを開きません",
   "the Viewer needs the package xvfb": "ビューアーにはパッケージ xvfb が必要です",
-  "this program has ended already": "このプログラムはすでに終了しています"
+  "this program has ended already": "このプログラムはすでに終了しています",
+  "The sound couldn't be installed, so programs are silent:": "音声をインストールできなかったため、プログラムの音は出ません:"
  }
 }

@@ -49,6 +49,7 @@ type order struct {
 // Desk is a desktop in a browser.
 type Desk struct {
 	user string
+	name string // the same for its sound
 	wake chan struct{}
 
 	mu       sync.Mutex
@@ -413,11 +414,11 @@ func colourful(pics []*image.RGBA) bool {
 }
 
 // Serve connects a desktop until the browser goes away.
-func (s *Service) Serve(ctx context.Context, ws *websocket.Conn, user string) {
+func (s *Service) Serve(ctx context.Context, ws *websocket.Conn, user, name string) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	ws.SetReadLimit(8 << 20)
-	d := &Desk{user: user, wake: make(chan struct{}, 1), areas: map[uint32]*area{}, hidden: map[uint32]bool{}}
+	d := &Desk{user: user, name: name, wake: make(chan struct{}, 1), areas: map[uint32]*area{}, hidden: map[uint32]bool{}}
 	current := func() *screen {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -453,6 +454,12 @@ func (s *Service) Serve(ctx context.Context, ws *websocket.Conn, user string) {
 				continue
 			}
 			if x := current(); x != nil {
+				switch o.T {
+				case "focus", "button", "key", "text":
+					if o.T != "button" || o.On {
+						s.touched(d)
+					}
+				}
 				x.obey(d, o)
 			} else if o.T == "ack" {
 				d.ack()

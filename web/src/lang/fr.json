@@ -1203,13 +1203,15 @@
   "Viewer": "Visionneuse",
   "End": "Terminer",
   "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "Les programmes graphiques du serveur obtiennent une fenêtre sur ce bureau. Tapez le nom de l'un d'eux ici ou dans un terminal, et il apparaît tout seul.",
-  "The Viewer needs the package xvfb, which isn't installed yet.": "La Visionneuse a besoin du paquet xvfb, qui n'est pas encore installé.",
   "Run": "Exécuter",
   "#viewer Windows": "Fenêtres",
   "Process": "Processus",
   "No graphical programs are open.": "Aucun programme graphique n'est ouvert.",
   "{0} isn't responding. End it? What isn't saved is lost.": "{0} ne répond pas. Le terminer ? Ce qui n'est pas enregistré sera perdu.",
-  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "Pour afficher les programmes graphiques du serveur sur ce bureau, la Visionneuse a besoin du paquet xvfb : un écran qui n'existe qu'en mémoire. L'installer maintenant ?"
+  "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "La Visionneuse a besoin des paquets xvfb et pulseaudio, qui ne sont pas encore installés.",
+  "Programs are silent because the package pulseaudio isn't installed.": "Les programmes sont muets, car le paquet pulseaudio n'est pas installé.",
+  "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "Pour lire le son des programmes graphiques dans ce navigateur, la Visionneuse a besoin du paquet pulseaudio. L'installer maintenant ?",
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "Pour afficher les programmes graphiques du serveur sur ce bureau, la Visionneuse a besoin des paquets xvfb (un écran qui n'existe qu'en mémoire) et pulseaudio (pour le son). Les installer maintenant ?"
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",
@@ -1718,6 +1720,7 @@
   "bad program": "programme non valide",
   "this program doesn't open windows of its own": "ce programme n'ouvre pas ses propres fenêtres",
   "the Viewer needs the package xvfb": "la Visionneuse a besoin du paquet xvfb",
-  "this program has ended already": "ce programme est déjà terminé"
+  "this program has ended already": "ce programme est déjà terminé",
+  "The sound couldn't be installed, so programs are silent:": "Le son n'a pas pu être installé, les programmes sont donc muets :"
  }
 }

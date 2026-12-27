@@ -1203,13 +1203,15 @@
   "Viewer": "뷰어",
   "End": "끝내기",
   "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "서버의 그래픽 프로그램이 이 바탕 화면에 창으로 표시됩니다. 여기나 터미널에 프로그램 이름을 입력하면 저절로 나타납니다.",
-  "The Viewer needs the package xvfb, which isn't installed yet.": "뷰어에는 xvfb 패키지가 필요하지만 아직 설치되어 있지 않습니다.",
   "Run": "실행",
   "#viewer Windows": "창",
   "Process": "프로세스",
   "No graphical programs are open.": "열려 있는 그래픽 프로그램이 없습니다.",
   "{0} isn't responding. End it? What isn't saved is lost.": "{0}이(가) 응답하지 않습니다. 끝낼까요? 저장하지 않은 내용은 사라집니다.",
-  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "서버의 그래픽 프로그램을 이 바탕 화면에 표시하려면 뷰어에 xvfb 패키지(메모리에만 있는 화면)가 필요합니다. 지금 설치할까요?"
+  "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "뷰어에는 xvfb 및 pulseaudio 패키지가 필요하지만 아직 설치되어 있지 않습니다.",
+  "Programs are silent because the package pulseaudio isn't installed.": "pulseaudio 패키지가 설치되어 있지 않아 프로그램에서 소리가 나지 않습니다.",
+  "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "그래픽 프로그램의 소리를 이 브라우저에서 재생하려면 뷰어에 pulseaudio 패키지가 필요합니다. 지금 설치하시겠습니까?",
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "서버의 그래픽 프로그램을 이 바탕 화면에 표시하려면 뷰어에 xvfb(메모리에만 존재하는 화면) 및 pulseaudio(소리용) 패키지가 필요합니다. 지금 설치하시겠습니까?"
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",
@@ -1718,6 +1720,7 @@
   "bad program": "잘못된 프로그램입니다",
   "this program doesn't open windows of its own": "이 프로그램은 자체 창을 열지 않습니다",
   "the Viewer needs the package xvfb": "뷰어에는 xvfb 패키지가 필요합니다",
-  "this program has ended already": "이 프로그램은 이미 끝났습니다"
+  "this program has ended already": "이 프로그램은 이미 끝났습니다",
+  "The sound couldn't be installed, so programs are silent:": "소리를 설치할 수 없어 프로그램에서 소리가 나지 않습니다:"
  }
 }

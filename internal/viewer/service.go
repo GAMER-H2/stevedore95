@@ -67,6 +67,10 @@ type Service struct {
 	warned   time.Time
 
 	starting sync.Mutex
+
+	tuning   sync.Mutex
+	speakers map[string]*speaker // by user
+	ears     map[*ear]bool
 }
 
 // program is a connection to the screen. Most programs have one.
@@ -120,6 +124,9 @@ func (s *Service) Start(ctx context.Context) error {
 	s.mu.Lock()
 	s.number = n
 	s.mu.Unlock()
+	if err := s.startSound(ctx); err != nil {
+		log.Printf("viewer: no sound: %v", err)
+	}
 	go func() {
 		<-ctx.Done()
 		l.Close()
@@ -154,7 +161,7 @@ func (s *Service) Env(user string) []string {
 		return nil
 	}
 	// Java draws nothing under window managers it doesn't know, unless it is told.
-	env := []string{"DISPLAY=:" + strconv.Itoa(s.number), "_JAVA_AWT_WM_NONREPARENTING=1", "NO_AT_BRIDGE=1"}
+	env := []string{"DISPLAY=:" + strconv.Itoa(s.number), "_JAVA_AWT_WM_NONREPARENTING=1", "NO_AT_BRIDGE=1", "PULSE_SERVER=unix:" + s.soundPath()}
 	if user != "" {
 		env = append(env, UserEnv+"="+user)
 	}
@@ -538,6 +545,7 @@ type Running struct {
 
 type Status struct {
 	Installed bool      `json:"installed"`
+	Sound     bool      `json:"sound"` // whether programs can be heard
 	Display   string    `json:"display"`
 	Env       []string  `json:"env"`   // what programs need
 	Desks     int       `json:"desks"` // how many browsers would show a window
@@ -554,7 +562,7 @@ func (s *Service) Status() Status {
 		out.Programs = append(out.Programs, Running{ID: p.id, Name: p.name, PID: p.pid, Windows: []string{}, Started: p.connected})
 	}
 	s.mu.Unlock()
-	out.Installed, out.Env = s.Installed(), s.Env("")
+	out.Installed, out.Sound, out.Env = s.Installed(), s.SoundInstalled(), s.Env("")
 	slices.SortFunc(out.Programs, func(a, b Running) int { return a.ID - b.ID })
 	if x != nil {
 		titles := x.titles()

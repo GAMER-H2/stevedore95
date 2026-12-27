@@ -9,7 +9,7 @@
   import Icon from '../ui/Icon.svelte'
   let { win }: { win: Win } = $props()
   interface Running { id: number; name: string; pid: number; windows: string[]; started: string }
-  let data = $state<{ installed: boolean; display: string; programs: Running[] } | null>(null)
+  let data = $state<{ installed: boolean; sound: boolean; display: string; programs: Running[] } | null>(null)
   let command = $state('')
   let busy = $state(false)
   const load = async () => void (data = await get('/viewer'))
@@ -37,9 +37,10 @@
 <div class="body col">
   <div class="row head"><Icon name="viewer" size={32} /><span class="grow">{t`Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.`}</span></div>
   {#if data && !data.installed}
-    <div class="row"><span class="grow">{t`The Viewer needs the package xvfb, which isn't installed yet.`}</span><button onclick={() => install().then(load, showError)}>{t`Install`}</button></div>
+    <div class="row"><span class="grow">{t`The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.`}</span><button onclick={() => install().then(load, showError)}>{t`Install`}</button></div>
   {:else}
     <form class="row" onsubmit={start}><label for="g{win.id}">{t`Open:`}</label><input id="g{win.id}" class="grow readable" type="text" bind:value={command} disabled={busy} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xterm" /><button class="default" disabled={busy || !command.trim()}>{t`Run`}</button></form>
+    {#if data && !data.sound}<div class="row"><span class="grow">{t`Programs are silent because the package pulseaudio isn't installed.`}</span><button onclick={() => install(true).then(load, showError)}>{t`Install`}</button></div>{/if}
   {/if}
   <div class="sunken grow list">
     <table class="list"><thead><tr><th>{t`Program`}</th><th>{t`#viewer Windows`}</th><th>{t`Process`}</th><th></th></tr></thead><tbody>
