@@ -37,12 +37,16 @@
   import Updater from '../apps/Updater.svelte'
   import Viewer from '../apps/Viewer.svelte'
   import { containerMenu, launch } from '../lib/desktop'
+  import { clipboard } from '../lib/clipboard.svelte'
   import { showError } from '../lib/dialogs.svelte'
-  import { layout, type Cell } from '../lib/format'
+  import { arrive, band, drag as files, dragFrom, dragged } from '../lib/drag.svelte'
+  import { changes, copy, desk, fileMenu, folderWindow, iconOf, loadDesk, newFolder, openFile, paste, pickUpload, remove, rename, upload, writable } from '../lib/files.svelte'
+  import { join, layout, moveIcons, newPlaces, type Cell } from '../lib/format'
   import { start as startGui } from '../lib/gui.svelte'
   import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
-  import type { Container } from '../lib/types'
+  import type { Container, FileEntry } from '../lib/types'
+  import { dropped } from '../lib/upload'
   import { play, preload } from '../lib/sounds.svelte'
   import { d, scale } from '../lib/scale.svelte'
   import { restore, speak } from '../lib/reload'
@@ -51,6 +55,7 @@
   import AppIcon from './AppIcon.svelte'
   import Background from './Background.svelte'
   import ContextMenu from './ContextMenu.svelte'
+  import DragGhost from './DragGhost.svelte'
   import Icon from './Icon.svelte'
   import type { IconName } from './icons'
   import { showMenu } from './menu.svelte'
@@ -68,17 +73,20 @@
   const CW = $derived(d(82)), CH = $derived(d(84))
   const width = $derived(scale.w)
   const height = $derived(scale.h)
-  let selected = $state('')
-  let drag = $state<{ id: string; dx: number; dy: number } | null>(null)
+  let selected = $state<string[]>([])
+  /** Icons on their way to another place on the desktop. */
+  let drag = $state<{ ids: string[]; dx: number; dy: number } | null>(null)
 
-  type Item = { id: string; label: string; icon?: IconName; container?: Container; run: () => unknown }
+  type Item = { id: string; label: string; icon?: IconName; container?: Container; file?: FileEntry; run: () => unknown }
   const items = $derived<Item[]>([
     { id: 'sys:computer', label: t`My Computer`, icon: 'computer', run: () => open('explorer') },
     ...(isAdmin() ? [{ id: 'sys:ie', label: t`Internet Explorer`, icon: 'ie' as const, run: () => openOnce('browser') }] : []),
     ...server.containers
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
+    ...desk.entries.map((e) => ({ id: 'f:' + e.name, label: e.name, icon: iconOf(e), file: e, run: () => (e.dir ? folderWindow(join(desk.path, e.name)) : openFile(desk.path, e, desk.entries)) })),
   ])
+  const chosen = $derived(items.filter((i) => i.file && selected.includes(i.id)).map((i) => i.file!))
   /** Nothing of the desktop can be seen, so its animations can rest. */
   const covered = $derived(wm.windows.some((w) => !w.min && (w.max || tileOf(w))))
   /** A shutdown planned with a delay, for example "sudo shutdown -r +10". */
@@ -92,55 +100,94 @@
   const rows = $derived(Math.max(1, Math.floor((height - d(30)) / CH)))
   const cells = $derived(layout(items.map((i) => i.id), server.positions, cols, rows))
 
+  const cellAt = (dx: number, dy: number): Cell => [Math.round(dx / CW), Math.round(dy / CH)]
   function press(e: PointerEvent, item: Item) {
-    selected = item.id
-    if (e.button !== 0) return
-    const el = e.currentTarget as HTMLElement
-    const { clientX: sx, clientY: sy } = e
-    const from = cells[item.id]!
-    el.setPointerCapture(e.pointerId)
-    const move = (m: PointerEvent) => {
-      const dx = (m.clientX - sx) / scale.z, dy = (m.clientY - sy) / scale.z
-      if (drag || Math.hypot(dx, dy) > 5) drag = { id: item.id, dx, dy }
-    }
-    const stop = (up: PointerEvent) => {
-      el.removeEventListener('pointermove', move)
-      el.removeEventListener('pointerup', stop)
-      el.removeEventListener('pointercancel', stop)
-      const moved = drag
-      drag = null
-      if (up.type === 'pointercancel') return
-      if (moved) drop(item.id, [from[0] + Math.round(moved.dx / CW), from[1] + Math.round(moved.dy / CH)])
-      else if (up.pointerType === 'touch') item.run() // no double-tap on touch screens
-    }
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerup', stop)
-    el.addEventListener('pointercancel', stop)
+    const more = e.ctrlKey || e.metaKey, mine = selected.includes(item.id)
+    if (more && e.button === 0) selected = mine ? selected.filter((x) => x !== item.id) : [...selected, item.id]
+    else if (!mine) selected = [item.id]
+    const ids = items.filter((i) => i.id === item.id || (mine && selected.includes(i.id))).map((i) => i.id)
+    const list = items.filter((i) => i.file && ids.includes(i.id))
+    let moved = false
+    dragFrom(e, dragged(desk.path, list.map((i) => ({ name: i.label, icon: i.icon! }))), {
+      move: (dx, dy, over) => {
+        moved = true
+        // Files over a folder or a window are drawn there instead (DragGhost.svelte).
+        drag = list.length && over !== desk.path ? null : { ids, dx, dy }
+      },
+      drop: (dx, dy, over, copied) => {
+        if (list.length && (over !== desk.path || copied)) return false
+        savePositions({ ...server.positions, ...moveIcons(cells, ids, cellAt(dx, dy), cols, rows) }).catch(showError)
+        return true
+      },
+      end: () => {
+        drag = null
+        if (moved) return
+        if (!more && e.button === 0) selected = [item.id]
+        if (e.pointerType === 'touch') item.run() // no double-tap on touch screens
+      },
+    })
   }
+  arrive.at = (names, x, y) => savePositions({ ...server.positions, ...cells, ...newPlaces(cells, names.map((n) => 'f:' + n), [Math.floor(x / CW), Math.floor(y / CH)], cols, rows) }).catch(showError)
 
-  function drop(id: string, to: Cell) {
-    const target: Cell = [Math.max(0, Math.min(cols - 1, to[0])), Math.max(0, Math.min(rows - 1, to[1]))]
-    const next = { ...server.positions, ...cells }
-    const other = Object.keys(cells).find((k) => k !== id && cells[k]!.join() === target.join())
-    if (other) next[other] = cells[id]! // swap places
-    next[id] = target
-    savePositions(next).catch(showError)
+  async function renameFile(e: FileEntry) {
+    const name = await rename(desk.path, e), at = cells['f:' + e.name]
+    if (name && at) savePositions({ ...server.positions, ...cells, ['f:' + name]: at }).catch(showError)
   }
-
   function keys(e: KeyboardEvent, item: Item) {
-    if (e.key === 'Enter') item.run()
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), paths = chosen.map((x) => join(desk.path, x.name))
+    const act = k === 'enter' ? item.run : mod && k === 'v' ? () => desk.write && paste(desk.path)
+      : !chosen.length ? null : mod && k === 'c' ? () => copy(paths, false)
+      : !desk.write ? null : mod && k === 'x' ? () => copy(paths, true) : k === 'delete' ? () => remove(desk.path, chosen) : k === 'f2' && chosen.length === 1 ? () => renameFile(chosen[0]!) : null
+    if (!act) return
+    e.preventDefault()
+    act()
+  }
+  function itemMenu(e: MouseEvent, item: Item) {
+    const { container: c, file: f } = item
+    if (!selected.includes(item.id)) selected = [item.id]
+    if (f) showMenu(e, fileMenu(desk.path, [f, ...chosen.filter((x) => x !== f)], desk.write, { open: item.run, rename: () => renameFile(f) }))
+    else showMenu(e, c ? containerMenu(c) : [{ label: t`Open`, bold: true, run: item.run }])
   }
 
   const desktopMenu = (e: MouseEvent) =>
     showMenu(e, [
       { label: t`Arrange Icons`, run: () => savePositions({}).catch(showError) },
-      { label: t`Refresh`, run: () => refreshApps().catch(showError) },
+      { label: t`Refresh`, run: () => Promise.all([refreshApps(), loadDesk()]).catch(showError) },
+      ...(desk.path ? [
+        null,
+        { label: t`Paste`, disabled: !desk.write || !clipboard.paths.length, run: () => paste(desk.path) },
+        { label: t`Upload files...`, disabled: !desk.write, run: () => pickUpload(desk.path, false) },
+        { label: t`Upload folder...`, disabled: !desk.write, run: () => pickUpload(desk.path, true) },
+        { label: t`New folder...`, disabled: !desk.write, run: () => newFolder(desk.path) },
+        { label: t`New text file...`, disabled: !desk.write, run: () => open('notepad', { dir: desk.path }) },
+        { label: t`Open in File Explorer`, run: () => folderWindow(desk.path) },
+      ] : []),
       null,
       { label: t`Task Manager`, run: () => openOnce('tasks') },
       { label: t`Add New App...`, disabled: !isAdmin(), run: () => openOnce('browser') },
       { label: t`Properties`, run: () => openOnce('settings') },
     ])
 
+  /** Files from this computer. Windows take their own; nothing may make the browser leave the page. */
+  const away = (e: DragEvent) => !!(e.target as Element).closest('[data-win]')
+  function fileOver(e: DragEvent) {
+    if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+    e.preventDefault()
+    if (away(e) || !desk.write) e.dataTransfer.dropEffect = 'none'
+  }
+  function fileDrop(e: DragEvent) {
+    if (e.defaultPrevented || !e.dataTransfer?.types.includes('Files')) return
+    e.preventDefault()
+    if (away(e) || !desk.write) return
+    const to = (e.target as Element).closest<HTMLElement>('[data-drop]')?.dataset.drop || desk.path
+    if (!writable(to)) return
+    if (to === desk.path) arrive.at([...e.dataTransfer.files].map((f) => f.name), e.clientX / scale.z, e.clientY / scale.z)
+    upload(to, dropped(e.dataTransfer)).catch((err) => showError(err, t`Upload`))
+  }
+
+  $effect(() => {
+    if (changes.n && untrack(() => changes.dirs.includes(desk.path))) void loadDesk()
+  })
   $effect(() => {
     wm.area = { x: 0, y: 0, w: width, h: height - d(30) }
     untrack(keepInside)
@@ -189,25 +236,33 @@
       if (session.fresh) play('startup')
       session.fresh = false
     }, showError)
-    const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000)
-    return () => ((left = true), stopGui(), a(), b())
+    const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000), c = poll(loadDesk, 5000)
+    return () => ((left = true), stopGui(), a(), b(), c())
   })
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="desktop pattern-{server.settings?.pattern ?? 'none'}" style:background-color={server.settings?.background}
-  onpointerdown={(e) => e.target === e.currentTarget && ((selected = ''), (wm.active = 0))}
+  data-drop={desk.path || undefined} ondragover={fileOver} ondrop={fileDrop}
+  onpointerdown={(e) => {
+    if (e.target !== e.currentTarget) return
+    if (!e.ctrlKey && !e.metaKey) selected = []
+    wm.active = 0
+    band(e, (names) => (selected = names), selected)
+  }}
   oncontextmenu={(e) => (e.target === e.currentTarget ? desktopMenu(e) : e.preventDefault())}>
   {#if server.settings}<Background look={server.settings} w={wm.area.w} h={wm.area.h} {covered} />{/if}
   {#each items as item (item.id)}
     {const cell = $derived(cells[item.id]!)}
     {const c = $derived(item.container)}
-    <button class={['icon', { sel: selected === item.id, off: c && c.state !== 'running' }]}
-      style:left="{cell[0] * CW + (drag?.id === item.id ? drag.dx : 0)}px" style:top="{cell[1] * CH + (drag?.id === item.id ? drag.dy : 0)}px"
-      style:z-index={drag?.id === item.id ? 1 : 0}
-      title={c ? `${c.title}\n${c.status}${c.update ? t`\nUpdate available` : ''}` : item.label}
-      onpointerdown={(e) => press(e, item)} ondblclick={item.run} onkeydown={(e) => keys(e, item)} onfocus={() => (selected = item.id)}
-      oncontextmenu={(e) => (c ? showMenu(e, containerMenu(c)) : showMenu(e, [{ label: t`Open`, bold: true, run: item.run }]))}>
+    {const moving = $derived(drag?.ids.includes(item.id) ? drag : null)}
+    {const at = $derived(item.file?.dir ? join(desk.path, item.file.name) : undefined)}
+    <button class={['icon', { sel: selected.includes(item.id), off: c && c.state !== 'running', cut: item.file && clipboard.cut && clipboard.paths.includes(join(desk.path, item.file.name)) }]}
+      style:left="{cell[0] * CW + (moving?.dx ?? 0)}px" style:top="{cell[1] * CH + (moving?.dy ?? 0)}px"
+      style:z-index={moving ? 1 : 0} style:pointer-events={moving ? 'none' : undefined}
+      title={c ? `${c.title}\n${c.status}${c.update ? t`\nUpdate available` : ''}` : item.label} data-name={item.id} data-drop={at}
+      onpointerdown={(e) => press(e, item)} ondblclick={item.run} onkeydown={(e) => keys(e, item)} onfocus={() => selected.length || (selected = [item.id])}
+      oncontextmenu={(e) => itemMenu(e, item)}>
       <span class="pic">
         {#if c}
           <AppIcon src={c.icon} />
@@ -215,13 +270,15 @@
           {#if c.state === 'running' && c.health === 'unhealthy'}<span class="badge"><Icon name="warning" size={16} /></span>
           {:else if c.state !== 'running'}<span class="badge stop"></span>
           {/if}
-        {:else}<Icon name={item.icon!} size={32} />{/if}
+        {:else}<Icon name={item.icon!} size={32} />{#if item.file?.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}{/if}
       </span>
       <span class="label">{item.label}</span>
     </button>
   {/each}
   {#if server.appsError}
     <div class="notice"><Icon name="warning" /> {tr(server.appsError)}</div>
+  {:else if desk.error}
+    <div class="notice"><Icon name="warning" /> {t`The files of the desktop can't be shown: ${desk.error}`}</div>
   {/if}
 
   <div class="windows">
@@ -237,6 +294,7 @@
 </div>
 <Taskbar />
 <ContextMenu />
+{#if files.items.length && !drag}<DragGhost />{/if}
 {#if !session.online || server.stats?.power.action === 'service'}
   <div class="offline"><Icon name="warning" /> {server.stats?.power.action === 'service' ? t`Stevedore95 is restarting. Your apps keep running...` : t`Connection to the server lost. Trying again...`}</div>
 {:else if planned}
@@ -254,6 +312,7 @@
   .label { max-width: 100%; padding: 1px 3px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .sel .label { background: var(--select); outline: 1px dotted #ff0; outline-offset: -1px; }
   .sel .pic :global(img), .sel .pic > :global(svg) { filter: brightness(.7) sepia(1) hue-rotate(190deg) saturate(3); }
+  .icon.cut { opacity: .5; }
   .off .pic :global(img), .off .pic > :global(svg) { filter: grayscale(1); opacity: .65; }
   .arrow { position: absolute; left: 0; bottom: 0; line-height: 0; }
   .badge { position: absolute; right: -5px; bottom: -3px; line-height: 0; }

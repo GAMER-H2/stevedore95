@@ -47,6 +47,33 @@ export function password(length = 20): string {
 
 export type Cell = [number, number]
 
+/** Moves icons together. They stay on the grid, and icons that were in the way take the places left free. */
+export function moveIcons(cells: Record<string, Cell>, ids: string[], by: Cell, cols: number, rows: number): Record<string, Cell> {
+  const from = ids.map((i) => cells[i]!)
+  const fit = (n: number, axis: 0 | 1, size: number) => Math.max(-Math.min(...from.map((c) => c[axis])), Math.min(size - 1 - Math.max(...from.map((c) => c[axis])), n))
+  const dx = fit(by[0], 0, cols), dy = fit(by[1], 1, rows)
+  const to = from.map(([x, y]): Cell => [x + dx, y + dy])
+  const taken = new Set(to.map(String)), free = from.filter((c) => !taken.has(String(c)))
+  const out = { ...cells }
+  ids.forEach((id, i) => (out[id] = to[i]!))
+  for (const [id, c] of Object.entries(cells)) if (!ids.includes(id) && taken.has(String(c))) out[id] = free.shift()!
+  return out
+}
+/** Places for new icons: the wanted one, or the next free ones after it. */
+export function newPlaces(cells: Record<string, Cell>, ids: string[], at: Cell, cols: number, rows: number): Record<string, Cell> {
+  const taken = new Set(Object.entries(cells).filter(([id]) => !ids.includes(id)).map(([, c]) => String(c)))
+  const out: Record<string, Cell> = {}, all = cols * rows, start = Math.max(0, Math.min(cols - 1, at[0])) * rows + Math.max(0, Math.min(rows - 1, at[1]))
+  let n = 0
+  for (const id of ids) {
+    let c: Cell
+    do c = [Math.floor(((start + n) % all) / rows), (start + n) % rows]
+    while (n++ < all && taken.has(String(c)))
+    if (n > all) break // full: the rest goes wherever layout puts it
+    out[id] = c
+  }
+  return out
+}
+
 /**
  * Puts icons on the desktop grid. Saved places win; everything else fills the
  * first empty cell, top to bottom, then left to right.

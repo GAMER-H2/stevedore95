@@ -2,7 +2,8 @@
   import { t } from '../lib/i18n'
   import { get, put, q } from '../lib/api'
   import { choose, prompt, showError } from '../lib/dialogs.svelte'
-  import { basename } from '../lib/format'
+  import { changed } from '../lib/files.svelte'
+  import { basename, parent } from '../lib/format'
   import { close, type Win } from '../lib/wm.svelte'
   import type EditorView from '../ui/Editor.svelte'
   import LazyEditor from '../ui/LazyEditor.svelte'
@@ -40,6 +41,7 @@
       const content = text
       const saved = await put<Text>('/files/text', { path, content, version: doc.version })
       doc = { ...saved, content }
+      changed(parent(path))
       return true
     } catch (e) {
       showError(e, t`Notepad`)

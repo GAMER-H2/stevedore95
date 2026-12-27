@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -64,7 +65,10 @@ type Server struct {
 	Updater  *updater.Service
 	Programs *programs.Service
 	Viewer   *viewer.Service
-	Version  string
+	// Home finds the home folder of an account. Without it, the desktop has no files.
+	Home      func(account string) (string, error)
+	desktopMu sync.Mutex
+	Version   string
 	// Listening are the addresses of the desktop, such as ":80".
 	Listening []string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
@@ -234,6 +238,14 @@ func (s *Server) Handler() http.Handler {
 		}
 		return s.Files.List(r.FormValue("path"))
 	})
+	anyone("GET /api/files/disk", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		if err := allow(who(r), r.FormValue("path"), read); err != nil {
+			return nil, err
+		}
+		disk, err := diskOf(r.FormValue("path"))
+		return map[string]string{"disk": disk}, err
+	})
+	anyone("GET /api/desktop", s.desktop)
 	anyone("GET /api/files/text", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		if err := allow(who(r), r.FormValue("path"), read); err != nil {
 			return nil, err

@@ -1211,7 +1211,10 @@
   "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "Der Viewer braucht die Pakete xvfb und pulseaudio, die noch nicht installiert sind.",
   "Programs are silent because the package pulseaudio isn't installed.": "Programme sind stumm, weil das Paket pulseaudio nicht installiert ist.",
   "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "Um den Ton grafischer Programme in diesem Browser abzuspielen, braucht der Viewer das Paket pulseaudio. Jetzt installieren?",
-  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "Um grafische Programme des Servers auf diesem Desktop zu zeigen, braucht der Viewer die Pakete xvfb (ein Bildschirm, den es nur im Arbeitsspeicher gibt) und pulseaudio (für den Ton). Jetzt installieren?"
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "Um grafische Programme des Servers auf diesem Desktop zu zeigen, braucht der Viewer die Pakete xvfb (ein Bildschirm, den es nur im Arbeitsspeicher gibt) und pulseaudio (für den Ton). Jetzt installieren?",
+  "Desktop": "Desktop",
+  "Open in File Explorer": "Im Explorer öffnen",
+  "The files of the desktop can't be shown: {0}": "Die Dateien des Desktops können nicht angezeigt werden: {0}"
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",

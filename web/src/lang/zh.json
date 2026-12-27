@@ -465,7 +465,7 @@
   "Pick {0} and turn on encryption if you like.": "选择 {0}，需要的话开启加密。",
   "The Mac then backs up by itself every hour while it can reach this server, also over a VPN if it was connected to the server's VPN address. To get files back, use Time Machine or the Migration Assistant.": "现在，只要能连到此服务器，Mac 每小时都会自动备份。如果用服务器的 VPN 地址连接，通过 VPN 也可以。要取回文件，请使用“时间机器”或“迁移助理”。",
   "For your files: File History, built into Windows": "您的文件: 使用 Windows 自带的“文件历史记录”",
-  "Open {0} in File Explorer once and log in with the name and password above. Tick \"Remember my credentials\".": "在文件资源管理器中打开一次 {0}，用上面的名称和密码登录。请勾选“记住我的凭据”。",
+  "Open {0} in File Explorer once and log in with the name and password above. Tick \"Remember my credentials\".": "在资源管理器中打开一次 {0}，用上面的名称和密码登录。请勾选“记住我的凭据”。",
   "Open Control Panel, File History, Select drive, Add network location, and choose the same address.": "打开“控制面板”、“文件历史记录”、“选择驱动器”、“添加网络位置”，然后选择同一个地址。",
   "Choose Turn on. It saves changed files every hour.": "选择“启用”。它每小时保存一次有更改的文件。",
   "For chosen folders, encrypted: Kopia": "您选择的文件夹，加密备份: Kopia",
@@ -1211,7 +1211,10 @@
   "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "查看器需要软件包 xvfb 和 pulseaudio，它们尚未安装。",
   "Programs are silent because the package pulseaudio isn't installed.": "程序没有声音，因为未安装软件包 pulseaudio。",
   "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "要在此浏览器中播放图形程序的声音，查看器需要软件包 pulseaudio。现在安装吗？",
-  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "要在此桌面上显示服务器的图形程序，查看器需要软件包 xvfb（仅存在于内存中的屏幕）和 pulseaudio（用于声音）。现在安装吗？"
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "要在此桌面上显示服务器的图形程序，查看器需要软件包 xvfb（仅存在于内存中的屏幕）和 pulseaudio（用于声音）。现在安装吗？",
+  "Desktop": "桌面",
+  "Open in File Explorer": "在资源管理器中打开",
+  "The files of the desktop can't be shown: {0}": "无法显示桌面上的文件：{0}"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",

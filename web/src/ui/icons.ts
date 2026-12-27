@@ -15,6 +15,7 @@ const newer = p(K, 'M23 11l9 10v2h-4v9H18v-9h-4v-2z') + p(E, 'M23 14l7 8h-4v8h-6
 const art = {
   computer: p(K, 'M5 3h22v17H5zM2 21h28v7H2z') + p(G, 'M6 4h20v15H6zM3 22h26v5H3z') + p(W, 'M6 4h20v1H6zM6 4h1v15H6zM3 22h26v1H3z') + p(D, 'M8 6h16v11H8z') + p(T, 'M9 7h14v9H9z') + p(K, 'M18 24h9v1h-9z') + p(E, 'M5 24h2v1H5z'),
   folder,
+  desktop: p(K, 'M3 5h26v22H3z') + p(T, 'M4 6h24v17H4z') + p(G, 'M4 23h24v3H4z') + p(W, 'M4 23h24v1H4zM7 8h4v4H7zM7 15h4v4H7z') + p(N, 'M8 9h2v2H8z') + p(Y, 'M8 16h2v2H8z') + p(D, 'M5 25h6v1H5zM22 25h5v1h-5z') + p(K, 'M12 24h1v2h-1zM21 24h1v2h-1z'),
   mines: p(K, 'M15 2h2v4h3v1h2v1h2v2h1v2h1v3h4v2h-4v3h-1v2h-1v2h-2v1h-2v1h-3v4h-2v-4h-3v-1h-2v-1H8v-2H7v-2H6v-3H2v-2h4v-3h1v-2h1V8h2V7h2V6h3zM6 5h2v1h1v2H7V7H6zM24 5h2v2h-1v1h-2V6h1zM7 24h2v2H8v1H6v-2h1zM23 24h2v1h1v2h-2v-1h-1z') + p(W, 'M11 10h4v1h-1v1h-1v1h-1v2h-1z') + p(D, 'M20 20h1v1h-1v1h-3v-1h2v-1z'),
   file: page + p(D, 'M10 12h12v1H10zM10 15h12v1H10zM10 18h12v1H10zM10 21h8v1h-8z'),
   calendar: p(K, 'M3 5h26v24H3z') + p(W, 'M4 11h24v17H4z') + p(R, 'M4 6h24v4H4z') + p(K, 'M8 3h2v5H8zM22 3h2v5h-2z') + p(G, 'M9 3h1v4H9zM23 3h1v4h-1z') + p(D, 'M7 13h3v3H7zM12 13h3v3h-3zM17 13h3v3h-3zM22 13h3v3h-3zM7 18h3v3H7zM12 18h3v3h-3zM22 18h3v3h-3zM7 23h3v3H7zM12 23h3v3h-3z') + p(N, 'M16 17h5v5h-5z'),

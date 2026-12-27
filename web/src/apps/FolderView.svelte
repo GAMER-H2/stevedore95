@@ -5,27 +5,25 @@
 
 <script lang="ts">
   // One folder, with its toolbar. Explorer shows one for each tab.
-  import { locale } from '../lib/i18n'
   import { tick, untrack } from 'svelte'
-  import { download, get, post, q } from '../lib/api'
+  import { get, q } from '../lib/api'
   import { clipboard } from '../lib/clipboard.svelte'
-  import { alert, choose, confirm, prompt, showError } from '../lib/dialogs.svelte'
+  import { showError } from '../lib/dialogs.svelte'
+  import { band, dragFrom, dragged } from '../lib/drag.svelte'
+  import * as files from '../lib/files.svelte'
+  import { changes, desk, fileMenu, folderWindow, iconOf, openFile, writable } from '../lib/files.svelte'
   import { basename, bytes, date, join, parent } from '../lib/format'
-  import { finish, follow, newTask } from '../lib/jobs.svelte'
-  import { canBeWallpaper, kindOf, sendFile } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
-  import { saveSettings, server } from '../lib/state.svelte'
-  import type { FileEntry, JobView, Listing, Overview, Shelved } from '../lib/types'
+  import { server } from '../lib/state.svelte'
+  import type { FileEntry, Listing, Overview } from '../lib/types'
   import { volumes } from '../lib/storage'
   import { open, wm, type Win } from '../lib/wm.svelte'
-  import { dropped, foldersOf, picked, type Upload } from '../lib/upload'
+  import { dropped, picked, type Upload } from '../lib/upload'
   import Icon from '../ui/Icon.svelte'
   import type { IconName } from '../ui/icons'
   import { scrollBack } from '../lib/scroll'
   import { showMenu } from '../ui/menu.svelte'
   import Computer from './Computer.svelte'
-
-  const BINARY = /\.(wma|aiff?|ape|midi?|ac3|dts|zip|gz|xz|zst|7z|rar|tar|iso|img|exe|deb|bin|db|sqlite)$/i
 
   /** A folder and how far it was scrolled. */
   type Place = [path: string, top: number]
@@ -61,13 +59,12 @@
   const paths = $derived(chosen.map((e) => join(path, e.name)))
   const atHome = $derived(path === HOME)
   const shared = $derived(isAdmin() ? [] : (session.user?.folders ?? []))
-  const inside = (p: string, dir: string) => p === dir || p.startsWith(dir + '/')
-  /** Limited users can only change folders they were given for writing. */
-  const canWrite = $derived(isAdmin() || shared.some((f) => f.write && inside(path, f.path)))
+  const canWrite = $derived(writable(path))
   // Every mounted data disk and pool, so they are one click away from anywhere.
   let drives = $state<[string, IconName, string][]>([])
   const places = $derived<[string, IconName, string][]>(!isAdmin() ? [[HOME, 'computer', HOME], ...shared.map((f): [string, IconName, string] => [basename(f.path), 'folder', f.path])] : [
     [HOME, 'computer', HOME], [t`Root folder`, 'disk', '/'], [t`Home folders`, 'folder', '/home'],
+    ...(desk.path ? [[t`Desktop`, 'desktop', desk.path] as [string, IconName, string]] : []),
     [t`Apps`, 'crate', server.settings?.stacksDir ?? '/opt/stacks'],
     ...drives,
   ])
@@ -122,6 +119,10 @@
     wasActive = active
   })
 
+  $effect(() => {
+    if (changes.n) untrack(() => changes.dirs.includes(path) && load())
+  })
+
   const here = (): Place => [path, pane?.scrollTop ?? 0]
   function go(to: string, record = true) {
     if (record) wanted = 0
@@ -147,12 +148,11 @@
     go(to[0], false)
   }
 
-  const inWindow = (p: string) => open('explorer', { path: p }, { title: p, icon: 'folder' })
   /** The menu of a folder that isn't one of the files, such as those on the left. */
   const folderMenu = (ev: MouseEvent, p: string) => showMenu(ev, [
     { label: t`Open`, bold: true, run: () => go(p) },
     { label: t`Open in new tab`, run: () => tab(p) },
-    { label: t`Open in new window`, run: () => inWindow(p) },
+    { label: t`Open in new window`, run: () => folderWindow(p) },
   ])
   /** The middle button opens a tab, as in browsers. */
   const middle = (p: string) => ({
@@ -172,137 +172,37 @@
     else selected = [name]
   }
 
-  async function openEntry(e: FileEntry) {
-    const p = join(path, e.name)
-    if (e.dir) return go(p)
-    if (kindOf(e.name)) return open('viewer', { path: p, files: entries.filter((x) => !x.dir && kindOf(x.name)).map((x) => join(path, x.name)) }, { title: e.name })
-    await openText(p, e.name)
-  }
-  async function openText(p: string, name: string) {
-    let why = t`This kind of file can't be opened here.`
-    if (!BINARY.test(name)) {
-      try {
-        return open('notepad', { file: await get('/files/text?path=' + q(p)) })
-      } catch (err) {
-        why = (err as Error).message
-      }
-    }
-    if (await confirm(t`${name}\n\n${why}\n\nDownload it to this computer instead?`, t`Open`, t`Download`)) download(p).catch(showError)
-  }
-
-  async function run(fn: () => Promise<unknown>) {
-    try {
-      await fn()
-    } catch (e) {
-      showError(e, t`File Explorer`)
-    }
-    await load()
-  }
-  const job = (op: string, body: object) => run(async () => follow(await post<JobView>('/files/' + op, body)))
-
-  async function newFolder() {
-    const name = await prompt(t`Name of the new folder:`, t`New Folder`, t`New Folder`)
-    if (name) await run(() => post('/files/mkdir', { path, name }))
-  }
-  async function rename() {
-    const e = chosen[0]
-    if (!e || chosen.length !== 1) return
-    const name = await prompt(t`Rename ${e.name} to:`, t`Rename`, e.name)
-    if (name && name !== e.name) await run(() => post('/files/rename', { path: join(path, e.name), name }))
-  }
-  async function remove() {
-    if (!paths.length) return
-    const what = chosen.length === 1 ? chosen[0]!.name : t`these ${chosen.length} items`
-    const ok = await confirm(t`Permanently delete ${what}?\n\nThere is no Recycle Bin on the server, so this can't be undone.`, t`Confirm Delete`, t`Delete`, 'warning')
-    if (ok) await job('delete', { paths })
-  }
-  function copy(cut: boolean) {
-    if (paths.length) Object.assign(clipboard, { paths, cut })
-  }
-  async function paste(dest = path) {
-    if (!clipboard.paths.length) return
-    const body = { paths: [...clipboard.paths], dest }
-    const cut = clipboard.cut
-    if (cut) clipboard.paths = []
-    await job(cut ? 'move' : 'copy', body)
-  }
-
-  async function upload(found: Upload[] | Promise<Upload[]>) {
-    if (atHome) return
-    const dest = path
-    const files = await found
-    if (!files.length) return
-    const real = files.filter((f) => f.file)
-    const folders = foldersOf(files)
-    const task = newTask(real.length || !folders.length ? (real.length === 1 ? t`Uploading 1 file` : t`Uploading ${real.length} files`) : folders.length === 1 ? t`Uploading 1 folder` : t`Uploading ${folders.length} folders`)
-    const total = real.reduce((n, f) => n + f.file!.size, 0) || 1
-    let sent = 0
-    let failed = 0
-    const step = async (what: Promise<unknown>) => {
-      const err = await what.then(() => '', (e: Error) => e.message)
-      if (!err) return
-      failed++
-      task.log += t`  Failed: ${err}\n`
-    }
-    for (const f of folders) {
-      task.log += f + '/\n'
-      await step(post('/files/mkdir', { path: parent(join(dest, f)), name: basename(f), keep: true }))
-    }
-    for (const { path: name, file } of real) {
-      task.log += name + '\n'
-      await step(sendFile(`/files/upload?dir=${q(parent(join(dest, name)))}&name=${q(basename(name))}`, file!, (n) => (task.progress = ((sent + n) / total) * 100)))
-      sent += file!.size
-    }
-    finish(task, failed ? t`${failed} of ${real.length + folders.length} could not be uploaded.` : undefined)
-    await load()
-  }
+  const openEntry = (e: FileEntry) => (e.dir ? go(join(path, e.name)) : openFile(path, e, entries))
+  const rename = () => chosen.length === 1 && files.rename(path, chosen[0]!)
+  const remove = () => files.remove(path, chosen)
+  const copy = (cut: boolean) => files.copy(paths, cut)
+  const upload = (found: Upload[] | Promise<Upload[]>, dest = path) => void (!atHome && files.upload(dest, found).catch((e) => showError(e, t`Upload`)))
   function drop(e: DragEvent) {
     e.preventDefault()
     dropping = false
-    if (!atHome && e.dataTransfer) upload(dropped(e.dataTransfer)).catch((e) => showError(e, t`Upload`))
+    // Onto a folder in here, or anywhere else.
+    if (e.dataTransfer) upload(dropped(e.dataTransfer), (e.target as Element).closest<HTMLElement>('[data-drop]')?.dataset.drop)
   }
-
-  async function setWallpaper(name: string) {
-    try {
-      const w = await post<Shelved>('/wallpapers/copy', { path: join(path, name) })
-      await saveSettings({ ...server.settings!, wallpaper: w.name })
-    } catch (e) {
-      showError(e, t`Wallpaper`)
-    }
-  }
-  async function info(e: FileEntry) {
-    await alert(t`${join(path, e.name)}\n\nType: ${e.link ? t`link to ${e.link}` : e.dir ? t`folder` : t`file`}\nSize: ${e.dir ? '-' : t`${bytes(e.size)} (${e.size.toLocaleString(locale)} bytes)`}\nChanged: ${date(e.modTime)}\nOwner: ${e.owner}\nPermissions: ${e.mode}`, t`Properties`)
+  function grab(ev: PointerEvent, e: FileEntry) {
+    if (ev.pointerType === 'touch') return // that scrolls
+    const mine = selected.includes(e.name)
+    if (!mine && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) selected = [(anchor = e.name)]
+    dragFrom(ev, dragged(path, (mine ? chosen : [e]).map((x) => ({ name: x.name, icon: iconOf(x) }))))
   }
 
   function entryMenu(ev: MouseEvent, e: FileEntry) {
     if (!selected.includes(e.name)) selected = [e.name]
-    const one = selected.length === 1
-    showMenu(ev, [
-      { label: t`Open`, bold: true, disabled: !one, run: () => openEntry(e) },
-      ...(one && e.dir ? [{ label: t`Open in new tab`, run: () => tab(join(path, e.name)) }, { label: t`Open in new window`, run: () => inWindow(join(path, e.name)) }] : []),
-      { label: e.dir ? t`Download as zip` : t`Download`, disabled: !one, run: () => download(join(path, e.name)).catch(showError) },
-      ...(one && /\.svg$/i.test(e.name) ? [{ label: t`Edit as text`, run: () => openText(join(path, e.name), e.name) }] : []),
-      ...(one && !e.dir && canBeWallpaper(e.name) ? [{ label: t`Set as wallpaper`, run: () => setWallpaper(e.name) }] : []),
-      null,
-      { label: t`Cut`, disabled: !canWrite, run: () => copy(true) },
-      { label: t`Copy`, run: () => copy(false) },
-      { label: t`Paste into folder`, disabled: !canWrite || !e.dir || !one || !clipboard.paths.length, run: () => paste(join(path, e.name)) },
-      null,
-      { label: t`Delete`, disabled: !canWrite, run: remove },
-      { label: t`Rename`, disabled: !one || !canWrite, run: rename },
-      ...(isAdmin() && one && e.dir ? [null, { label: t`Share...`, run: () => open('share', { path: join(path, e.name) }) }, { label: t`Back up...`, run: () => open('backup', { source: join(path, e.name), name: e.name, done: () => {} }) }] : []),
-      { label: t`Properties`, disabled: !one, run: () => info(e) },
-    ])
+    showMenu(ev, fileMenu(path, [e, ...chosen.filter((x) => x !== e)], canWrite, { open: () => openEntry(e), rename, tab }))
   }
   const paneMenu = (ev: MouseEvent) => showMenu(ev, [
     { label: t`Refresh`, run: load },
     { label: hidden ? t`Don't show hidden files` : t`Show hidden files`, run: () => (hidden = !hidden) },
     null,
-    { label: t`Paste`, disabled: !canWrite || !clipboard.paths.length, run: () => paste() },
+    { label: t`Paste`, disabled: !canWrite || !clipboard.paths.length, run: () => files.paste(path) },
     { label: t`Upload files...`, disabled: !canWrite, run: () => picker?.click() },
     { label: t`Upload folder...`, disabled: !canWrite, run: () => folderPicker?.click() },
     null,
-    { label: t`New folder...`, disabled: !canWrite, run: newFolder },
+    { label: t`New folder...`, disabled: !canWrite, run: () => files.newFolder(path) },
     { label: t`New text file...`, disabled: !canWrite, run: () => open('notepad', { dir: path }) },
   ])
 
@@ -312,7 +212,7 @@
     const k = e.key.toLowerCase()
     const act =
       mod && k === 'a' ? () => (selected = entries.map((x) => x.name)) : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
-      : mod && k === 'v' ? () => paste() : k === 'delete' ? remove : k === 'f2' ? rename
+      : mod && k === 'v' ? () => files.paste(path) : k === 'delete' ? remove : k === 'f2' ? rename
       : k === 'backspace' ? goUp : k === 'enter' && chosen.length === 1 ? () => openEntry(chosen[0]!) : null
     if (!act || atHome) return
     e.preventDefault()
@@ -321,8 +221,6 @@
   function sortBy(by: typeof sort.by) {
     sort = { by, desc: sort.by === by && !sort.desc }
   }
-  const icons = { image: 'picture', video: 'film', audio: 'sound', pdf: 'pdf', '': '' } as const
-  const icon = (e: FileEntry): IconName => (e.dir ? 'folder' : icons[kindOf(e.name)] || (/\.(txt|md|log|ya?ml|toml|json|conf|ini|env|sh|py|js|ts|go|rs|c|h|cpp|cs|java|php|rb|lua|css|html?|xml|sql)$/i.test(e.name) ? 'notepad' : 'file'))
   const press = (e: PointerEvent, f: FileEntry) => e.pointerType === 'touch' && e.isPrimary && openEntry(f)
 </script>
 
@@ -337,10 +235,10 @@
     {#if !atHome}
       <button class="tool" disabled={!chosen.length || !canWrite} onclick={() => copy(true)}>{t`Cut`}</button>
       <button class="tool" disabled={!chosen.length} onclick={() => copy(false)}>{t`Copy`}</button>
-      <button class="tool" disabled={!clipboard.paths.length || !list || !canWrite} onclick={() => paste()}>{t`Paste`}</button>
+      <button class="tool" disabled={!clipboard.paths.length || !list || !canWrite} onclick={() => files.paste(path)}>{t`Paste`}</button>
       <button class="tool" disabled={!chosen.length || !canWrite} onclick={remove}>{t`Delete`}</button>
       <div class="sep"></div>
-      <button class="tool" disabled={!list || !canWrite} onclick={newFolder}>{t`New folder`}</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={() => files.newFolder(path)}>{t`New folder`}</button>
       <button class="tool" disabled={!list || !canWrite} onclick={() => picker?.click()}>{t`Upload files`}</button>
       <button class="tool" disabled={!list || !canWrite} onclick={() => folderPicker?.click()}>{t`Upload folder`}</button>
       <div class="sep"></div>
@@ -354,18 +252,19 @@
   <div class="panes">
     <div class="tree sunken">
       {#each places as [label, ic, to] (to)}
-        <button class={['place', { sel: path === to }]} title={to} onclick={() => go(to)} oncontextmenu={(e) => folderMenu(e, to)} {...middle(to)}><Icon name={ic} /><span class="label">{label}</span></button>
+        <button class={['place', { sel: path === to }]} title={to} data-drop={to === HOME ? undefined : to} onclick={() => go(to)} oncontextmenu={(e) => folderMenu(e, to)} {...middle(to)}><Icon name={ic} /><span class="label">{label}</span></button>
       {/each}
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div class={['files sunken', { dropping }]} bind:this={pane} tabindex="0" role="group" aria-label={t`Files`}
-      onclick={(e) => e.target === e.currentTarget && (selected = [])} oncontextmenu={(e) => !atHome && list && paneMenu(e)}
+      data-drop={!atHome && list ? path : undefined} data-scroll onpointerdown={(e) => !atHome && band(e, (names) => (selected = names), selected)}
+      onclick={(e) => !(e.target as Element).closest('[data-name], th') && (selected = [])} oncontextmenu={(e) => !atHome && list && paneMenu(e)}
       ondragover={(e) => !atHome && (e.preventDefault(), (dropping = true))} ondragleave={() => (dropping = false)} ondrop={drop}>
       {#if atHome && isAdmin()}<Computer {go} menu={folderMenu} />
       {:else if atHome}
         {#if !shared.length}<p class="note muted">{t`No folders have been shared with you. An admin can add some in Settings, under Accounts.`}</p>{/if}
         <div class="grid">{#each shared as f (f.path)}
-          <button class="entry" title="{f.path}{f.write ? '' : t` (read only)`}" ondblclick={() => go(f.path)} oncontextmenu={(e) => folderMenu(e, f.path)} {...middle(f.path)} onpointerup={(e) => e.pointerType === 'touch' && go(f.path)}><Icon name="folder" size={32} /><span class="name">{basename(f.path)}</span></button>
+          <button class="entry" title="{f.path}{f.write ? '' : t` (read only)`}" data-drop={f.path} ondblclick={() => go(f.path)} oncontextmenu={(e) => folderMenu(e, f.path)} {...middle(f.path)} onpointerup={(e) => e.pointerType === 'touch' && go(f.path)}><Icon name="folder" size={32} /><span class="name">{basename(f.path)}</span></button>
         {/each}</div>
       {:else if error}<p class="note"><Icon name="error" /> {error}</p>
       {:else if !list}<p class="note">{t`Loading...`}</p>
@@ -373,9 +272,9 @@
       {:else if view === 'icons'}
         <div class="grid">
           {#each entries as e (e.name)}
-            <button class={['entry', { sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }]} title={e.name}
+            <button class={['entry', { sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }]} title={e.name} data-name={e.name} data-drop={e.dir ? join(path, e.name) : undefined} onpointerdown={(ev) => grab(ev, e)}
               onclick={(ev) => click(ev, e.name)} ondblclick={() => openEntry(e)} onpointerup={(ev) => press(ev, e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
-              <span class="pic"><Icon name={icon(e)} size={32} />{#if e.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}</span><span class="name">{e.name}</span>
+              <span class="pic"><Icon name={iconOf(e)} size={32} />{#if e.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}</span><span class="name">{e.name}</span>
             </button>
           {/each}
         </div>
@@ -387,9 +286,9 @@
             {/each}<th>{t`Owner`}</th><th>{t`Permissions`}</th></tr></thead>
           <tbody>
             {#each entries as e (e.name)}
-              <tr class={{ sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }}
+              <tr class={{ sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }} data-name={e.name} data-drop={e.dir ? join(path, e.name) : undefined} onpointerdown={(ev) => grab(ev, e)}
                 onclick={(ev) => click(ev, e.name)} ondblclick={() => openEntry(e)} onpointerup={(ev) => press(ev, e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
-                <td><Icon name={icon(e)} /> {e.name}</td><td class="num">{e.dir ? '' : bytes(e.size)}</td><td>{date(e.modTime)}</td><td>{e.owner}</td><td>{e.mode}</td>
+                <td><Icon name={iconOf(e)} /> {e.name}</td><td class="num">{e.dir ? '' : bytes(e.size)}</td><td>{date(e.modTime)}</td><td>{e.owner}</td><td>{e.mode}</td>
               </tr>
             {/each}
           </tbody>

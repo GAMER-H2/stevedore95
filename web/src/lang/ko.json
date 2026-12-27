@@ -1211,7 +1211,10 @@
   "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "뷰어에는 xvfb 및 pulseaudio 패키지가 필요하지만 아직 설치되어 있지 않습니다.",
   "Programs are silent because the package pulseaudio isn't installed.": "pulseaudio 패키지가 설치되어 있지 않아 프로그램에서 소리가 나지 않습니다.",
   "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "그래픽 프로그램의 소리를 이 브라우저에서 재생하려면 뷰어에 pulseaudio 패키지가 필요합니다. 지금 설치하시겠습니까?",
-  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "서버의 그래픽 프로그램을 이 바탕 화면에 표시하려면 뷰어에 xvfb(메모리에만 존재하는 화면) 및 pulseaudio(소리용) 패키지가 필요합니다. 지금 설치하시겠습니까?"
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "서버의 그래픽 프로그램을 이 바탕 화면에 표시하려면 뷰어에 xvfb(메모리에만 존재하는 화면) 및 pulseaudio(소리용) 패키지가 필요합니다. 지금 설치하시겠습니까?",
+  "Desktop": "바탕 화면",
+  "Open in File Explorer": "탐색기에서 열기",
+  "The files of the desktop can't be shown: {0}": "바탕 화면의 파일을 표시할 수 없습니다: {0}"
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",

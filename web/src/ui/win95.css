@@ -101,6 +101,12 @@ legend { padding: 0 4px; background: var(--face); line-height: calc(2 * 7px); } 
 .bar > i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--title) 0 6px, transparent 6px 8px); }
 .bar.full > i { background: repeating-linear-gradient(90deg, #c00000 0 6px, transparent 6px 8px); }
 
+/* Files that are dragged, and the frame around the ones being chosen (lib/drag.svelte.ts). */
+.band { position: absolute; z-index: 85000; pointer-events: none; border: 1px dotted #fff; outline: 1px dotted #000; outline-offset: -1px; }
+:root[data-drag='none'] * { cursor: not-allowed !important; } :root[data-drag='copy'] * { cursor: copy !important; } :root:is([data-drag='move'], [data-drag='own']) * { cursor: default !important; }
+[data-name].droptarget .name, .place.droptarget, .icon.droptarget .label { background: var(--select); color: #fff; }
+tr.droptarget td { background: var(--select); color: #fff; }
+
 table.list { width: 100%; border-collapse: collapse; }
 table.list th { position: sticky; top: 0; z-index: 1; background: var(--face); box-shadow: var(--raised); font-weight: 400; text-align: left; padding: 3px 8px; white-space: nowrap; }
 table.list td { padding: 2px 8px; white-space: nowrap; }

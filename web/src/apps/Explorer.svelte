@@ -31,7 +31,7 @@
   <div class="tabs strip" role="tablist">
     {#each tabs as x (x.id)}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <button role="tab" aria-selected={x.id === current} class={{ sel: x.id === current }} title={x.path} onclick={() => (current = x.id)}
+      <button role="tab" aria-selected={x.id === current} class={{ sel: x.id === current }} title={x.path} data-spring={x.id === current ? undefined : ''} onclick={() => (current = x.id)}
         onmousedown={(e) => e.button === 1 && e.preventDefault()} onauxclick={(e) => e.button === 1 && shut(x.id)}>
         <span class="text">{x.path === HOME ? HOME : basename(x.path)}</span>
         <!-- svelte-ignore a11y_no_static_element_interactions -->

@@ -49,6 +49,8 @@ type Config struct {
 	Updater   Updater    `json:"updater,omitzero"`
 	// Programs were added with the Program Installer, by ID.
 	Programs map[string]Program `json:"programs,omitempty"`
+	// Desktops holds the folder with the files on the desktop, by terminal account.
+	Desktops map[string]string `json:"desktops,omitempty"`
 	// Known holds the current alerts by their ID.
 	Known map[string]Known `json:"known,omitempty"`
 }

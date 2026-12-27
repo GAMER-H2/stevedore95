@@ -120,7 +120,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="tasks" oncontextmenu={(e) => e.target === e.currentTarget && showMenu(e, [{ label: t`Show Desktop`, run: showDesktop }, { label: server.settings?.tiling ? t`Turn Off Auto Tiling` : t`Tile Windows Automatically`, run: () => setTilingPref(!server.settings?.tiling) }, null, { label: t`Task Manager`, run: () => openOnce('tasks') }])}>
     {#each wm.windows as w (w.id)}
-      <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} onclick={() => task(w)}
+      <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} data-spring={wm.active === w.id && !w.min ? undefined : ''} onclick={() => task(w)}
         oncontextmenu={(e) => showMenu(e, [{ label: w.min ? t`Restore` : t`Minimise`, run: () => (w.min ? focus(w) : minimise(w)) }, ...pinTask(w), null, { label: t`Close`, bold: true, run: () => close(w) }])}>
         {#if w.image}<AppIcon src={w.image} size={16} />{:else}<Icon name={w.icon} />{/if}<span>{w.title}</span>
       </button>

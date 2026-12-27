@@ -1211,7 +1211,10 @@
   "The Viewer needs the packages xvfb and pulseaudio, which aren't installed yet.": "ビューアーにはパッケージ xvfb と pulseaudio が必要ですが、まだインストールされていません。",
   "Programs are silent because the package pulseaudio isn't installed.": "パッケージ pulseaudio がインストールされていないため、プログラムの音は出ません。",
   "To play the sound of graphical programs in this browser, the Viewer needs the package pulseaudio. Install it now?": "グラフィカルプログラムの音をこのブラウザーで再生するには、ビューアーにパッケージ pulseaudio が必要です。今すぐインストールしますか?",
-  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "サーバーのグラフィカルプログラムをこのデスクトップに表示するには、ビューアーにパッケージ xvfb (メモリ内だけに存在する画面) と pulseaudio (音声用) が必要です。今すぐインストールしますか?"
+  "To show graphical programs from the server on this desktop, the Viewer needs the packages xvfb (a screen that only exists in memory) and pulseaudio (for sound). Install them now?": "サーバーのグラフィカルプログラムをこのデスクトップに表示するには、ビューアーにパッケージ xvfb (メモリ内だけに存在する画面) と pulseaudio (音声用) が必要です。今すぐインストールしますか?",
+  "Desktop": "デスクトップ",
+  "Open in File Explorer": "エクスプローラで開く",
+  "The files of the desktop can't be shown: {0}": "デスクトップのファイルを表示できません: {0}"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",

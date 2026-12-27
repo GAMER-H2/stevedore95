@@ -181,6 +181,7 @@ func start() error {
 		Wallpapers: filepath.Join(*data, "wallpapers"),
 		Sounds:     sounds,
 	}
+	srv.Home = server.HomeOf
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
 	if err := srv.Viewer.Start(ctx); err != nil {
 		log.Printf("Graphical programs can't be shown: %v", err)

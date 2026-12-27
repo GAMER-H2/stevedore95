@@ -4,9 +4,9 @@
 
 A web desktop for a home server, styled like Windows 95. It runs directly on Linux as one program and manages Docker apps, files and disks.
 
-- **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates.
+- **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates. It is also a folder for your own files, `~/Desktop` of the terminal account. If that folder already existed, it is `~/Desktop_stevedore95` instead.
 - **Internet Explorer:** an app store with 35 ready-made apps. You can also paste your own compose file.
-- **File Explorer:** folders in tabs or in windows of their own; browse, upload (also whole folders, by dragging them in), download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
+- **File Explorer:** folders in tabs or in windows of their own; browse, upload (also whole folders, by dragging them in), download, edit, copy and move files anywhere on the server. Drag files between windows, folders and the desktop: they move on the same disk and are copied to another one, Ctrl always copies and Shift always moves. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
 - **My Computer:** disks and their health, [merged drives](#disks), RAID, formatting and mounting. A setup wizard suggests a layout for your disks and says what would be erased.
 - **File Sharing:** open folders of the server on Windows, Mac and Linux computers, on your network or over a VPN.
 - **Backups:** copy folders to another disk, a USB drive or another computer on a schedule, and give your other computers a place to back up to.

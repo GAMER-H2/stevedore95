@@ -1,9 +1,10 @@
 import { ApiError, get } from './api'
+import { showError } from './dialogs.svelte'
 import { tr } from './i18n'
 import { play } from './sounds.svelte'
 import { refreshApps } from './state.svelte'
 import type { JobView } from './types'
-import { open } from './wm.svelte'
+import { close, open, type Win } from './wm.svelte'
 
 /** A long operation shown in a progress window. It keeps going if the window is closed. */
 export interface Task {
@@ -33,9 +34,21 @@ export function finish(t: Task, error?: string) {
 
 /** Follows a server job to its end. Resolves to true if it worked. */
 export const follow = (job: JobView) => watch(job, newTask(tr(job.title)))
+/** Like follow, but its window only opens if it takes a while, and closes by itself if it worked. */
+export async function quiet(job: JobView): Promise<boolean> {
+  const task = newTask(tr(job.title), true)
+  let win: Win | undefined
+  const timer = setTimeout(() => (win = open('job', { task }, { title: task.title })), 1500)
+  const ok = await watch(job, task)
+  clearTimeout(timer)
+  if (ok && win) void close(win)
+  else if (!ok && !win) showError(task.error, task.title)
+  return ok
+}
 export async function watch(job: JobView, t: Task): Promise<boolean> {
   let from = 0
   let misses = 0
+  let wait = 75 // short ones are over soon
   for (;;) {
     try {
       const v = await get<JobView>(`/jobs/${job.id}?from=${from}`)
@@ -56,6 +69,6 @@ export async function watch(job: JobView, t: Task): Promise<boolean> {
         return false
       }
     }
-    await new Promise((r) => setTimeout(r, 600))
+    await new Promise((r) => setTimeout(r, (wait = Math.min(600, wait * 2))))
   }
 }
