@@ -5,7 +5,7 @@ import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, ty
 export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
   | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
-  | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts'
+  | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts' | 'updater'
 
 export interface Win {
   id: number
@@ -52,6 +52,7 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   raid: { title: 'New RAID Array', icon: 'shield', w: 480, h: 500, fixed: true },
   replace: { title: 'Replace a Disk', icon: 'disk', w: 440, h: 340, fixed: true },
   setup: { title: 'Storage Setup Wizard', icon: 'pool', w: 600, h: 480, fixed: true },
+  updater: { title: 'Updater', icon: 'update', w: 560, h: 560 },
   alerts: { title: 'Alerts', icon: 'warning', w: 540, h: 420 },
   health: { title: 'Disk Health', icon: 'disk', w: 360, h: 300, fixed: true },
 }

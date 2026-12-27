@@ -33,6 +33,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/internal/updater"
 	"github.com/GAMER-H2/stevedore95/web"
 )
 
@@ -119,6 +120,10 @@ func start() error {
 	sampler := &stats.Sampler{}
 	go sampler.Run(ctx)
 
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
 	runner := run.Exec{}
 	manager := &disks.Manager{Run: runner, Paths: paths, Kernel: kernel, Has: run.Has, Usage: disks.Statfs}
 	srv := &server.Server{
@@ -133,6 +138,7 @@ func start() error {
 		Assets:  assets,
 		Icons:   &server.IconCache{Dir: filepath.Join(*data, "icons")},
 		Version: version,
+		Updater: &updater.Service{Run: runner, Has: run.Has, API: updater.Repo, Version: version, Exe: exe, Unit: "/etc/systemd/system/stevedore95.service", Data: *data},
 		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Dir: filepath.Join(*data, "samba"), Units: "/etc/systemd/system",
 			FSType: func(path string) string { mt, _ := manager.MountOf(path); return mt.FSType }},
 		Backups: &backup.Service{Run: runner, Disks: manager, SSH: filepath.Join(*data, "ssh")},

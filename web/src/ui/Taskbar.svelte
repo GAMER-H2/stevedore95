@@ -29,7 +29,7 @@
   const disk = $derived(percent(s?.diskUsed ?? 0, s?.diskTotal ?? 0))
 
   /** Programs in the submenu, so that the Start menu stays short. */
-  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'notepad', 'mines'])
+  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'mines'])
   const entries = $derived<(Program | null)[]>([
     ...programs().filter((p) => !inner.has(p.id)),
     null,

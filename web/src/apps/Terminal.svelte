@@ -4,7 +4,7 @@
   import '@xterm/xterm/css/xterm.css'
   import { q, ticket } from '../lib/api'
   import { close, wm, type Win } from '../lib/wm.svelte'
-  let { win, kind = 'host', id = '' }: { win: Win; kind?: 'host' | 'exec' | 'logs'; id?: string } = $props()
+  let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade'; id?: string; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
   let term: Terminal
@@ -26,6 +26,7 @@
       sock.onclose = (e) => {
         if (gone) return
         // Left with exit, logout or Ctrl+D. A session that ends by itself stays open to show why.
+        if (kind === 'upgrade' && e.reason === 'ended') return void done?.() // it says itself how it went
         if (typed && e.reason === 'ended' && kind !== 'logs') return void close(win)
         term.write(`\r\n\x1b[90m[${e.reason && e.reason !== 'ended' ? e.reason : 'Session ended'}]\x1b[0m\r\n`)
         ended = true

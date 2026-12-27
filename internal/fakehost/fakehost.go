@@ -30,6 +30,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/internal/updater"
 )
 
 const (
@@ -267,6 +268,13 @@ func (h *Host) exec(ctx context.Context, w io.Writer, name string, args []string
 				h.active[last] = args[0] == "enable"
 			}
 		}
+	case "apt-get":
+		if args[0] == "--simulate" {
+			io.WriteString(w, "Reading package lists...\nInst curl [8.5.0-2ubuntu10.5] (8.5.0-2ubuntu10.6 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])\n"+
+				"Inst linux-image-6.8.0-90-generic (6.8.0-90.91 Ubuntu:24.04/noble-updates [amd64])\nInst tzdata [2025a-0] (2025b-0 Ubuntu:24.04/noble-updates [all])\nConf curl (8.5.0-2ubuntu10.6 Ubuntu:24.04/noble-updates [amd64])\n")
+		}
+	case "dpkg-query":
+		return errors.New("no path found")
 	case "smbpasswd":
 		if slices.Contains(args, "-x") {
 			delete(h.logins, last)
@@ -656,6 +664,12 @@ func (h *Host) docker() http.Handler {
 		send(w, map[string]any{"Descriptor": map[string]string{"digest": d}})
 	})
 	return mux
+}
+
+// Updater looks for updates of this host.
+func (h *Host) Updater(version string) *updater.Service {
+	return &updater.Service{Run: h, Has: func(p string) bool { return p != "aptitude" }, API: updater.Repo, Version: version,
+		Exe: filepath.Join(h.Root, "bin/stevedore95"), Unit: filepath.Join(h.Root, "etc/stevedore95.service"), Data: filepath.Join(h.Root, "data")}
 }
 
 // Storage builds the services for sharing, backups and protection on this host.

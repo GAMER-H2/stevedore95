@@ -28,6 +28,7 @@
   import Share from '../apps/Share.svelte'
   import Sharing from '../apps/Sharing.svelte'
   import Tasks from '../apps/Tasks.svelte'
+  import Updater from '../apps/Updater.svelte'
   import Viewer from '../apps/Viewer.svelte'
   import { containerMenu, launch } from '../lib/desktop'
   import { showError } from '../lib/dialogs.svelte'
@@ -50,7 +51,7 @@
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
-    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts,
+    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')

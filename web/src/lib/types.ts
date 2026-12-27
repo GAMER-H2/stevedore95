@@ -79,3 +79,9 @@ export interface Alert { id: string; level: 'warning' | 'error'; title: string; 
 export interface Notify { ntfy: string; smtpHost: string; smtpPort: number; smtpUser: string; smtpPassword: string; from: string; to: string; quiet: boolean }
 export interface Health { passed: boolean | null; temp: number; hours: number; reallocated: number; pending: number; nvme: boolean; worn: number; errors: number; message?: string; verdict: string; reason: string }
 export interface Clashes { files: number; same: number; examples: string[]; shared: string[]; partial: boolean }
+export interface Release { version: string; notes: string; page: string; published: string; newer: boolean }
+export interface SystemPackage { name: string; from?: string; to: string; security: boolean }
+export interface Updates {
+  version: string; package: string; failed: string; release: Release | null; releaseAt: string;
+  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; reboot: boolean; upgrading: boolean
+}

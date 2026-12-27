@@ -72,6 +72,10 @@ func setup(t *testing.T) *client {
 	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
 		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", Sounds: h.Root + "/sounds", HashCost: bcrypt.MinCost}
+	srv.Version = "v0.1.0"
+	srv.Updater = h.Updater(srv.Version)
+	srv.Updater.API = "http://127.0.0.1:1"
+	srv.Updater.Demo = `echo ready; read x; echo "got $x"`
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &client{t: t, url: ts.URL, host: h, code: code, srv: srv, store: st}
@@ -170,7 +174,8 @@ func TestEverythingNeedsLogin(t *testing.T) {
 		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/users"}, {"GET", "/api/processes"}, {"GET", "/api/usage"}, {"GET", "/api/wallpapers"}, {"POST", "/api/wallpapers?name=a.png"}, {"POST", "/api/media"}, {"GET", "/api/sounds"}, {"GET", "/api/sounds/a.wav"}, {"POST", "/api/sounds?name=a.wav"}, {"POST", "/api/sounds/copy"}, {"DELETE", "/api/sounds/a.wav"}, {"GET", "/api/mines"},
 		{"GET", "/api/shares"}, {"PUT", "/api/shares"}, {"DELETE", "/api/shares/x"}, {"POST", "/api/shares/password"}, {"POST", "/api/shares/install"}, {"GET", "/api/computers"}, {"POST", "/api/computers"}, {"PUT", "/api/computers/x"}, {"DELETE", "/api/computers/x"},
 		{"GET", "/api/backups"}, {"PUT", "/api/backups"}, {"POST", "/api/backups/connect"}, {"DELETE", "/api/backups/x"}, {"GET", "/api/backups/x/versions"}, {"POST", "/api/backups/x/run"}, {"PUT", "/api/disks/erasing"}, {"POST", "/api/disks/forget"},
-		{"GET", "/api/parity"}, {"PUT", "/api/parity"}, {"DELETE", "/api/parity"}, {"GET", "/api/parity/changes"}, {"POST", "/api/parity/sync"}, {"GET", "/api/alerts"}, {"PUT", "/api/alerts/notify"}, {"POST", "/api/alerts/test"}, {"POST", "/api/jobs/x/stop"}} {
+		{"GET", "/api/parity"}, {"PUT", "/api/parity"}, {"DELETE", "/api/parity"}, {"GET", "/api/parity/changes"}, {"POST", "/api/parity/sync"}, {"GET", "/api/alerts"}, {"PUT", "/api/alerts/notify"}, {"POST", "/api/alerts/test"}, {"POST", "/api/jobs/x/stop"},
+		{"GET", "/api/updater"}, {"PUT", "/api/updater"}, {"POST", "/api/updater/release"}, {"POST", "/api/updater/packages"}, {"POST", "/api/updater/install"}} {
 		if code, _ := c.call(r[0], r[1], nil); code != 401 {
 			t.Errorf("%s %s = %d", r[0], r[1], code)
 		}

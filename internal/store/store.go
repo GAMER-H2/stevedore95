@@ -46,8 +46,14 @@ type Config struct {
 	Backups   []Backup   `json:"backups,omitempty"`
 	Parity    *Parity    `json:"parity,omitempty"`
 	Notify    Notify     `json:"notify,omitzero"`
+	Updater   Updater    `json:"updater,omitzero"`
 	// Known holds the current alerts by their ID.
 	Known map[string]Known `json:"known,omitempty"`
+}
+
+// Updater is how updates are found and installed.
+type Updater struct {
+	Manager string `json:"manager,omitempty"` // package manager for the system
 }
 
 type Store struct {

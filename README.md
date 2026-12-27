@@ -12,6 +12,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Backups:** copy folders to another disk, a USB drive or another computer on a schedule, and give your other computers a place to back up to.
 - **Disk Protection:** [SnapRAID](https://www.snapraid.it), so that a failed disk doesn't mean lost files.
 - **Alerts:** failing or missing disks, failed backups and more, on the desktop and, if you like, on your phone or by email.
+- **Updater:** new versions of Stevedore95, of your Docker apps and of the server's packages, in one place.
 - **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar.
 - **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
 - **Wallpapers and screen savers:** pictures, animated GIFs and MP4 or WebM videos, uploaded or picked from the server, with optional effects such as bouncing bubbles, a DVD logo and flying toasters on top. Each user has their own.
@@ -29,22 +30,31 @@ Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` b
 
 Needs Linux with systemd (made for Ubuntu 22.04 or newer) and Docker with the compose plugin.
 
-Build on any machine with Go and Node.js:
-
-    make release
-
-Copy `release/stevedore95.tar.gz` to the server, then:
-
+    curl -LO https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95.tar.gz
     tar -xzf stevedore95.tar.gz
     cd stevedore95
     sudo ./install.sh
 
-Type the server's address into a browser, such as `http://192.168.0.10`, its Tailscale address or its Tailscale name, and enter the setup code to create the first account. No port is needed. Port 9595 works too, and is the way in if another program already has port 80. Change this with `-listen` in the service's `ExecStart`. Run the same steps with a newer build to update. `uninstall.sh` removes the program and leaves your apps, files, disks and settings alone.
+Type the server's address into a browser, such as `http://192.168.0.10`, its Tailscale address or its Tailscale name, and enter the setup code to create the first account. No port is needed. Port 9595 works too, and is the way in if another program already has port 80. `uninstall.sh` removes the program and leaves your apps, files, disks and settings alone.
+
+To use other ports, run `sudo systemctl edit stevedore95` and add these lines. Changes made this way are kept when Stevedore95 is updated.
+
+    [Service]
+    ExecStart=
+    ExecStart=/usr/local/bin/stevedore95 -listen :9595
 
 Forgot a password? This prints a new one, and works while the service is running:
 
     sudo stevedore95 -list-users
     sudo stevedore95 -reset-password NAME
+
+## Updates
+
+Open **Updater** in the Start menu. It looks for updates when you open it, and installs nothing by itself.
+
+- **Stevedore95** comes from the [releases on GitHub](https://github.com/GAMER-H2/stevedore95/releases). The desktop is gone for a few seconds; your apps keep running. If the new version doesn't keep running, the old one is put back. Running `install.sh` of a newer release works too.
+- **Apps** get their newest Docker images.
+- **System** upgrades run in a terminal window with the package manager you pick: apt, [Nala](https://github.com/volitank/nala) or aptitude. If you close the window or lose the connection, the upgrade goes on, and you can open it again.
 
 ## Accounts
 
@@ -63,7 +73,7 @@ There is always exactly one owner. The role can only be handed to an admin. Admi
 
 ## Security
 
-Every admin controls the whole server: the program runs as root. Keep it on your home network or a VPN, and don't forward its port to the internet. Traffic is plain HTTP unless you add `-tls-cert` and `-tls-key` to `ExecStart` or put it behind an HTTPS proxy.
+Every admin controls the whole server: the program runs as root. Keep it on your home network or a VPN, and don't forward its port to the internet. Traffic is plain HTTP unless you add `-tls-cert` and `-tls-key` to `ExecStart` (see [Install](#install)) or put it behind an HTTPS proxy.
 
 ## Disks
 
@@ -105,8 +115,10 @@ Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If 
 
 ## Development
 
+    make release # builds release/stevedore95.tar.gz; needs Go and Node.js
     make demo    # the desktop with simulated disks and Docker; log in as admin / password
     make test
+    make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, where the Updater finds it
 
 `make demo` works on a Mac. Its Terminal is a real shell on your own machine.
 

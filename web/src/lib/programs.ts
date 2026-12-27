@@ -17,6 +17,7 @@ const all: Program[] = [
   { id: 'protect', label: 'Disk Protection', icon: 'shield', run: () => openOnce('protect'), admin: true, words: 'raid snapraid parity mirror redundancy failed disk' },
   { id: 'setup', label: 'Storage Setup Wizard', icon: 'pool', run: () => openOnce('setup'), admin: true, words: 'disks nas merge mergerfs pool format new disk' },
   { id: 'alerts', label: 'Alerts', icon: 'warning', run: () => openOnce('alerts'), admin: true, words: 'notifications warnings email phone ntfy smart health' },
+  { id: 'updater', label: 'Updater', icon: 'update', run: () => openOnce('updater'), admin: true, words: 'update upgrade check new version packages apt nala docker images' },
   { id: 'terminal', label: 'Terminal', icon: 'terminal', run: () => open('terminal', { kind: 'host' }), admin: true, words: 'shell bash command prompt console ssh dos' },
   { id: 'tasks', label: 'Task Manager', icon: 'tasks', run: () => openOnce('tasks'), words: 'processes apps end kill' },
   { id: 'monitor', label: 'System Monitor', icon: 'monitor', run: () => openOnce('monitor'), words: 'cpu ram memory network temperature performance stats' },

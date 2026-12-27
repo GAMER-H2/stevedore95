@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: web test check-catalog demo release clean
+.PHONY: web test check-catalog demo release publish clean
 
 web:
 	cd web && npm ci && npm run build
@@ -28,6 +28,17 @@ release: web
 	cp packaging/install.sh packaging/uninstall.sh packaging/stevedore95.service release/stevedore95/
 	cp -r licenses release/stevedore95/
 	tar -czf release/stevedore95.tar.gz -C release stevedore95
+
+# Puts a release on GitHub, where the Updater finds it.
+publish:
+	@echo "$(VERSION)" | grep -Eqx 'v[0-9]+[.][0-9]+[.][0-9]+' || { echo "Give a version, such as VERSION=v0.2.0"; exit 1; }
+	@[ -n "$(NOTES)" ] || { echo "Say what is new with NOTES=..."; exit 1; }
+	@[ -z "$$(git status --porcelain)" ] || { echo "Commit your changes first."; exit 1; }
+	@git fetch -q origin && git merge-base --is-ancestor HEAD origin/main || { echo "Push your changes first."; exit 1; }
+	$(MAKE) release VERSION=$(VERSION)
+	git tag $(VERSION)
+	git push origin $(VERSION)
+	gh release create $(VERSION) release/stevedore95.tar.gz --verify-tag --title "Stevedore95 $(VERSION)" --notes "$(NOTES)"
 
 clean:
 	rm -rf release web/node_modules

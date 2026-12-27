@@ -37,6 +37,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/term"
+	"github.com/GAMER-H2/stevedore95/internal/updater"
 	"github.com/coder/websocket"
 )
 
@@ -58,6 +59,7 @@ type Server struct {
 	Shares  *shares.Service
 	Backups *backup.Service
 	Parity  *parity.Service
+	Updater *updater.Service
 	Version string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
 	HashCost int
@@ -69,6 +71,7 @@ type Server struct {
 	lastSeen atomic.Int64
 	leaving  atomic.Pointer[power.State]
 	watch    watch
+	updates  updates
 }
 
 type apiError struct {
@@ -189,6 +192,9 @@ func (s *Server) Handler() http.Handler {
 	anyone("GET /api/apps", s.apps)
 	anyone("POST /api/containers/{id}/{action}", s.containerAction)
 	api("PUT /api/shortcuts/{name}", s.saveShortcut)
+	api("GET /api/updater", s.updater)
+	api("PUT /api/updater", s.saveUpdater)
+	api("POST /api/updater/{op}", s.updaterOp)
 	api("POST /api/updates", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Docker.CheckUpdates(r.Context()) })
 	api("POST /api/stacks", s.createStack)
 	api("GET /api/stacks/{name}", s.stackSource)
@@ -916,6 +922,7 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	var cmd *exec.Cmd
 	var err error
 	switch kind := r.FormValue("kind"); {
+	case kind == "upgrade":
 	case kind == "host":
 		cmd, err = term.HostShell(s.Store.Get().Settings.TerminalUser)
 	case !containerID.MatchString(id):
@@ -942,7 +949,17 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	go s.whileAdmin(ctx, cancel, u.ID)
-	if err := term.Serve(ctx, ws, cmd, term.Size{Cols: uint16(cols), Rows: uint16(rows)}); err != nil {
+	size := term.Size{Cols: uint16(cols), Rows: uint16(rows)}
+	if r.FormValue("kind") == "upgrade" {
+		t, err := s.upgradeSession(size)
+		if err != nil {
+			ws.Close(websocket.StatusInternalError, err.Error())
+			return
+		}
+		t.Attach(ctx, ws, size)
+		return
+	}
+	if err := term.Serve(ctx, ws, cmd, size); err != nil {
 		ws.Close(websocket.StatusInternalError, "could not start: "+err.Error())
 	}
 }

@@ -39,6 +39,7 @@ const art = {
   share: folder + p(K, 'M9 21h14v3h-4v2h9v3H4v-3h9v-2H9z') + p('#00c0c0', 'M5 27h22v1H5zM14 24h4v3h-4zM10 22h12v1H10z'),
   backup: drive + p(K, 'M8 3h12l4 4v11H8z') + p(N, 'M9 4h10l4 4v9H9z') + p(W, 'M11 11h10v6H11zM12 4h6v4h-6z') + p(D, 'M12 13h8v1h-8zM12 15h8v1h-8z') + p(K, 'M15 5h2v2h-2z') + p(E, 'M23 18h3v2h-3z'),
   shield: p(K, 'M15 2h2v1h3v1h4v1h4v13h-1v3h-1v2h-1v2h-2v2h-2v1h-2v1h-2v1h-2v-1h-2v-1h-2v-1H9v-2H7v-2H6v-2H5v-3H4V5h4V4h4V3h3z') + p('#4a90d9', 'M16 4v24h-1v-1h-2v-1h-2v-1h-1v-2H8v-2H7v-3H5V6h4V5h4V4z') + p(W, 'M16 4h3v1h4v1h4v12h-2v3h-1v2h-2v2h-1v1h-2v1h-2v1h-1z') + p(E, 'M10 14h3v3h2v-2h2v-2h2v-2h3v3h-2v2h-2v2h-2v2h-3v-2h-1v-2h-2z'),
+  update: screen + p(T, 'M7 6h18v13H7z') + p(K, 'M10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(Y, 'M15 7h2v1h1v1h1v1h1v1h1v2h-3v5h-4v-5h-3v-2h1v-1h1V9h1V8h1z'),
   up: folder + p(F, 'M16 13l6 6h-4v5h-4v-5h-4z'),
   link: p(K, 'M0 20h12v12H0z') + p(W, 'M1 21h10v10H1z') + p(K, 'M4 22h6v6H9v-3H8v1H7v1H6v3H3v-3h1v-2h1v-1h1v-1H4z'),
 }

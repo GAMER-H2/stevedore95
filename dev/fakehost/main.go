@@ -22,6 +22,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/server"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/internal/updater"
 	"github.com/GAMER-H2/stevedore95/web"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -35,6 +36,7 @@ func check(err error) {
 func main() {
 	listen := flag.String("listen", "127.0.0.1:9595", "address")
 	compose := flag.String("compose", "", "docker-compose program used to validate files")
+	api := flag.String("api", updater.Repo, "where to look for releases of Stevedore95")
 	flag.Parse()
 	// Unix socket paths have a short length limit, so keep this one short.
 	root, err := os.MkdirTemp("/tmp", "s95-")
@@ -85,6 +87,9 @@ func main() {
 	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
 		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Wallpapers: filepath.Join(h.Root, "wallpapers"), Version: "dev (simulated server)", Sounds: filepath.Join(h.Root, "sounds")}
+	srv.Updater = h.Updater("v0.1.0")
+	srv.Updater.API = *api
+	srv.Updater.Demo = `echo "This is where the package manager runs."; printf "Do you want to continue? [Y/n] "; read x; for i in 1 2 3 4; do echo "Unpacking package $i"; sleep 1; done; echo Finished.`
 	handler := srv.Handler()
 	go srv.Background(ctx)
 	log.Printf("Simulated server at http://%s (user: admin, password: password), files in %s", *listen, h.Root)
