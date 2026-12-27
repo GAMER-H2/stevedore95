@@ -60,6 +60,14 @@ Open **Updater** in the Start menu. It looks for updates after the server starts
 - **Apps** get their newest Docker images.
 - **System** upgrades run in a terminal window with the package manager you pick: apt, [Nala](https://github.com/volitank/nala) or aptitude. If you close the window or lose the connection, the upgrade goes on, and you can open it again.
 
+## Graphical programs
+
+A server has no screen, but you can still use a graphical Linux program on it: type its name in the Terminal, and its window opens on the desktop. **Viewer** (use Search, it isn't in the Start menu) lists what is running and can start programs too. Over SSH, `stevedore95 run COMMAND` does the same.
+
+The first time, the desktop offers to install the package `xvfb`: a screen that only exists in memory, and only while a program uses it. Typing, the mouse, menus, several windows and copying text work; sound doesn't, 3D is slow because there is no graphics card behind it, and programs that need Wayland won't start. Programs run as the terminal account and keep running when you close the browser. Only admins see them.
+
+Copying from a program to your computer needs a key press or a click right after it, because browsers want that.
+
 ## Command line
 
 `stevedore95` also controls the desktop's service from a terminal or over SSH. `stevedore95 help` lists everything; the main ones are:
@@ -69,6 +77,8 @@ Open **Updater** in the Start menu. It looks for updates after the server starts
     stevedore95 containers             # every Docker container and the app it belongs to
     sudo stevedore95 update            # installs a new version; "update check" only looks
     sudo stevedore95 restart           # also start and stop; apps keep running
+    stevedore95 run gimp               # shows a graphical program on the desktop
+    stevedore95 viewer                 # the graphical programs that are open
     stevedore95 programs               # also: programs install|update|remove, and new to make one
     stevedore95 logs -f
     sudo stevedore95 doctor            # looks for common problems

@@ -154,5 +154,5 @@ func (m *Manifest) Check() error {
 	return nil
 }
 
-// For reports whether a user may use the program.
-func (m *Manifest) For(u *User) bool { return u.IsAdmin() || m.Users == "all" }
+// For reports whether a user may use the program. Terminals and the Viewer are for admins only.
+func (m *Manifest) For(u *User) bool { return u.IsAdmin() || m.Users == "all" && m.Window != nil }

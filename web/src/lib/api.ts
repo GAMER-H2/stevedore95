@@ -54,6 +54,7 @@ export function toBlobUrl(base64: string, type: string): string {
 
 const icons = new Map<string, Promise<string | null>>()
 export function appIcon(src: string): Promise<string | null> {
+  if (src.startsWith('data:')) return Promise.resolve(src)
   let p = icons.get(src)
   if (!p) {
     p = get<{ data: string }>('/icon?src=' + q(src)).then(

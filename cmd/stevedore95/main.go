@@ -37,6 +37,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
+	"github.com/GAMER-H2/stevedore95/internal/viewer"
 	"github.com/GAMER-H2/stevedore95/web"
 )
 
@@ -179,6 +180,10 @@ func start() error {
 
 		Wallpapers: filepath.Join(*data, "wallpapers"),
 		Sounds:     sounds,
+	}
+	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
+	if err := srv.Viewer.Start(ctx); err != nil {
+		log.Printf("Graphical programs can't be shown: %v", err)
 	}
 	handler := srv.Handler()
 	go srv.Background(ctx)

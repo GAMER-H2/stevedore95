@@ -9,8 +9,11 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
@@ -23,6 +26,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
+	"github.com/GAMER-H2/stevedore95/internal/viewer"
 	"github.com/GAMER-H2/stevedore95/web"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -38,6 +42,7 @@ func main() {
 	compose := flag.String("compose", "", "docker-compose program used to validate files")
 	api := flag.String("api", updater.Repo, "where to look for releases of Stevedore95")
 	control := flag.String("control", "", "socket for the command line tool; use it with STEVEDORE95_SOCKET")
+	xvfb := flag.String("xvfb", "Xvfb", "program that is the screen for graphical programs")
 	flag.Parse()
 	// Unix socket paths have a short length limit, so keep this one short.
 	root, err := os.MkdirTemp("/tmp", "s95-")
@@ -45,7 +50,8 @@ func main() {
 	h, err := fakehost.New(root)
 	check(err)
 	h.ComposeBin, h.Delay = *compose, 700*time.Millisecond
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	check(h.ServeDocker(ctx))
 	apps, err := catalog.Load(catalogfiles.Files)
 	check(err)
@@ -93,6 +99,8 @@ func main() {
 	srv.Updater.Demo = `echo "This is where the package manager runs."; printf "Do you want to continue? [Y/n] "; read x; for i in 1 2 3 4; do echo "Unpacking package $i"; sleep 1; done; echo Finished.`
 	srv.Programs = h.Programs(st, srv.Version)
 	srv.Programs.Start(ctx)
+	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: func(n string) bool { _, err := exec.LookPath(n); return err == nil }, Private: filepath.Join(h.Root, "viewer"), Xvfb: *xvfb}
+	check(srv.Viewer.Start(ctx))
 	handler := srv.Handler()
 	go srv.Background(ctx)
 	log.Printf("Simulated server at http://%s (user: admin, password: password), files in %s", *listen, h.Root)
@@ -103,5 +111,10 @@ func main() {
 		check(err)
 		go hs.Serve(l)
 	}
+	go func() {
+		<-ctx.Done()
+		time.Sleep(300 * time.Millisecond) // for the Viewer to stop its screen
+		os.Exit(0)
+	}()
 	check(hs.ListenAndServe())
 }

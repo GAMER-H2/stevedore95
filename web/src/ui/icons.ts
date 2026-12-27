@@ -31,6 +31,7 @@ const art = {
   pool: p(K, 'M3 3h26v8H3zM3 12h26v8H3zM3 21h26v8H3z') + p(G, 'M4 4h24v6H4zM4 13h24v6H4zM4 22h24v6H4z') + p(W, 'M4 4h24v1H4zM4 13h24v1H4zM4 22h24v1H4z') + p(E, 'M24 7h2v1h-2zM24 16h2v1h-2zM24 25h2v1h-2z') + p(N, 'M6 7h12v1H6zM6 16h12v1H6zM6 25h12v1H6z'),
   crate,
   monitor: screen + p(K, 'M7 6h18v13H7zM10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(E, 'M7 14h3v-2h2v-3h2v6h2v-4h2v2h2v-5h2v4h3v1h-4v-3h0v4h-4v-1h0v3h-4v-6h0v4h-2v1H7z'),
+  viewer: screen + p(K, 'M7 6h18v13H7zM10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(T, 'M8 7h16v11H8z') + p(K, 'M10 8h12v9H10z') + p(W, 'M11 9h10v7H11z') + p(N, 'M11 9h10v2H11z') + p(R, 'M13 12h2v1h2v-1h2v1h-1v1h1v1h-2v-1h-2v1h-2v-1h1v-1h-1z'),
   programs: p(K, 'M3 5h26v22H3z') + p(G, 'M4 6h24v20H4z') + p(N, 'M5 7h22v3H5z') + p(W, 'M5 11h22v14H5z') + p('#4a90d9', 'M8 13h5v4H8z') + p(Y, 'M15 13h5v4h-5z') + p(R, 'M8 19h5v4H8z') + p(F, 'M15 19h5v4h-5z'),
   shutdown: screen + p(T, 'M7 6h18v13H7z') + p(K, 'M10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(Y, 'M15 7h2v5h-2zM12 9h2v1h-1v4h1v1h4v-1h1v-4h-1V9h2v1h1v4h-1v2h-1v1h-6v-1h-1v-2h-1v-4h1z'),
   logoff: p(K, 'M9 2h14v3h3v24H9z') + p('#c08040', 'M10 3h12v25H10z') + p('#804000', 'M12 5h8v9h-8zM12 16h8v10h-8z') + p(Y, 'M19 15h2v2h-2z') + p(K, 'M2 14h5v-3l5 5-5 5v-3H2z') + p(E, 'M3 15h5v-2l3 3-3 3v-2H3z'),

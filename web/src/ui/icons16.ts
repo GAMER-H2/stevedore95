@@ -72,6 +72,7 @@ const art: Record<string, string[]> = {
   picture: over(page, rows('KKKKKKKKKK KCCCCCCYYK KCCCCCCYYK KCCFCCCCCK KCFFFCCFCK KFFFFFFFFK KFFFFFFFFK KKKKKKKKKK'), 3, 5),
   terminal: monitor('............ .W.......... ..W......... ...W........ ..W......... .W..WWWW.... ............ ............', 'K'),
   monitor: monitor('............ ....E....... ....E...E... ...E.E..E... EE.E.E.E.E.E ..E..E.E..E. ......E..... ............', 'K'),
+  viewer: monitor('............ .KKKKKKKKKK. .KNNNNNNNNK. .KWRWWWWRWK. .KWWRWWRWWK. .KWWWRRWWWK. .KWRRWWRRWK. .KKKKKKKKKK.', 'T'),
   tasks: monitor('............ .....EE..... .....EE..... .EE..EE..... .EE..EE..EE. .EE..EE..EE. .EE..EE..EE. ............', 'K'),
   shutdown: monitor('.....YY..... ..YY.YY.YY.. .YY..YY..YY. .Y...YY...Y. .Y........Y. .YY......YY. ..YYYYYYYY.. ....YYYY....', 'T'),
   update: monitor('.....YY..... ....YYYY.... ...YYYYYY... ..YYYYYYYY.. ....YYYY.... ....YYYY.... ....YYYY.... ............', 'T'),

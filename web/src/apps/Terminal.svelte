@@ -108,6 +108,13 @@
   $effect(() => {
     if (wm.active === win.id) term?.focus()
   })
+  $effect(() => {
+    // A click on the title bar gives the keyboard to the window.
+    const frame = el.closest('[data-win]')!
+    const back = (e: Event) => e.target === frame && term?.focus()
+    frame.addEventListener('focusin', back)
+    return () => frame.removeEventListener('focusin', back)
+  })
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->

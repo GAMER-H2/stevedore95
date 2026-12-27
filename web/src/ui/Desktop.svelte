@@ -11,6 +11,8 @@
   import Explorer from '../apps/Explorer.svelte'
   import Folder from '../apps/Folder.svelte'
   import Format from '../apps/Format.svelte'
+  import Gui from '../apps/Gui.svelte'
+  import Guis from '../apps/Guis.svelte'
   import Health from '../apps/Health.svelte'
   import Installer from '../apps/Installer.svelte'
   import Job from '../apps/Job.svelte'
@@ -37,6 +39,7 @@
   import { containerMenu, launch } from '../lib/desktop'
   import { showError } from '../lib/dialogs.svelte'
   import { layout, type Cell } from '../lib/format'
+  import { start as startGui } from '../lib/gui.svelte'
   import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container } from '../lib/types'
@@ -57,7 +60,7 @@
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
-    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater, calendar: Calendar, installer: Installer, program: Program,
+    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater, calendar: Calendar, installer: Installer, program: Program, gui: Gui, guis: Guis,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
@@ -178,14 +181,16 @@
     return () => (['mousedown', 'mouseup', 'auxclick'] as const).forEach((type) => removeEventListener(type, side, true))
   })
   $effect(() => {
+    let stopGui = () => {}, left = false
     loadDesktop().then(() => {
-      if (speak(server.settings!.language)) return
+      if (left || speak(server.settings!.language)) return
       restore()
+      stopGui = startGui() // after the windows from before are back
       if (session.fresh) play('startup')
       session.fresh = false
     }, showError)
     const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000)
-    return () => (a(), b())
+    return () => ((left = true), stopGui(), a(), b())
   })
 </script>
 

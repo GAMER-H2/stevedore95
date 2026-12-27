@@ -1198,7 +1198,18 @@
   "Nothing was written yet.": "Todavía no se ha escrito nada.",
   "Remove {0}?": "¿Quitar {0}?",
   "Remove Program": "Quitar programa",
-  "Also delete what it saved": "Borrar también lo que ha guardado"
+  "Also delete what it saved": "Borrar también lo que ha guardado",
+  "End {0}? What isn't saved is lost.": "¿Finalizar {0}? Se perderá lo que no esté guardado.",
+  "Viewer": "Visor",
+  "End": "Finalizar",
+  "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "Los programas gráficos del servidor obtienen una ventana en este escritorio. Escriba el nombre de uno aquí o en un terminal y aparecerá solo.",
+  "The Viewer needs the package xvfb, which isn't installed yet.": "El Visor necesita el paquete xvfb, que aún no está instalado.",
+  "Run": "Ejecutar",
+  "#viewer Windows": "Ventanas",
+  "Process": "Proceso",
+  "No graphical programs are open.": "No hay programas gráficos abiertos.",
+  "{0} isn't responding. End it? What isn't saved is lost.": "{0} no responde. ¿Desea finalizarlo? Se perderá lo que no esté guardado.",
+  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "Para mostrar programas gráficos del servidor en este escritorio, el Visor necesita el paquete xvfb: una pantalla que solo existe en la memoria. ¿Desea instalarlo ahora?"
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",
@@ -1429,6 +1440,7 @@
   "names starting with Backup- are used for computer backups": "Los nombres que empiezan por Backup- se usan para las copias de equipos",
   "this share no longer exists": "Esta carpeta compartida ya no existe",
   "Installing file sharing": "Instalando el uso compartido",
+  "Installing the Viewer": "Instalando el Visor",
   "Turning off the old file sharing": "Desactivando el uso compartido anterior",
   "file sharing isn't installed yet": "El uso compartido aún no está instalado",
   "Time Machine needs a disk formatted as ext4 or xfs": "Time Machine necesita un disco formateado como ext4 o xfs",
@@ -1701,6 +1713,11 @@
   "this program needs packages, and those can only be installed with apt: {0}": "este programa necesita paquetes, y solo se pueden instalar con apt: {0}",
   "this program isn't installed": "este programa no está instalado",
   "this program has no window of its own": "este programa no tiene ventana propia",
-  "this program doesn't run in a terminal": "este programa no se ejecuta en un terminal"
+  "this program doesn't run in a terminal": "este programa no se ejecuta en un terminal",
+  "which program?": "¿Qué programa?",
+  "bad program": "programa no válido",
+  "this program doesn't open windows of its own": "este programa no abre ventanas propias",
+  "the Viewer needs the package xvfb": "el Visor necesita el paquete xvfb",
+  "this program has ended already": "este programa ya ha terminado"
  }
 }

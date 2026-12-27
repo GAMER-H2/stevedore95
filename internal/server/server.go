@@ -39,6 +39,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/term"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
+	"github.com/GAMER-H2/stevedore95/internal/viewer"
 	"github.com/coder/websocket"
 )
 
@@ -62,6 +63,7 @@ type Server struct {
 	Parity   *parity.Service
 	Updater  *updater.Service
 	Programs *programs.Service
+	Viewer   *viewer.Service
 	Version  string
 	// Listening are the addresses of the desktop, such as ":80".
 	Listening []string
@@ -307,6 +309,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/program/{token}/{path...}", s.programPage)
 
 	mux.HandleFunc("GET /api/terminal", s.terminal)
+	mux.HandleFunc("GET /api/viewer/desk", s.viewerDesk)
+	api("GET /api/viewer", func(http.ResponseWriter, *http.Request) (any, error) { return s.Viewer.Status(), nil })
+	api("POST /api/viewer/run", s.viewerRun)
+	api("DELETE /api/viewer/{id}", s.viewerEnd)
+	api("POST /api/programs/{id}/start", s.startGraphical)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusNotFound, map[string]string{"error": "no such API"})
 	})
@@ -944,13 +951,13 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	switch kind := r.FormValue("kind"); {
 	case kind == "upgrade":
 	case kind == "host":
-		cmd, err = term.HostShell(s.Store.Get().Settings.TerminalUser)
+		cmd, err = term.HostShell(s.Store.Get().Settings.TerminalUser, s.Viewer.Env(u.ID))
 	case kind == "program":
 		var p store.Program
 		if p, err = s.programTerminal(u, id); err == nil {
 			if cmd, err = s.Programs.Shell(context.Background(), p, p.Terminal); err == nil {
 				cmd.SysProcAttr.Setpgid = false // it gets a session of its own
-				cmd.Env = append(cmd.Env, "TERM=xterm-256color")
+				cmd.Env = append(append(cmd.Env, "TERM=xterm-256color"), s.Viewer.Env(u.ID)...)
 			}
 		}
 	case !containerID.MatchString(id):

@@ -94,7 +94,7 @@
       {#if m.service}<li>{t`Keeps a service running: ${m.service.command}`}</li>{/if}
       {#if m.graphical || m.terminal}<li>{t`Starts: ${m.graphical || m.terminal}`}</li>{/if}
       <li>{t`Runs as the account ${found.account}`}</li>
-      {#if m.users === 'all'}<li>{t`Every user can open it`}</li>{/if}
+      {#if m.users === 'all' && m.window}<li>{t`Every user can open it`}</li>{/if}
     </ul></fieldset>
     <div class="row warn"><Icon name="warning" size={32} /><span class="grow">{m.root ? t`This program wants to run as root: it can change everything on this server. Only install it if you trust its author.` : t`Programs can read and change what the account ${found.account} can. Only install it if you trust its author.`}
       {#if found.other}{t`The installed one came from another address: ${found.other}`}{/if}</span></div>

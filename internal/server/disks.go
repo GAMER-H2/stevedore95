@@ -210,14 +210,18 @@ func (s *Server) plan(r *http.Request) (any, error) {
 	})
 }
 
-var tools = map[string]string{"mergerfs": "mergerfs", "smartmontools": "smartmontools", "mdadm": "mdadm", "snapraid": "snapraid", "rsync": "rsync"}
+var tools = map[string]string{"mergerfs": "mergerfs", "smartmontools": "smartmontools", "mdadm": "mdadm", "snapraid": "snapraid", "rsync": "rsync", "viewer": "xvfb"}
 
 func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error) {
 	name := tools[r.PathValue("name")]
 	if name == "" {
 		return nil, bad("unknown tool")
 	}
-	return s.Jobs.Start("Installing "+name, "apt", func(ctx context.Context, w io.Writer) error {
+	install := func(ctx context.Context, w io.Writer) error {
 		return errors.Join(s.Run.Stream(ctx, w, "", "apt-get", "update"), s.Run.Stream(ctx, w, "", "apt-get", "install", "-y", "--no-install-recommends", name))
-	})
+	}
+	if name == "xvfb" {
+		return s.Jobs.Start("Installing the Viewer", "apt", install)
+	}
+	return s.Jobs.Start("Installing "+name, "apt", install)
 }

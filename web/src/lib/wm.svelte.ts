@@ -8,7 +8,7 @@ export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
   | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
   | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts' | 'updater' | 'calendar'
-  | 'installer' | 'program'
+  | 'installer' | 'program' | 'gui' | 'guis'
 
 export interface Win {
   id: number
@@ -66,6 +66,8 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   alerts: { title: t`Alerts`, icon: 'warning', w: 540, h: 420 },
   installer: { title: t`Program Installer`, icon: 'installer', w: 420, h: 164, fixed: true },
   program: { title: t`Program`, icon: 'programs', w: 480, h: 360 },
+  gui: { title: t`Program`, icon: 'viewer', w: 480, h: 360 },
+  guis: { title: t`Viewer`, icon: 'viewer', w: 460, h: 320 },
   health: { title: t`Disk Health`, icon: 'disk', w: 360, h: 300, fixed: true },
 }
 
@@ -157,7 +159,7 @@ export function keepInside(grow?: number) {
 }
 
 /** What can be opened again after the page was loaded again. Other windows are dialogs in the middle of something. */
-const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'monitor', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar', 'program'])
+const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'monitor', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar', 'program', 'guis'])
 export function snapshot() {
   const windows = wm.windows.filter((w) => lasting.has(w.app) && w.props.kind !== 'upgrade')
   return {

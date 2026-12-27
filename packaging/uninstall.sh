@@ -13,3 +13,4 @@ fi
 getent passwd | cut -d: -f1 | grep '^s95-' | while read -r u; do userdel "$u" || true; done
 systemctl daemon-reload
 echo "Removed. Your settings are still in /var/lib/stevedore95; delete that folder if you don't want them."
+[ ! -d /opt/stevedore95 ] || echo "The programs you added, and what they saved, are still in /opt/stevedore95."

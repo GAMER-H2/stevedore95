@@ -1198,7 +1198,18 @@
   "Nothing was written yet.": "Rien n'a encore été écrit.",
   "Remove {0}?": "Supprimer {0} ?",
   "Remove Program": "Supprimer le programme",
-  "Also delete what it saved": "Supprimer aussi ce qu'il a enregistré"
+  "Also delete what it saved": "Supprimer aussi ce qu'il a enregistré",
+  "End {0}? What isn't saved is lost.": "Terminer {0} ? Ce qui n'est pas enregistré sera perdu.",
+  "Viewer": "Visionneuse",
+  "End": "Terminer",
+  "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "Les programmes graphiques du serveur obtiennent une fenêtre sur ce bureau. Tapez le nom de l'un d'eux ici ou dans un terminal, et il apparaît tout seul.",
+  "The Viewer needs the package xvfb, which isn't installed yet.": "La Visionneuse a besoin du paquet xvfb, qui n'est pas encore installé.",
+  "Run": "Exécuter",
+  "#viewer Windows": "Fenêtres",
+  "Process": "Processus",
+  "No graphical programs are open.": "Aucun programme graphique n'est ouvert.",
+  "{0} isn't responding. End it? What isn't saved is lost.": "{0} ne répond pas. Le terminer ? Ce qui n'est pas enregistré sera perdu.",
+  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "Pour afficher les programmes graphiques du serveur sur ce bureau, la Visionneuse a besoin du paquet xvfb : un écran qui n'existe qu'en mémoire. L'installer maintenant ?"
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",
@@ -1429,6 +1440,7 @@
   "names starting with Backup- are used for computer backups": "Les noms commençant par Backup- servent aux sauvegardes d'ordinateurs",
   "this share no longer exists": "Ce partage n'existe plus",
   "Installing file sharing": "Installation du partage de fichiers",
+  "Installing the Viewer": "Installation de la Visionneuse",
   "Turning off the old file sharing": "Désactivation de l'ancien partage de fichiers",
   "file sharing isn't installed yet": "Le partage de fichiers n'est pas encore installé",
   "Time Machine needs a disk formatted as ext4 or xfs": "Time Machine demande un disque formaté en ext4 ou xfs",
@@ -1701,6 +1713,11 @@
   "this program needs packages, and those can only be installed with apt: {0}": "ce programme a besoin de paquets, qui ne peuvent être installés qu'avec apt : {0}",
   "this program isn't installed": "ce programme n'est pas installé",
   "this program has no window of its own": "ce programme n'a pas de fenêtre à lui",
-  "this program doesn't run in a terminal": "ce programme ne s'exécute pas dans un terminal"
+  "this program doesn't run in a terminal": "ce programme ne s'exécute pas dans un terminal",
+  "which program?": "Quel programme ?",
+  "bad program": "programme non valide",
+  "this program doesn't open windows of its own": "ce programme n'ouvre pas ses propres fenêtres",
+  "the Viewer needs the package xvfb": "la Visionneuse a besoin du paquet xvfb",
+  "this program has ended already": "ce programme est déjà terminé"
  }
 }

@@ -51,7 +51,7 @@ func TestLimitedUserIsKeptOut(t *testing.T) {
 	u := owner.as("lim", "pw")
 	for _, r := range [][2]string{{"GET", "/api/users"}, {"POST", "/api/users"}, {"DELETE", "/api/users/x"}, {"GET", "/api/processes"}, {"POST", "/api/processes/99999/end"}, {"POST", "/api/power"},
 		{"GET", "/api/disks"}, {"POST", "/api/disks/format"}, {"POST", "/api/stacks"}, {"GET", "/api/stacks/web"}, {"PUT", "/api/stacks/web"}, {"DELETE", "/api/stacks/web"}, {"POST", "/api/stacks/web/up"},
-		{"POST", "/api/catalog/jellyfin"}, {"PUT", "/api/shortcuts/web"}, {"POST", "/api/updates"}, {"POST", "/api/prune"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/jobs"},
+		{"POST", "/api/catalog/jellyfin"}, {"PUT", "/api/shortcuts/web"}, {"POST", "/api/updates"}, {"POST", "/api/prune"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/jobs"}, {"GET", "/api/viewer"}, {"POST", "/api/viewer/run"}, {"DELETE", "/api/viewer/1"}, {"POST", "/api/programs/x/start"},
 		{"GET", "/api/files?path=/"}, {"GET", "/api/files/text?path=/etc/passwd"}, {"POST", "/api/containers/web/stop"},
 		{"GET", "/api/updater"}, {"PUT", "/api/updater"}, {"POST", "/api/updater/packages"}, {"POST", "/api/updater/install"}} {
 		u.want(403, r[0], r[1], obj{})

@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/coder/websocket v1.8.17
 	github.com/creack/pty v1.1.24
+	github.com/jezek/xgb v1.3.1
 	github.com/shirou/gopsutil/v4 v4.26.11
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.62.0

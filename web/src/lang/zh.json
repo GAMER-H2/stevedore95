@@ -1198,7 +1198,18 @@
   "Nothing was written yet.": "尚未写入任何内容。",
   "Remove {0}?": "要删除 {0} 吗？",
   "Remove Program": "删除程序",
-  "Also delete what it saved": "同时删除它保存的内容"
+  "Also delete what it saved": "同时删除它保存的内容",
+  "End {0}? What isn't saved is lost.": "要结束 {0} 吗？未保存的内容将会丢失。",
+  "Viewer": "查看器",
+  "End": "结束",
+  "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "服务器上的图形程序会在此桌面上显示为窗口。在这里或终端中输入程序名称，它就会自动出现。",
+  "The Viewer needs the package xvfb, which isn't installed yet.": "查看器需要软件包 xvfb，但尚未安装。",
+  "Run": "运行",
+  "#viewer Windows": "窗口",
+  "Process": "进程",
+  "No graphical programs are open.": "没有打开的图形程序。",
+  "{0} isn't responding. End it? What isn't saved is lost.": "{0} 没有响应。要结束它吗？未保存的内容将会丢失。",
+  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "要在此桌面上显示服务器的图形程序，查看器需要软件包 xvfb：一个只存在于内存中的屏幕。现在安装吗？"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -1429,6 +1440,7 @@
   "names starting with Backup- are used for computer backups": "以 Backup- 开头的名称用于电脑备份",
   "this share no longer exists": "此共享已不存在",
   "Installing file sharing": "正在安装文件共享",
+  "Installing the Viewer": "正在安装查看器",
   "Turning off the old file sharing": "正在关闭旧的文件共享",
   "file sharing isn't installed yet": "文件共享尚未安装",
   "Time Machine needs a disk formatted as ext4 or xfs": "Time Machine 需要格式化为 ext4 或 xfs 的磁盘",
@@ -1701,6 +1713,11 @@
   "this program needs packages, and those can only be installed with apt: {0}": "此程序需要软件包，而它们只能用 apt 安装：{0}",
   "this program isn't installed": "此程序未安装",
   "this program has no window of its own": "此程序没有自己的窗口",
-  "this program doesn't run in a terminal": "此程序不在终端中运行"
+  "this program doesn't run in a terminal": "此程序不在终端中运行",
+  "which program?": "哪个程序？",
+  "bad program": "程序无效",
+  "this program doesn't open windows of its own": "此程序不会打开自己的窗口",
+  "the Viewer needs the package xvfb": "查看器需要软件包 xvfb",
+  "this program has ended already": "此程序已经结束"
  }
 }

@@ -1198,7 +1198,18 @@
   "Nothing was written yet.": "Es wurde noch nichts geschrieben.",
   "Remove {0}?": "{0} entfernen?",
   "Remove Program": "Programm entfernen",
-  "Also delete what it saved": "Auch löschen, was es gespeichert hat"
+  "Also delete what it saved": "Auch löschen, was es gespeichert hat",
+  "End {0}? What isn't saved is lost.": "{0} beenden? Nicht gespeicherte Daten gehen verloren.",
+  "Viewer": "Viewer",
+  "End": "Beenden",
+  "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "Grafische Programme auf dem Server bekommen ein Fenster auf diesem Desktop. Geben Sie hier oder in einem Terminal den Namen eines Programms ein, dann erscheint es von selbst.",
+  "The Viewer needs the package xvfb, which isn't installed yet.": "Der Viewer braucht das Paket xvfb, das noch nicht installiert ist.",
+  "Run": "Ausführen",
+  "#viewer Windows": "Fenster",
+  "Process": "Prozess",
+  "No graphical programs are open.": "Es sind keine grafischen Programme geöffnet.",
+  "{0} isn't responding. End it? What isn't saved is lost.": "{0} reagiert nicht. Beenden? Nicht gespeicherte Daten gehen verloren.",
+  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "Um grafische Programme des Servers auf diesem Desktop zu zeigen, braucht der Viewer das Paket xvfb: einen Bildschirm, den es nur im Arbeitsspeicher gibt. Jetzt installieren?"
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",
@@ -1429,6 +1440,7 @@
   "names starting with Backup- are used for computer backups": "Namen, die mit Backup- beginnen, sind für Computersicherungen reserviert",
   "this share no longer exists": "Diese Freigabe existiert nicht mehr",
   "Installing file sharing": "Dateifreigabe wird installiert",
+  "Installing the Viewer": "Der Viewer wird installiert",
   "Turning off the old file sharing": "Die alte Dateifreigabe wird ausgeschaltet",
   "file sharing isn't installed yet": "Die Dateifreigabe ist noch nicht installiert",
   "Time Machine needs a disk formatted as ext4 or xfs": "Time Machine braucht eine mit ext4 oder xfs formatierte Festplatte",
@@ -1701,6 +1713,11 @@
   "this program needs packages, and those can only be installed with apt: {0}": "dieses Programm braucht Pakete, und die können nur mit apt installiert werden: {0}",
   "this program isn't installed": "dieses Programm ist nicht installiert",
   "this program has no window of its own": "dieses Programm hat kein eigenes Fenster",
-  "this program doesn't run in a terminal": "dieses Programm läuft nicht in einem Terminal"
+  "this program doesn't run in a terminal": "dieses Programm läuft nicht in einem Terminal",
+  "which program?": "Welches Programm?",
+  "bad program": "Ungültiges Programm",
+  "this program doesn't open windows of its own": "Dieses Programm öffnet keine eigenen Fenster",
+  "the Viewer needs the package xvfb": "Der Viewer braucht das Paket xvfb",
+  "this program has ended already": "Dieses Programm wurde bereits beendet"
  }
 }

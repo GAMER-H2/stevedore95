@@ -1198,7 +1198,18 @@
   "Nothing was written yet.": "まだ何も出力されていません。",
   "Remove {0}?": "{0} を削除しますか?",
   "Remove Program": "プログラムの削除",
-  "Also delete what it saved": "保存したデータも削除する"
+  "Also delete what it saved": "保存したデータも削除する",
+  "End {0}? What isn't saved is lost.": "{0} を終了しますか? 保存していない内容は失われます。",
+  "Viewer": "ビューアー",
+  "End": "終了",
+  "Graphical programs on the server get a window on this desktop. Type the name of one here or in a terminal, and it appears by itself.": "サーバー上のグラフィカルなプログラムは、このデスクトップのウィンドウに表示されます。ここまたはターミナルでプログラムの名前を入力すると、自動的に表示されます。",
+  "The Viewer needs the package xvfb, which isn't installed yet.": "ビューアーにはパッケージ xvfb が必要ですが、まだインストールされていません。",
+  "Run": "実行",
+  "#viewer Windows": "ウィンドウ",
+  "Process": "プロセス",
+  "No graphical programs are open.": "開いているグラフィカルなプログラムはありません。",
+  "{0} isn't responding. End it? What isn't saved is lost.": "{0} が応答していません。終了しますか? 保存していない内容は失われます。",
+  "To show graphical programs from the server on this desktop, the Viewer needs the package xvfb: a screen that only exists in memory. Install it now?": "サーバーのグラフィカルなプログラムをこのデスクトップに表示するには、ビューアーにパッケージ xvfb (メモリ上だけに存在する画面) が必要です。今すぐインストールしますか?"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",
@@ -1429,6 +1440,7 @@
   "names starting with Backup- are used for computer backups": "Backup- で始まる名前はコンピュータのバックアップに使われます",
   "this share no longer exists": "この共有はもうありません",
   "Installing file sharing": "ファイル共有をインストールしています",
+  "Installing the Viewer": "ビューアーをインストールしています",
   "Turning off the old file sharing": "古いファイル共有をオフにしています",
   "file sharing isn't installed yet": "ファイル共有がまだインストールされていません",
   "Time Machine needs a disk formatted as ext4 or xfs": "Time Machine には ext4 か xfs でフォーマットしたディスクが必要です",
@@ -1701,6 +1713,11 @@
   "this program needs packages, and those can only be installed with apt: {0}": "このプログラムにはパッケージが必要ですが、apt でしかインストールできません: {0}",
   "this program isn't installed": "このプログラムはインストールされていません",
   "this program has no window of its own": "このプログラムには独自のウィンドウがありません",
-  "this program doesn't run in a terminal": "このプログラムはターミナルでは動きません"
+  "this program doesn't run in a terminal": "このプログラムはターミナルでは動きません",
+  "which program?": "どのプログラムですか?",
+  "bad program": "プログラムが正しくありません",
+  "this program doesn't open windows of its own": "このプログラムは独自のウィンドウを開きません",
+  "the Viewer needs the package xvfb": "ビューアーにはパッケージ xvfb が必要です",
+  "this program has ended already": "このプログラムはすでに終了しています"
  }
 }

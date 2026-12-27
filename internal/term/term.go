@@ -10,6 +10,8 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -26,8 +28,15 @@ func (s Size) win() *pty.Winsize {
 	return &pty.Winsize{Cols: min(max(s.Cols, 2), 1000), Rows: min(max(s.Rows, 2), 500)}
 }
 
+// keeps reports whether su can leave variables alone. Busybox can't.
+var keeps = sync.OnceValue(func() bool {
+	out, _ := exec.Command("su", "--help").CombinedOutput()
+	return strings.Contains(string(out), "--whitelist-environment")
+})
+
 // HostShell opens a login shell. As root it switches to the chosen account.
-func HostShell(username string) (*exec.Cmd, error) {
+// env has more variables for it.
+func HostShell(username string, env []string) (*exec.Cmd, error) {
 	if os.Geteuid() == 0 {
 		if username == "" {
 			username = "root"
@@ -35,8 +44,17 @@ func HostShell(username string) (*exec.Cmd, error) {
 		if _, err := user.Lookup(username); err != nil {
 			return nil, err
 		}
-		cmd := exec.Command("su", "-l", "--", username)
-		cmd.Env = []string{"TERM=xterm-256color", "PATH=" + os.Getenv("PATH")}
+		args := []string{"-l"}
+		if len(env) > 0 && keeps() {
+			names := []string{}
+			for _, v := range env {
+				name, _, _ := strings.Cut(v, "=")
+				names = append(names, name)
+			}
+			args = append(args, "--whitelist-environment="+strings.Join(names, ","))
+		}
+		cmd := exec.Command("su", append(args, "--", username)...)
+		cmd.Env = append([]string{"TERM=xterm-256color", "PATH=" + os.Getenv("PATH")}, env...)
 		return cmd, nil
 	}
 	shell := os.Getenv("SHELL")
@@ -45,7 +63,7 @@ func HostShell(username string) (*exec.Cmd, error) {
 	}
 	cmd := exec.Command(shell, "-l")
 	cmd.Dir, _ = os.UserHomeDir()
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color")
+	cmd.Env = append(append(os.Environ(), "TERM=xterm-256color"), env...)
 	return cmd, nil
 }
 
