@@ -18,7 +18,8 @@ import (
 var mediaTypes = map[string]string{
 	".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif",
 	".bmp": "image/bmp", ".svg": "image/svg+xml", ".ico": "image/x-icon",
-	".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm",
+	".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".ogv": "video/ogg", ".avi": "video/x-msvideo",
+	".pdf": "application/pdf",
 }
 
 func mediaType(name string) string { return mediaTypes[strings.ToLower(filepath.Ext(name))] }

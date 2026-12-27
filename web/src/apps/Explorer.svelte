@@ -5,7 +5,7 @@
   import { alert, choose, confirm, prompt, showError } from '../lib/dialogs.svelte'
   import { basename, bytes, date, join, parent } from '../lib/format'
   import { follow, newTask } from '../lib/jobs.svelte'
-  import { canBeWallpaper, sendFile } from '../lib/media'
+  import { canBeWallpaper, kindOf, sendFile } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
   import { saveSettings, server } from '../lib/state.svelte'
   import type { Device, FileEntry, JobView, Listing, Overview, Wallpaper } from '../lib/types'
@@ -16,8 +16,7 @@
   import Computer from './Computer.svelte'
 
   const HOME = 'My Computer'
-  const MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml', avif: 'image/avif', ico: 'image/x-icon' }
-  const BINARY = /\.(mkv|mp4|avi|mov|mp3|flac|m4a|ogg|zip|gz|xz|zst|7z|rar|tar|iso|img|exe|deb|bin|pdf|db|sqlite)$/i
+  const BINARY = /\.(mp3|flac|m4a|ogg|zip|gz|xz|zst|7z|rar|tar|iso|img|exe|deb|bin|db|sqlite)$/i
 
   let { win, path: initial = HOME }: { win: Win; path?: string } = $props()
   // svelte-ignore state_referenced_locally
@@ -138,17 +137,19 @@
   async function openEntry(e: FileEntry) {
     const p = join(path, e.name)
     if (e.dir) return go(p)
-    const type = MIME[e.name.split('.').pop()!.toLowerCase()]
-    if (type) return open('picture', { path: p, type }, { title: e.name })
+    if (kindOf(e.name)) return open('viewer', { path: p, files: entries.filter((x) => !x.dir && kindOf(x.name)).map((x) => join(path, x.name)) }, { title: e.name })
+    await openText(p, e.name)
+  }
+  async function openText(p: string, name: string) {
     let why = "This kind of file can't be opened here."
-    if (!BINARY.test(e.name)) {
+    if (!BINARY.test(name)) {
       try {
         return open('notepad', { file: await get('/files/text?path=' + q(p)) })
       } catch (err) {
         why = (err as Error).message
       }
     }
-    if (await confirm(`${e.name}\n\n${why}\n\nDownload it to this computer instead?`, 'Open', 'Download')) download(p).catch(showError)
+    if (await confirm(`${name}\n\n${why}\n\nDownload it to this computer instead?`, 'Open', 'Download')) download(p).catch(showError)
   }
 
   async function run(fn: () => Promise<unknown>) {
@@ -235,6 +236,7 @@
     showMenu(ev, [
       { label: 'Open', bold: true, disabled: !one, run: () => openEntry(e) },
       { label: e.dir ? 'Download as zip' : 'Download', disabled: !one, run: () => download(join(path, e.name)).catch(showError) },
+      ...(one && /\.svg$/i.test(e.name) ? [{ label: 'Edit as text', run: () => openText(join(path, e.name), e.name) }] : []),
       ...(one && !e.dir && canBeWallpaper(e.name) ? [{ label: 'Set as wallpaper', run: () => setWallpaper(e.name) }] : []),
       null,
       { label: 'Cut', disabled: !canWrite, run: () => copy(true) },
@@ -272,7 +274,8 @@
   function sortBy(by: typeof sort.by) {
     sort = { by, desc: sort.by === by && !sort.desc }
   }
-  const icon = (e: FileEntry): IconName => (e.dir ? 'folder' : MIME[e.name.split('.').pop()!.toLowerCase()] ? 'picture' : /\.(txt|md|log|ya?ml|json|conf|ini|env|sh)$/i.test(e.name) ? 'notepad' : 'file')
+  const icons = { image: 'picture', video: 'film', pdf: 'pdf', '': '' } as const
+  const icon = (e: FileEntry): IconName => (e.dir ? 'folder' : icons[kindOf(e.name)] || (/\.(txt|md|log|ya?ml|toml|json|conf|ini|env|sh|py|js|ts|go|rs|c|h|cpp|cs|java|php|rb|lua|css|html?|xml|sql)$/i.test(e.name) ? 'notepad' : 'file'))
   const press = (e: PointerEvent, f: FileEntry) => e.pointerType === 'touch' && e.isPrimary && openEntry(f)
 </script>
 

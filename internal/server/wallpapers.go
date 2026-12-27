@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/GAMER-H2/stevedore95/internal/files"
@@ -19,6 +20,8 @@ const (
 	maxWallpaper  = 500 << 20
 	maxWallpapers = 2 << 30 // per user
 )
+
+var wallpaperTypes = []string{".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".svg", ".mp4", ".m4v", ".webm"}
 
 type wallpaper struct {
 	Name string `json:"name"`
@@ -32,7 +35,7 @@ func wallpaperName(n string) error {
 	if n == "" || len(n) > 200 || n != filepath.Base(n) || strings.HasPrefix(n, ".") || strings.ContainsAny(n, "/\x00") {
 		return bad("that file name can't be used")
 	}
-	if mediaType(n) == "" {
+	if !slices.Contains(wallpaperTypes, strings.ToLower(filepath.Ext(n))) {
 		return bad("wallpapers can be PNG, JPG, GIF, WebP, AVIF, BMP, SVG, MP4 or WebM files")
 	}
 	return nil

@@ -12,11 +12,11 @@
   import Mount from '../apps/Mount.svelte'
   import Notepad from '../apps/Notepad.svelte'
   import Picker from '../apps/Picker.svelte'
-  import Picture from '../apps/Picture.svelte'
   import Pool from '../apps/Pool.svelte'
   import Properties from '../apps/Properties.svelte'
   import Settings from '../apps/Settings.svelte'
   import Tasks from '../apps/Tasks.svelte'
+  import Viewer from '../apps/Viewer.svelte'
   import { containerMenu, launch } from '../lib/desktop'
   import { showError } from '../lib/dialogs.svelte'
   import { layout, type Cell } from '../lib/format'
@@ -35,7 +35,7 @@
   import Window from './Window.svelte'
 
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
-    explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, picture: Picture, properties: Properties,
+    explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
   }
   // xterm is large, so it only loads with the first terminal.

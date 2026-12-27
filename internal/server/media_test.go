@@ -48,7 +48,7 @@ func TestWallpapers(t *testing.T) {
 	if _, out := u.upload("beach.mp4", "again"); !strings.Contains(out, "beach (2).mp4") {
 		t.Fatal("same name", out)
 	}
-	for _, n := range []string{"evil.html", "..%2F..%2Fx.png", ".hidden.png", "", "a%00.png"} {
+	for _, n := range []string{"evil.html", "book.pdf", "..%2F..%2Fx.png", ".hidden.png", "", "a%00.png"} {
 		if code, _ := u.upload(n, "x"); code != 400 {
 			t.Error(n, code)
 		}

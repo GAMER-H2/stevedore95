@@ -3,6 +3,9 @@
   import { choose, prompt, showError } from '../lib/dialogs.svelte'
   import { basename } from '../lib/format'
   import { close, type Win } from '../lib/wm.svelte'
+  import type EditorView from '../ui/Editor.svelte'
+  import LazyEditor from '../ui/LazyEditor.svelte'
+  type Editor = ReturnType<typeof EditorView>
   interface Text { path: string; content: string; version: string }
   /** dir is set for a new file that has no path yet. */
   let { win, file, dir = '/' }: { win: Win; file?: Text; dir?: string } = $props()
@@ -50,18 +53,18 @@
       showError(e, 'Notepad')
     }
   }
-  function key(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-      e.preventDefault()
-      save()
-    }
-  }
+  let editor = $state<Editor>()
+  let info = $state({ line: 1, col: 1, lines: 1, language: '' })
+  let wrap = $state(localStorage.getItem('s95-wrap') === '1')
+  $effect(() => localStorage.setItem('s95-wrap', wrap ? '1' : ''))
 </script>
 
 <div class="toolbar">
   <button class="tool" disabled={saving || (!dirty && !!doc.path)} onclick={save}>Save</button>
   <button class="tool" disabled={!doc.path} onclick={reload}>Reload</button>
+  <button class="tool" onclick={() => editor?.find()}>Find</button>
+  <button class={['tool', { on: wrap }]} aria-pressed={wrap} onclick={() => (wrap = !wrap)}>Word wrap</button>
   <button class="tool" onclick={() => close(win)}>Exit</button>
 </div>
-<textarea class="grow" bind:value={text} onkeydown={key} spellcheck="false" wrap="off" aria-label="Text"></textarea>
-<div class="status"><span class="grow">{doc.path || 'New file'}</span><span>{text.split('\n').length} lines</span></div>
+<LazyEditor bind:api={editor} bind:value={text} path={doc.path} label="Text" {wrap} onsave={save} oninfo={(i) => (info = i)} />
+<div class="status"><span class="grow">{doc.path || 'New file'}</span><span>{info.language}</span><span>Line {info.line} of {info.lines}, column {info.col}</span></div>

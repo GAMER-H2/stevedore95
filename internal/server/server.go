@@ -231,7 +231,6 @@ func (s *Server) Handler() http.Handler {
 		}
 		return nil, s.Files.Upload(q.Get("dir"), q.Get("name"), r.Body)
 	})
-	anyone("GET /api/files/image", s.image)
 	anyone("POST /api/files/{op}", s.fileOp)
 	mux.HandleFunc("GET /api/files/download", s.download)
 
@@ -839,30 +838,6 @@ func (s *Server) download(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-}
-
-const maxImage = 40 << 20
-
-func (s *Server) image(w http.ResponseWriter, r *http.Request) (any, error) {
-	path, err := files.Clean(r.FormValue("path"))
-	if err == nil {
-		err = allow(who(r), path, read)
-	}
-	if err != nil {
-		return nil, err
-	}
-	st, err := os.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !st.Mode().IsRegular() || st.Size() > maxImage {
-		return nil, errors.New("this picture is too large to preview")
-	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"data": raw}, nil // base64; the page turns it into a blob
 }
 
 // --- disks

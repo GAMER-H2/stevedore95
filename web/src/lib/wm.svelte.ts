@@ -3,7 +3,7 @@ import type { IconName } from '../ui/icons'
 import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, type Side, type Tree } from './tiling'
 
 export type AppName =
-  | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'picture' | 'properties'
+  | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
   | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
 
 export interface Win {
@@ -27,8 +27,8 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   terminal: { title: 'Terminal', icon: 'terminal', w: 680, h: 420 },
   settings: { title: 'Settings', icon: 'settings', w: 620, h: 600 },
   browser: { title: 'Internet Explorer', icon: 'ie', w: 860, h: 600 },
-  notepad: { title: 'Notepad', icon: 'notepad', w: 620, h: 440 },
-  picture: { title: 'Picture', icon: 'picture', w: 560, h: 440 },
+  notepad: { title: 'Notepad', icon: 'notepad', w: 700, h: 500 },
+  viewer: { title: 'Preview', icon: 'picture', w: 720, h: 540 },
   properties: { title: 'Properties', icon: 'crate', w: 400, h: 440, fixed: true },
   compose: { title: 'Compose Editor', icon: 'notepad', w: 700, h: 540 },
   monitor: { title: 'System Monitor', icon: 'monitor', w: 460, h: 440 },
