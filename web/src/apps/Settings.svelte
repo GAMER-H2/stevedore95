@@ -19,6 +19,7 @@
   import Wallpapers from './Wallpapers.svelte'
   import Sounds from './Sounds.svelte'
   import Shortcuts from './Shortcuts.svelte'
+  import Tailscale from './Tailscale.svelte'
   import { saverNames } from '../lib/savers'
   import Background from '../ui/Background.svelte'
   import AppIcon from '../ui/AppIcon.svelte'
@@ -26,7 +27,7 @@
   import { showMenu } from '../ui/menu.svelte'
 
   let { win, tab: wanted }: { win: Win; tab?: string } = $props()
-  const tabs = isAdmin() ? [t`Display`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`General`, t`Apps`, t`Docker`, t`Accounts`, t`Password`, t`About`] : [t`Display`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`Password`, t`About`]
+  const tabs = isAdmin() ? [t`Display`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`General`, t`Apps`, t`Docker`, 'Tailscale', t`Accounts`, t`Password`, t`About`] : [t`Display`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`Password`, t`About`]
   const tab = $derived(tabs.includes(wanted!) ? wanted! : tabs[0]!) // the name was in another language
   // svelte-ignore state_referenced_locally
   let form = $state({ ...server.settings! })
@@ -221,6 +222,7 @@
           <span>{t`Images:`}</span><span>{sys.docker.Images}</span><span>{t`Data folder:`}</span><span>{sys.docker.DockerRootDir} ({sys.docker.Driver})</span></div></fieldset>
         <fieldset><legend>{t`Clean up`}</legend><div class="row"><span class="grow">{t`Old images are left behind after updates.`}</span><button onclick={prune}>{t`Delete old versions...`}</button></div></fieldset>
       {:else}<p><Icon name="warning" /> {sys?.dockerError ?? t`Loading...`}</p>{/if}
+    {:else if tab === 'Tailscale'}<Tailscale />
     {:else if tab === t`Accounts`}<Accounts />
     {:else if tab === t`Password`}
       <form onsubmit={changePassword}><fieldset><legend>{t`Change password`}</legend><div class="form">

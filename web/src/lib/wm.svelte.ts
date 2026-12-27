@@ -35,7 +35,7 @@ export interface Win {
 const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: number; fixed?: boolean }> = {
   explorer: { title: t`My Computer`, icon: 'computer', w: 720, h: 480 },
   terminal: { title: t`Terminal`, icon: 'terminal', w: 680, h: 420 },
-  settings: { title: t`Settings`, icon: 'settings', w: 684, h: 600 },
+  settings: { title: t`Settings`, icon: 'settings', w: 724, h: 600 },
   browser: { title: t`Internet Explorer`, icon: 'ie', w: 860, h: 600 },
   notepad: { title: t`Notepad`, icon: 'notepad', w: 700, h: 500 },
   viewer: { title: t`Preview`, icon: 'picture', w: 720, h: 540 },

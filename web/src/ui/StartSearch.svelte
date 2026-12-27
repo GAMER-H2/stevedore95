@@ -51,6 +51,7 @@
       setting(t`General`, t`Server Name and Folders`, 'general server name folders media terminal account'),
       { ...setting(t`Apps`, t`Add/Remove Programs`, 'add remove programs apps update uninstall'), icon: 'programs' as const },
       setting(t`Docker`, t`Docker Settings`, 'docker images clean up prune'),
+      setting('Tailscale', 'Tailscale', 'tailscale vpn remote access sign in connect internet exit node'),
       setting(t`Accounts`, t`User Accounts`, 'user accounts people permissions'),
     ] : []),
     act('desktop', t`Show Desktop`, 'computer', showDesktop, 'show desktop minimise minimize all'),

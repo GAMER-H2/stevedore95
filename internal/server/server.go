@@ -38,6 +38,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/internal/tailscale"
 	"github.com/GAMER-H2/stevedore95/internal/term"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
 	"github.com/GAMER-H2/stevedore95/internal/viewer"
@@ -58,13 +59,14 @@ type Server struct {
 	// Wallpapers holds a folder of pictures and videos for each user.
 	Wallpapers string
 	// Sounds is the folder of system sounds, shared by all users.
-	Sounds   string
-	Shares   *shares.Service
-	Backups  *backup.Service
-	Parity   *parity.Service
-	Updater  *updater.Service
-	Programs *programs.Service
-	Viewer   *viewer.Service
+	Sounds    string
+	Shares    *shares.Service
+	Backups   *backup.Service
+	Parity    *parity.Service
+	Updater   *updater.Service
+	Programs  *programs.Service
+	Viewer    *viewer.Service
+	Tailscale *tailscale.Service
 	// Home finds the home folder of an account. Without it, the desktop has no files.
 	Home      func(account string) (string, error)
 	desktopMu sync.Mutex
@@ -322,6 +324,8 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/terminal", s.terminal)
 	mux.HandleFunc("GET /api/viewer/desk", s.viewerDesk)
+	api("GET /api/tailscale", s.tailscale)
+	api("POST /api/tailscale/{op}", s.tailscaleOp)
 	api("GET /api/viewer", func(http.ResponseWriter, *http.Request) (any, error) { return s.Viewer.Status(), nil })
 	api("POST /api/viewer/run", s.viewerRun)
 	api("DELETE /api/viewer/{id}", s.viewerEnd)

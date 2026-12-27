@@ -73,6 +73,7 @@ func setup(t *testing.T) *client {
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
 		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", Sounds: h.Root + "/sounds", HashCost: bcrypt.MinCost}
 	srv.Version = "v0.1.0"
+	srv.Tailscale, _ = h.Tailscale(ctx)
 	srv.Updater = h.Updater(srv.Version)
 	srv.Updater.API = "http://127.0.0.1:1"
 	srv.Updater.Demo = `echo ready; read x; echo "got $x"`

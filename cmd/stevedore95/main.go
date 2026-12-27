@@ -36,6 +36,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/internal/tailscale"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
 	"github.com/GAMER-H2/stevedore95/internal/viewer"
 	"github.com/GAMER-H2/stevedore95/web"
@@ -182,6 +183,7 @@ func start() error {
 		Sounds:     sounds,
 	}
 	srv.Home = server.HomeOf
+	srv.Tailscale = &tailscale.Service{Run: runner, Has: run.Has, Sockets: tailscale.Sockets, Installer: tailscale.Installer, Sysctl: "/etc/sysctl.d"}
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
 	if err := srv.Viewer.Start(ctx); err != nil {
 		log.Printf("Graphical programs can't be shown: %v", err)

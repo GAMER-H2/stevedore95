@@ -80,6 +80,7 @@ type Host struct {
 	active     map[string]bool   // systemd units
 	logins     map[string]string // Samba accounts and their passwords
 	Commands   []string
+	start      func(unit string) // runs when a unit is started
 }
 
 type array struct {
@@ -267,6 +268,9 @@ func (h *Host) exec(ctx context.Context, w io.Writer, name string, args []string
 		case "enable", "disable":
 			if args[1] == "--now" {
 				h.active[last] = args[0] == "enable"
+				if h.start != nil && h.active[last] {
+					h.start(last)
+				}
 			}
 		}
 	case "apt-get":
