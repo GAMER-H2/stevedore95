@@ -11,7 +11,7 @@ import type { InstalledProgram, JobView, Manifest } from './types'
 import type { MenuItem } from '../ui/menu.svelte'
 import { close, open, openOnce, wm } from './wm.svelte'
 
-export interface Program { id: string; label: string; icon: IconName; /** A picture instead of the icon. */ image?: string; run: () => unknown; admin?: boolean; words?: string; /** Not in the Start menu; only search finds it. */ hidden?: boolean }
+export interface Program { id: string; label: string; icon: IconName; /** A picture instead of the icon. */ image?: string; run: () => unknown; admin?: boolean; words?: string }
 
 // The words are English: that finds a program in every language.
 const all: Program[] = [
@@ -31,7 +31,7 @@ const all: Program[] = [
   { id: 'notepad', label: t`Notepad`, icon: 'notepad', run: () => open('notepad'), admin: true, words: 'notepad text editor new file write' },
   { id: 'calendar', label: t`Calendar`, icon: 'calendar', run: () => openOnce('calendar'), words: 'calendar date time clock month year day zone world' },
   { id: 'installer', label: t`Program Installer`, icon: 'installer', run: () => openOnce('installer'), admin: true, words: 'program installer run add install setup address github third party extra' },
-  { id: 'guis', label: t`Viewer`, icon: 'viewer', run: () => openOnce('guis'), admin: true, hidden: true, words: 'viewer graphical programs gui x11 windows linux run xvfb sound pulseaudio' },
+  { id: 'guis', label: t`Viewer`, icon: 'viewer', run: () => openOnce('guis'), admin: true, words: 'viewer graphical programs gui x11 windows linux run xvfb sound pulseaudio' },
   { id: 'mines', label: t`Minesweeper`, icon: 'mines', run: () => open('mines'), words: 'minesweeper game play' },
 ]
 const text = (m: Manifest, what: 'name' | 'description') => m.translations?.[language]?.[what] || m.translations?.[language.split('-')[0]!]?.[what] || m[what] || ''

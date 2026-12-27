@@ -31,10 +31,10 @@
   const updates = $derived(s?.updates && symbols(s.updates, server.stacks.filter((a) => a.update).length))
 
   /** Programs in the submenu, so that the Start menu stays short. */
-  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'calendar', 'installer', 'mines'])
+  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'calendar', 'installer', 'guis', 'mines'])
   const within = (p: Program) => inner.has(p.id) || isAdded(p)
   const entries = $derived<(Program | null)[]>([
-    ...programs().filter((p) => !within(p) && !p.hidden),
+    ...programs().filter((p) => !within(p)),
     null,
     { id: '', label: t`Search...`, icon: 'search', run: () => (wm.search = '') },
     { id: '', label: t`Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },

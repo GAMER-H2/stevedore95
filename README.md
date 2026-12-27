@@ -62,7 +62,7 @@ Open **Updater** in the Start menu. It looks for updates after the server starts
 
 ## Graphical programs
 
-A server has no screen, but you can still use a graphical Linux program on it: type its name in the Terminal, and its window opens on the desktop. **Viewer** (use Search, it isn't in the Start menu) lists what is running and can start programs too. Over SSH, `stevedore95 run COMMAND` does the same.
+A server has no screen, but you can still use a graphical Linux program on it: type its name in the Terminal, and its window opens on the desktop. **Viewer** (Start > Programs) lists what is running and can start programs too. Over SSH, `stevedore95 run COMMAND` does the same.
 
 The first time, the desktop offers to install the packages `xvfb`, a screen that only exists in memory, and `pulseaudio`, the same for sound. Both only run while a program uses them. Typing, the mouse, menus, several windows, sound and copying text work. 3D is slow because there is no graphics card behind it, and programs that need Wayland won't start. Programs run as the terminal account and keep running when you close the browser. Only admins see them.
 
