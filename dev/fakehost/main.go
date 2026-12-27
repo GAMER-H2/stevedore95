@@ -43,6 +43,8 @@ func main() {
 	api := flag.String("api", updater.Repo, "where to look for releases of Stevedore95")
 	control := flag.String("control", "", "socket for the command line tool; use it with STEVEDORE95_SOCKET")
 	xvfb := flag.String("xvfb", "Xvfb", "program that is the screen for graphical programs")
+	fresh := flag.Bool("fresh", false, "a server that was just installed, for the Setup Wizard; without it, that wizard has nothing to do")
+	offline := flag.Bool("offline", false, "with -fresh: a server without internet; the password of the Wi-Fi is \"password\"")
 	flag.Parse()
 	// Unix socket paths have a short length limit, so keep this one short.
 	root, err := os.MkdirTemp("/tmp", "s95-")
@@ -61,6 +63,7 @@ func main() {
 	hash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.MinCost)
 	check(err)
 	check(st.Update(func(c *store.Config) error {
+		c.Welcome = *fresh
 		c.Users = []store.User{store.NewUser("admin", store.Owner, string(hash))}
 		return nil
 	}))
@@ -101,6 +104,14 @@ func main() {
 	var pretend *fakehost.Tailscale
 	srv.Tailscale, pretend = h.Tailscale(ctx)
 	pretend.SignIn = 8 * time.Second
+	var bare *fakehost.Fresh
+	bare, srv.Network, srv.Basics, err = h.Fresh()
+	check(err)
+	if *fresh {
+		bare.Set(func(f *fakehost.Fresh) { f.Offline = *offline })
+	} else {
+		bare.Ready()
+	}
 	srv.Updater = h.Updater("v0.1.0")
 	srv.Updater.API = *api
 	srv.Updater.Demo = `echo "This is where the package manager runs."; printf "Do you want to continue? [Y/n] "; read x; for i in 1 2 3 4; do echo "Unpacking package $i"; sleep 1; done; echo Finished.`

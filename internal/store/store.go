@@ -34,8 +34,10 @@ type Config struct {
 	Settings  Settings            `json:"settings"`
 	Shortcuts map[string]Shortcut `json:"shortcuts"`
 	Users     []User              `json:"users"`
-	SetupCode string              `json:"setupCode,omitempty"`
-	Logins    map[string]Login    `json:"logins"` // by sha256(token)
+	// Welcome opens the Setup Wizard when an admin logs in. Only a new server has it.
+	Welcome   bool             `json:"welcome,omitempty"`
+	SetupCode string           `json:"setupCode,omitempty"`
+	Logins    map[string]Login `json:"logins"` // by sha256(token)
 	// Mines holds the best Minesweeper times in ms, by level and user ID.
 	Mines map[string]map[string]int `json:"mines,omitempty"`
 
@@ -75,7 +77,7 @@ func Open(dir string, defaults Settings) (*Store, error) {
 	s := &Store{path: filepath.Join(dir, "config.json")}
 	raw, err := os.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return s, s.Update(func(c *Config) error { c.Settings = defaults; return nil })
+		return s, s.Update(func(c *Config) error { c.Settings, c.Welcome = defaults, true; return nil })
 	}
 	if err != nil {
 		return nil, err

@@ -120,3 +120,5 @@
 - PulseAudio ended at once: {0}
 - PulseAudio didn't start
 - no home folder
+- Network File
+- Turning on automatic security updates

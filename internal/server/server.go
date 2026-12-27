@@ -25,11 +25,13 @@ import (
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/backup"
+	"github.com/GAMER-H2/stevedore95/internal/basics"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/network"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/procs"
@@ -67,6 +69,8 @@ type Server struct {
 	Programs  *programs.Service
 	Viewer    *viewer.Service
 	Tailscale *tailscale.Service
+	Network   *network.Service
+	Basics    *basics.Service
 	// Home finds the home folder of an account. Without it, the desktop has no files.
 	Home      func(account string) (string, error)
 	desktopMu sync.Mutex
@@ -324,6 +328,13 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/terminal", s.terminal)
 	mux.HandleFunc("GET /api/viewer/desk", s.viewerDesk)
+	api("GET /api/welcome", s.welcome)
+	api("PUT /api/welcome", s.saveWelcome)
+	api("GET /api/basics", s.basics)
+	api("POST /api/basics", s.doBasics)
+	api("GET /api/network", s.network)
+	api("POST /api/network/{op}", s.networkOp)
+	mux.HandleFunc("GET /api/network/keep/{token}", s.keepAddress)
 	api("GET /api/tailscale", s.tailscale)
 	api("POST /api/tailscale/{op}", s.tailscaleOp)
 	api("GET /api/viewer", func(http.ResponseWriter, *http.Request) (any, error) { return s.Viewer.Status(), nil })

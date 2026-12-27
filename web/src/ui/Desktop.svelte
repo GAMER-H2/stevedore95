@@ -36,6 +36,8 @@
   import Tasks from '../apps/Tasks.svelte'
   import Updater from '../apps/Updater.svelte'
   import Viewer from '../apps/Viewer.svelte'
+  import Welcome from '../apps/Welcome.svelte'
+  import { get } from '../lib/api'
   import { containerMenu, launch } from '../lib/desktop'
   import { clipboard } from '../lib/clipboard.svelte'
   import { showError } from '../lib/dialogs.svelte'
@@ -65,7 +67,7 @@
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
-    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater, calendar: Calendar, installer: Installer, program: Program, gui: Gui, guis: Guis,
+    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, welcome: Welcome, alerts: Alerts, updater: Updater, calendar: Calendar, installer: Installer, program: Program, gui: Gui, guis: Guis,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
@@ -234,6 +236,8 @@
       restore()
       stopGui = startGui() // after the windows from before are back
       if (session.fresh) play('startup')
+      // A new server is set up first. Closed, it comes back at the next login.
+      if (session.fresh && isAdmin()) get<{ show: boolean }>('/welcome').then((w) => w.show && !left && openOnce('welcome'), () => {})
       session.fresh = false
     }, showError)
     const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000), c = poll(loadDesk, 5000)

@@ -20,14 +20,17 @@ import (
 	"github.com/creack/pty"
 	"github.com/shirou/gopsutil/v4/host"
 
+	"github.com/GAMER-H2/stevedore95"
 	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/backup"
+	"github.com/GAMER-H2/stevedore95/internal/basics"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/cli"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/network"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
@@ -184,6 +187,9 @@ func start() error {
 	}
 	srv.Home = server.HomeOf
 	srv.Tailscale = &tailscale.Service{Run: runner, Has: run.Has, Sockets: tailscale.Sockets, Installer: tailscale.Installer, Sysctl: "/etc/sysctl.d"}
+	srv.Network = &network.Service{Run: runner, Has: run.Has, Sys: "/sys/class/net", Netplan: "/etc/netplan", Pending: filepath.Join(*data, "network-before.json"), Reach: network.Reach, Wait: 2 * time.Minute}
+	go srv.Network.Recover()
+	srv.Basics = &basics.Service{Run: runner, Has: run.Has, Root: "/", Docker: stevedore95.Installer, Zoned: func(l *time.Location) { time.Local = l }}
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
 	if err := srv.Viewer.Start(ctx); err != nil {
 		log.Printf("Graphical programs can't be shown: %v", err)

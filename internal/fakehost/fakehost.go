@@ -81,6 +81,7 @@ type Host struct {
 	logins     map[string]string // Samba accounts and their passwords
 	Commands   []string
 	start      func(unit string) // runs when a unit is started
+	fresh      *Fresh
 }
 
 type array struct {
@@ -245,6 +246,11 @@ func (h *Host) exec(ctx context.Context, w io.Writer, name string, args []string
 	last := ""
 	if len(args) > 0 {
 		last = args[len(args)-1]
+	}
+	if h.fresh != nil {
+		if done, err := h.fresh.exec(w, name, args); done {
+			return err
+		}
 	}
 	switch name {
 	case "lsblk":

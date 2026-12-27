@@ -21,6 +21,7 @@ const all: Program[] = [
   { id: 'sharing', label: t`File Sharing`, icon: 'share', run: () => openOnce('sharing'), words: 'file sharing smb samba network shared folders nas windows mac' },
   { id: 'backups', label: t`Backups`, icon: 'backup', run: () => openOnce('backups'), admin: true, words: 'backups backup restore time machine kopia copy schedule computers' },
   { id: 'protect', label: t`Disk Protection`, icon: 'shield', run: () => openOnce('protect'), admin: true, words: 'disk protection raid snapraid parity mirror redundancy failed' },
+  { id: 'welcome', label: t`Setup Wizard`, icon: 'wizard', run: () => openOnce('welcome'), admin: true, words: 'setup wizard welcome first start new server static ip fixed address wifi network internet timezone hostname ssh express' },
   { id: 'setup', label: t`Storage Setup Wizard`, icon: 'pool', run: () => openOnce('setup'), admin: true, words: 'storage setup wizard disks nas merge mergerfs pool format new disk' },
   { id: 'alerts', label: t`Alerts`, icon: 'warning', run: () => openOnce('alerts'), admin: true, words: 'alerts notifications warnings email phone ntfy smart health' },
   { id: 'updater', label: t`Updater`, icon: 'update', run: () => openOnce('updater'), admin: true, words: 'updater update upgrade check new version packages apt nala docker images' },

@@ -4,6 +4,7 @@
 
 A web desktop for a home server, styled like Windows 95. It runs directly on Linux as one program and manages Docker apps, files and disks.
 
+- **Setup Wizard:** opens on a new server and helps with what usually comes after installing Linux: getting online with a cable or Wi-Fi, a fixed address, Docker, Tailscale, disks, updates, the time zone, a name on your network, SSH and automatic security updates. It checks the server first and only shows what isn't done yet. You find it later under Start > Programs.
 - **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates. It is also a folder for your own files, `~/Desktop` of the terminal account. If that folder already existed, it is `~/Desktop_stevedore95` instead.
 - **Internet Explorer:** an app store with 35 ready-made apps. You can also paste your own compose file.
 - **File Explorer:** folders in tabs or in windows of their own; browse, upload (also whole folders, by dragging them in), download, edit, copy and move files anywhere on the server. Drag files between windows, folders and the desktop: they move on the same disk and are copied to another one, Ctrl always copies and Shift always moves. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
@@ -55,7 +56,7 @@ This installs Stevedore95 and Docker on a server that isn't online.
        sudo umount /mnt
        sudo ~/stevedore95/install.sh
 
-The app store still needs internet, because apps are downloaded when you add them. Docker from the stick doesn't get updates. Once the server is online, run the one-line installer above: it replaces that Docker with the normal packages and keeps your apps.
+The app store still needs internet, because apps are downloaded when you add them. Docker from the stick doesn't get updates. Once the server is online, tick *Let Docker get updates* in the Setup Wizard, or run the one-line installer above: it replaces that Docker with the normal packages and keeps your apps.
 
 Ubuntu Server and Debian have everything else that is needed. Only minimal systems may lack the package `iptables`; the installer says so before it changes anything.
 

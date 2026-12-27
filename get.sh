@@ -68,10 +68,12 @@ main() {
     docker compose version >/dev/null 2>&1 || die "Docker is missing its compose plugin. See https://docs.docker.com/compose/install/linux/"
   fi
 
+  [ "${1:-}" != docker ] || return 0 # the Setup Wizard needs only this part
+
   say "Downloading Stevedore95..."
   fetch "${STEVEDORE95_URL:-https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95.tar.gz}" "$tmp/stevedore95.tar.gz" ||
     die "Stevedore95 couldn't be downloaded. Is the server online?"
   tar -xzf "$tmp/stevedore95.tar.gz" -C "$tmp"
   $sudo sh "$tmp/stevedore95/install.sh"
 }
-main
+main "$@"

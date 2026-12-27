@@ -37,6 +37,7 @@ type client struct {
 	code  string
 	srv   *server.Server
 	store *store.Store
+	fresh *fakehost.Fresh
 }
 
 func setup(t *testing.T) *client {
@@ -74,6 +75,10 @@ func setup(t *testing.T) *client {
 		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", Sounds: h.Root + "/sounds", HashCost: bcrypt.MinCost}
 	srv.Version = "v0.1.0"
 	srv.Tailscale, _ = h.Tailscale(ctx)
+	c := &client{t: t, host: h, code: code, srv: srv, store: st}
+	if c.fresh, srv.Network, srv.Basics, err = h.Fresh(); err != nil {
+		t.Fatal(err)
+	}
 	srv.Updater = h.Updater(srv.Version)
 	srv.Updater.API = "http://127.0.0.1:1"
 	srv.Updater.Demo = `echo ready; read x; echo "got $x"`
@@ -81,7 +86,8 @@ func setup(t *testing.T) *client {
 	srv.Programs.Start(ctx)
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
-	return &client{t: t, url: ts.URL, host: h, code: code, srv: srv, store: st}
+	c.url = ts.URL
+	return c
 }
 
 func TestErasingIsLockedByDefault(t *testing.T) {

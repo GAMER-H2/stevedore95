@@ -8,7 +8,7 @@ export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
   | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
   | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts' | 'updater' | 'calendar'
-  | 'installer' | 'program' | 'gui' | 'guis'
+  | 'welcome' | 'installer' | 'program' | 'gui' | 'guis'
 
 export interface Win {
   id: number
@@ -61,6 +61,7 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   raid: { title: t`New RAID Array`, icon: 'shield', w: 480, h: 500, fixed: true },
   replace: { title: t`Replace a Disk`, icon: 'disk', w: 440, h: 340, fixed: true },
   setup: { title: t`Storage Setup Wizard`, icon: 'pool', w: 600, h: 480, fixed: true },
+  welcome: { title: t`Setup Wizard`, icon: 'wizard', w: 640, h: 500, fixed: true },
   updater: { title: t`Updater`, icon: 'update', w: 560, h: 560 },
   calendar: { title: t`Calendar`, icon: 'calendar', w: 372, h: 392, fixed: true },
   alerts: { title: t`Alerts`, icon: 'warning', w: 540, h: 420 },

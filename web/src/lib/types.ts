@@ -76,6 +76,18 @@ export interface Overview {
   erasing: boolean
   warning?: string
 }
+export interface NetworkLink { name: string; wifi: boolean; connected: boolean; address?: string; prefix?: number; gateway?: string; dns: string[]; main: boolean; dynamic: boolean; change: boolean }
+export interface AddressChange { address: string; until: string; applied: boolean; token: string }
+export interface NetworkStatus {
+  /** Why there is no internet. */
+  problem?: 'cable' | 'address' | 'internet' | 'dns'
+  links: NetworkLink[]; wifi?: 'ready' | 'missing'; change?: AddressChange
+  /** Why a new address was taken back: "time" if nobody confirmed it. */
+  undone?: string
+}
+export interface WifiNetwork { name: string; signal: number; secure: boolean }
+export interface BasicsItem { id: string; done: boolean; why?: string; online: boolean }
+export interface Basics { items: BasicsItem[]; zone: string; host: string; unused?: number; used?: number }
 export interface Schedule { every: 'hour' | 'day' | 'week' | 'month' | 'never'; hour: number; minute: number; weekday: number; day: number }
 export interface Run { started: string; finished: string; status: '' | 'running' | 'done' | 'partial' | 'failed' | 'waiting' | 'interrupted' | 'blocked'; message: string }
 export interface ParityDisk { name: string; path: string; was?: string }
