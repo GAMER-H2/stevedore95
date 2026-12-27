@@ -1,5 +1,6 @@
 <script lang="ts">
   // The wallpaper and the screen saver effect on top of it. Also used, scaled down, as the preview in Settings.
+  import { t } from '../lib/i18n'
   import { ApiError, post } from '../lib/api'
   import { isVideo } from '../lib/media'
   import { play } from '../lib/savers'
@@ -22,7 +23,7 @@
       if (n === name) url = r.url
     } catch (e) {
       if (n !== name) return
-      if (e instanceof ApiError && e.status >= 400 && e.status < 500) failed = 'File not found'
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) failed = t`File not found`
       else again = setTimeout(() => load(n), 5000) // the server is restarting
     }
   }
@@ -34,7 +35,7 @@
   })
   /** Links end when the server restarts, so a failure is worth another try with a new one. */
   function broken() {
-    if (++tries > 2) return void (failed = "This browser can't show it")
+    if (++tries > 2) return void (failed = t`This browser can't show it`)
     const n = name
     url = ''
     clearTimeout(again)

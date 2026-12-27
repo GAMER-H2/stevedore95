@@ -1,10 +1,11 @@
 import { mount } from 'svelte'
 import './ui/win95.css'
-import App from './App.svelte'
-import { keepCrisp } from './lib/crisp'
-import { drawScrollbars } from './lib/scrollbars'
+import { start } from './lib/i18n'
 
 const app = document.getElementById('app')!
-keepCrisp(app)
-drawScrollbars(app)
-mount(App, { target: app })
+// The language comes first: every other file has texts, or picks fonts by it.
+start().then(() => Promise.all([import('./App.svelte'), import('./lib/crisp'), import('./lib/scrollbars')])).then(([m, { keepCrisp }, { drawScrollbars }]) => {
+  keepCrisp(app)
+  drawScrollbars(app)
+  mount(m.default, { target: app })
+})

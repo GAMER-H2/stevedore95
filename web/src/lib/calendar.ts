@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 // Dates for the Calendar. A day is a Date at midnight UTC, whatever zone it is shown for.
 export const DAY = 86_400_000
 
@@ -41,8 +43,9 @@ export function utc(offset: number) {
 /** Such as "5 hours 30 min ahead". */
 export function apart(seconds: number) {
   const [h, m] = hm(seconds)
-  if (!h && !m) return 'same time'
-  return [h && `${h} ${h === 1 ? 'hour' : 'hours'}`, m && `${m} min`].filter(Boolean).join(' ') + (seconds < 0 ? ' behind' : ' ahead')
+  if (!h && !m) return t`same time`
+  const by = [h && (h === 1 ? t`1 hour` : t`${h} hours`), m && t`${m} min`].filter(Boolean).join(' ')
+  return seconds < 0 ? t`${by} behind` : t`${by} ahead`
 }
 
 /** Places by part of the world. */

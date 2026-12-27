@@ -28,6 +28,7 @@ type Prefs struct {
 	ClockDate    string `json:"clockDate"`
 	OtherZone    string `json:"otherZone"`  // shown next to the server's time in the Calendar
 	WindowDrag   string `json:"windowDrag"` // outline or full
+	Language     string `json:"language"`   // empty follows the browser
 	Tiling       bool   `json:"tiling"`
 	// Keys holds changed keyboard shortcuts by action; "" turns one off.
 	Keys map[string]string `json:"keys"`
@@ -48,9 +49,10 @@ type Prefs struct {
 var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "outline"}.Fill()
 
 var (
-	fits   = []string{"fill", "fit", "stretch", "tile", "centre"}
-	dates  = []string{"none", "day", "numbers", "date", "dayNumbers", "dayDate", "dayDateYear", "full"} // next to the clock
-	savers = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
+	fits      = []string{"fill", "fit", "stretch", "tile", "centre"}
+	dates     = []string{"none", "day", "numbers", "date", "dayNumbers", "dayDate", "dayDateYear", "full"} // next to the clock
+	languages = []string{"", "en-GB", "en-US", "de", "es", "fr", "ja", "ko", "zh", "wingdings"}            // web/src/lib/i18n.ts
+	savers    = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
 )
 
 // Folder is a place a limited user may open.
@@ -109,6 +111,9 @@ func (p Prefs) Check() error {
 	}
 	if !slices.Contains(dates, p.ClockDate) {
 		return errors.New("unknown way of showing the date")
+	}
+	if !slices.Contains(languages, p.Language) {
+		return errors.New("unknown language")
 	}
 	if len(p.OtherZone) > 64 {
 		return errors.New("unknown time zone")

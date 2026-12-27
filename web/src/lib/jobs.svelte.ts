@@ -1,4 +1,5 @@
 import { ApiError, get } from './api'
+import { tr } from './i18n'
 import { play } from './sounds.svelte'
 import { refreshApps } from './state.svelte'
 import type { JobView } from './types'
@@ -16,9 +17,9 @@ export interface Task {
   canStop?: boolean
 }
 
-export function newTask(title: string): Task {
+export function newTask(title: string, hidden = false): Task {
   const t = $state<Task>({ title, status: 'running', error: '', log: '', progress: null, started: Date.now() })
-  open('job', { task: t }, { title })
+  if (!hidden) open('job', { task: t }, { title })
   return t
 }
 
@@ -31,8 +32,8 @@ export function finish(t: Task, error?: string) {
 }
 
 /** Follows a server job to its end. Resolves to true if it worked. */
-export async function follow(job: JobView): Promise<boolean> {
-  const t = newTask(job.title)
+export const follow = (job: JobView) => watch(job, newTask(tr(job.title)))
+export async function watch(job: JobView, t: Task): Promise<boolean> {
   let from = 0
   let misses = 0
   for (;;) {
@@ -44,7 +45,7 @@ export async function follow(job: JobView): Promise<boolean> {
       t.canStop = v.canStop
       if (v.log) t.log = (t.log + v.log).slice(-300_000)
       if (v.status !== 'running') {
-        finish(t, v.status === 'failed' ? (v.error ?? '') : undefined)
+        finish(t, v.status === 'failed' ? tr(v.error ?? '') : undefined)
         await refreshApps().catch(() => {})
         return v.status === 'done'
       }

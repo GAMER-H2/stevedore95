@@ -1,0 +1,27 @@
+{
+ "ui": {
+  "with 256 colours": "with 256 colors",
+  "Open {0} in File Explorer once and log in with the name and password above. Tick \"Remember my credentials\".": "Open {0} in File Explorer once and log in with the name and password above. Check \"Remember my credentials\".",
+  "New files join the disk that already has their folder while it has room. Good for TV series.": "New files join the disk that already has their folder while it has room. Good for TV shows.",
+  "It suits films, music, photos and other files that rarely change. Protection is updated on a schedule, so files added after the last update aren't covered yet.": "It suits movies, music, photos and other files that rarely change. Protection is updated on a schedule, so files added after the last update aren't covered yet.",
+  "Background colour": "Background color",
+  "Colour {0}": "Color {0}",
+  "Films, music and photos that survive a failed disk": "Movies, music and photos that survive a failed disk",
+  "Centre": "Center",
+  "One big folder. Protection is updated every night, so files added since then are not covered yet. If more disks fail than it can take, the files on the other disks are still fine. Best for films, music and photos.": "One big folder. Protection is updated every night, so files added since then are not covered yet. If more disks fail than it can take, the files on the other disks are still fine. Best for movies, music and photos.",
+  "Maximise": "Maximize",
+  "Minimise": "Minimize",
+  "Wallpaper and Colours": "Wallpaper and Colors"
+ },
+ "server": {
+  "the background must be a colour such as #008080": "the background must be a color such as #008080",
+  "Finds subtitles for the films and shows managed by Sonarr and Radarr.": "Finds subtitles for the movies and shows managed by Sonarr and Radarr.",
+  "Where your films, shows and music live. A mergerfs pool works well.": "Where your movies, shows and music live. A mergerfs pool works well.",
+  "A feed reader that brings news from all your favourite sites onto one page.": "A feed reader that brings news from all your favorite sites onto one page.",
+  "Streams your films, TV and music to browsers, phones and televisions. Free and open source.": "Streams your movies, TV and music to browsers, phones and TVs. Free and open source.",
+  "Keeps track of artists and organises your music collection.": "Keeps track of artists and organizes your music collection.",
+  "Keeps track of films and organises your collection.": "Keeps track of movies and organizes your collection.",
+  "Lets family and friends request films and shows for your Jellyfin or Plex server.": "Lets family and friends request movies and shows for your Jellyfin or Plex server.",
+  "Keeps track of TV series and organises the episodes you collect.": "Keeps track of TV shows and organizes the episodes you collect."
+ }
+}

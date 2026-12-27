@@ -1,4 +1,5 @@
 // The window manager: which windows are open, where, and in what order.
+import { t } from './i18n'
 import type { IconName } from '../ui/icons'
 import { d as px, scale } from './scale.svelte'
 import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, type Side, type Tree } from './tiling'
@@ -22,41 +23,45 @@ export interface Win {
   before?: Rect
   /** Return false to keep the window open, e.g. for unsaved changes. */
   beforeClose?: () => boolean | Promise<boolean>
+  /** The back and forward buttons of the mouse. */
+  nav?: (back: boolean) => void
+  /** What to open it with after the page was loaded again, if that isn't its props. */
+  keep?: () => Record<string, unknown>
 }
 
 const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: number; fixed?: boolean }> = {
-  explorer: { title: 'My Computer', icon: 'computer', w: 720, h: 480 },
-  terminal: { title: 'Terminal', icon: 'terminal', w: 680, h: 420 },
-  settings: { title: 'Settings', icon: 'settings', w: 660, h: 600 },
-  browser: { title: 'Internet Explorer', icon: 'ie', w: 860, h: 600 },
-  notepad: { title: 'Notepad', icon: 'notepad', w: 700, h: 500 },
-  viewer: { title: 'Preview', icon: 'picture', w: 720, h: 540 },
-  properties: { title: 'Properties', icon: 'crate', w: 400, h: 440, fixed: true },
-  compose: { title: 'Compose Editor', icon: 'notepad', w: 700, h: 540 },
-  monitor: { title: 'System Monitor', icon: 'monitor', w: 460, h: 440 },
-  tasks: { title: 'Task Manager', icon: 'tasks', w: 640, h: 460 },
-  account: { title: 'User', icon: 'user', w: 440, h: 380, fixed: true },
-  picker: { title: 'Open', icon: 'folder', w: 420, h: 400, fixed: true },
-  mines: { title: 'Minesweeper', icon: 'mines', w: 208, h: 300, fixed: true },
-  job: { title: 'Working...', icon: 'settings', w: 460, h: 300 },
-  format: { title: 'Format', icon: 'disk', w: 360, h: 390, fixed: true },
-  mount: { title: 'Mount Disk', icon: 'disk', w: 380, h: 250, fixed: true },
-  pool: { title: 'Merged Drive Wizard', icon: 'pool', w: 560, h: 450, fixed: true },
-  folder: { title: 'Browse for Folder', icon: 'folder', w: 360, h: 380, fixed: true },
-  sharing: { title: 'File Sharing', icon: 'share', w: 620, h: 420 },
-  share: { title: 'Share a Folder', icon: 'share', w: 420, h: 400, fixed: true },
-  backups: { title: 'Backups', icon: 'backup', w: 680, h: 440 },
-  backup: { title: 'New Backup', icon: 'backup', w: 480, h: 560, fixed: true },
-  restore: { title: 'Restore Files', icon: 'backup', w: 420, h: 360, fixed: true },
-  pc: { title: 'Add a Computer', icon: 'computer', w: 520, h: 480, fixed: true },
-  protect: { title: 'Disk Protection', icon: 'shield', w: 620, h: 500 },
-  raid: { title: 'New RAID Array', icon: 'shield', w: 480, h: 500, fixed: true },
-  replace: { title: 'Replace a Disk', icon: 'disk', w: 440, h: 340, fixed: true },
-  setup: { title: 'Storage Setup Wizard', icon: 'pool', w: 600, h: 480, fixed: true },
-  updater: { title: 'Updater', icon: 'update', w: 560, h: 560 },
-  calendar: { title: 'Calendar', icon: 'calendar', w: 372, h: 392, fixed: true },
-  alerts: { title: 'Alerts', icon: 'warning', w: 540, h: 420 },
-  health: { title: 'Disk Health', icon: 'disk', w: 360, h: 300, fixed: true },
+  explorer: { title: t`My Computer`, icon: 'computer', w: 720, h: 480 },
+  terminal: { title: t`Terminal`, icon: 'terminal', w: 680, h: 420 },
+  settings: { title: t`Settings`, icon: 'settings', w: 684, h: 600 },
+  browser: { title: t`Internet Explorer`, icon: 'ie', w: 860, h: 600 },
+  notepad: { title: t`Notepad`, icon: 'notepad', w: 700, h: 500 },
+  viewer: { title: t`Preview`, icon: 'picture', w: 720, h: 540 },
+  properties: { title: t`Properties`, icon: 'crate', w: 400, h: 440, fixed: true },
+  compose: { title: t`Compose Editor`, icon: 'notepad', w: 700, h: 540 },
+  monitor: { title: t`System Monitor`, icon: 'monitor', w: 460, h: 440 },
+  tasks: { title: t`Task Manager`, icon: 'tasks', w: 640, h: 460 },
+  account: { title: t`User`, icon: 'user', w: 440, h: 380, fixed: true },
+  picker: { title: t`Open`, icon: 'folder', w: 420, h: 400, fixed: true },
+  mines: { title: t`Minesweeper`, icon: 'mines', w: 208, h: 300, fixed: true },
+  job: { title: t`Working...`, icon: 'settings', w: 460, h: 300 },
+  format: { title: t`Format`, icon: 'disk', w: 360, h: 390, fixed: true },
+  mount: { title: t`Mount Disk`, icon: 'disk', w: 380, h: 250, fixed: true },
+  pool: { title: t`Merged Drive Wizard`, icon: 'pool', w: 560, h: 450, fixed: true },
+  folder: { title: t`Browse for Folder`, icon: 'folder', w: 360, h: 380, fixed: true },
+  sharing: { title: t`File Sharing`, icon: 'share', w: 620, h: 420 },
+  share: { title: t`Share a Folder`, icon: 'share', w: 420, h: 400, fixed: true },
+  backups: { title: t`Backups`, icon: 'backup', w: 680, h: 440 },
+  backup: { title: t`New Backup`, icon: 'backup', w: 480, h: 560, fixed: true },
+  restore: { title: t`Restore Files`, icon: 'backup', w: 420, h: 360, fixed: true },
+  pc: { title: t`Add a Computer`, icon: 'computer', w: 520, h: 480, fixed: true },
+  protect: { title: t`Disk Protection`, icon: 'shield', w: 620, h: 500 },
+  raid: { title: t`New RAID Array`, icon: 'shield', w: 480, h: 500, fixed: true },
+  replace: { title: t`Replace a Disk`, icon: 'disk', w: 440, h: 340, fixed: true },
+  setup: { title: t`Storage Setup Wizard`, icon: 'pool', w: 600, h: 480, fixed: true },
+  updater: { title: t`Updater`, icon: 'update', w: 560, h: 560 },
+  calendar: { title: t`Calendar`, icon: 'calendar', w: 372, h: 392, fixed: true },
+  alerts: { title: t`Alerts`, icon: 'warning', w: 540, h: 420 },
+  health: { title: t`Disk Health`, icon: 'disk', w: 360, h: 300, fixed: true },
 }
 
 export const wm = $state({
@@ -141,6 +146,25 @@ export function keepInside(grow?: number) {
       y: Math.max(0, Math.min(w.y, a.h - (grow ? w.h : px(20)))),
     })
   }
+}
+
+/** What can be opened again after the page was loaded again. Other windows are dialogs in the middle of something. */
+const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'monitor', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar'])
+export function snapshot() {
+  const windows = wm.windows.filter((w) => lasting.has(w.app) && w.props.kind !== 'upgrade')
+  return {
+    active: wm.active, tiling: wm.tiling, tree: wm.tree,
+    // Titles that belong to the program are left out, as the language may change.
+    windows: windows.map(({ beforeClose, nav, keep, title, props, ...w }) => ({ ...w, props: keep?.() ?? props, title: title === defaults[w.app].title ? undefined : title })),
+  }
+}
+export function reopen(s: ReturnType<typeof snapshot>) {
+  wm.windows = s.windows.filter((w) => defaults[w.app]).map((w) => ({ ...w, title: w.title ?? defaults[w.app].title }))
+  Object.assign(wm, { tiling: s.tiling, tree: s.tree, active: s.active })
+  nextId = Math.max(0, ...wm.windows.map((w) => w.id)) + 1
+  topZ = Math.max(0, ...wm.windows.map((w) => w.z)) + 1
+  retile()
+  if (!wm.windows.some((w) => w.id === wm.active)) activateTop()
 }
 
 function activateTop() {

@@ -1,5 +1,6 @@
 <script lang="ts">
   // "Browse for Folder": picks one folder on the server.
+  import { t } from '../lib/i18n'
   import { get, post, q } from '../lib/api'
   import { prompt, showError } from '../lib/dialogs.svelte'
   import { join, parent } from '../lib/format'
@@ -30,13 +31,13 @@
     return () => void (live = false)
   })
   async function make() {
-    const name = await prompt('Name of the new folder:', 'New Folder', 'New Folder')
+    const name = await prompt(t`Name of the new folder:`, t`New Folder`, t`New Folder`)
     if (!name) return
     try {
       await post('/files/mkdir', { path, name })
       path = join(path, name)
     } catch (e) {
-      showError(e, 'New Folder')
+      showError(e, t`New Folder`)
     }
     turn++
   }
@@ -47,12 +48,12 @@
 </script>
 
 <div class="body col">
-  <div class="row"><button class="tool" disabled={path === '/'} onclick={() => (path = parent(path))}><Icon name="up" />Up</button><input class="grow" type="text" value={path} onchange={(e) => (path = e.currentTarget.value || '/')} aria-label="Folder" spellcheck="false" /></div>
+  <div class="row"><button class="tool" disabled={path === '/'} onclick={() => (path = parent(path))}><Icon name="up" />{t`Up`}</button><input class="grow" type="text" value={path} onchange={(e) => (path = e.currentTarget.value || '/')} aria-label={t`Folder`} spellcheck="false" /></div>
   <div class="sunken grow pick">
-    {#if error}<p>{error}</p>{:else if !folders}<p>Loading...</p>
-    {:else}{#each folders as f (f)}<button class="tool" onclick={() => (path = join(path, f))}><Icon name="folder" />{f}</button>{:else}<p class="muted">No folders in here.</p>{/each}{/if}
+    {#if error}<p>{error}</p>{:else if !folders}<p>{t`Loading...`}</p>
+    {:else}{#each folders as f (f)}<button class="tool" onclick={() => (path = join(path, f))}><Icon name="folder" />{f}</button>{:else}<p class="muted">{t`No folders in here.`}</p>{/each}{/if}
   </div>
-  <div class="row"><button onclick={make}>New folder...</button><span class="grow"></span><button class="default" disabled={!folders} onclick={ok}>OK</button><button onclick={() => close(win)}>Cancel</button></div>
+  <div class="row"><button onclick={make}>{t`New folder...`}</button><span class="grow"></span><button class="default" disabled={!folders} onclick={ok}>{t`OK`}</button><button onclick={() => close(win)}>{t`Cancel`}</button></div>
 </div>
 
 <style>

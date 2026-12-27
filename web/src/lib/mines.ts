@@ -1,5 +1,6 @@
 // The rules of Minesweeper.
-export const levels = { beginner: { name: 'Beginner', w: 9, h: 9, mines: 10 }, intermediate: { name: 'Intermediate', w: 16, h: 16, mines: 40 }, expert: { name: 'Expert', w: 30, h: 16, mines: 99 } }
+import { t } from './i18n'
+export const levels = { beginner: { name: t`Beginner`, w: 9, h: 9, mines: 10 }, intermediate: { name: t`Intermediate`, w: 16, h: 16, mines: 40 }, expert: { name: t`Expert`, w: 30, h: 16, mines: 99 } }
 export type Level = keyof typeof levels
 export interface Cell { mine: boolean; open: boolean; flag: boolean; near: number }
 export interface Game { w: number; h: number; mines: number; state: 'new' | 'playing' | 'won' | 'lost'; cells: Cell[]; /** the mine that ended the game */ hit: number }

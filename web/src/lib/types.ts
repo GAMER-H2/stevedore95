@@ -1,3 +1,5 @@
+import { t } from './i18n'
+
 export interface WebLink { url?: string; scheme?: string; host?: string; port?: number; path?: string }
 export interface Container {
   id: string; name: string; image: string; state: string; status: string; health?: string; stack?: string; service?: string
@@ -10,6 +12,8 @@ export interface Stack {
 export interface Settings {
   serverName: string; stacksDir: string; mediaDir: string; terminalUser: string; hideNonWeb: boolean
   background: string; pattern: string; clock24: boolean; clockSeconds: boolean; clockDate: string; otherZone: string
+  /** Empty follows the browser. */
+  language: string
   windowDrag: 'outline' | 'full'; tiling: boolean; keys: Record<string, string>
   wallpaper: string; wallpaperFit: 'fill' | 'fit' | 'stretch' | 'tile' | 'centre'; wallpaperSound: boolean
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
@@ -26,7 +30,7 @@ export interface Stats extends Sample {
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }
 export interface Folder { path: string; write: boolean }
 export interface User { id: string; name: string; role: 'owner' | 'admin' | 'user'; folders: Folder[]; runApps: boolean }
-export const roleNames = { owner: 'Owner', admin: 'Admin', user: 'Limited user' }
+export const roleNames = { owner: t`Owner`, admin: t`Admin`, user: t`Limited user` }
 export interface Usage { id: string; name: string; cpu: number; mem: number; procs: number; down: number; up: number; read: number; write: number; error?: string }
 export interface Process { pid: number; name: string; user: string; cpu: number; mem: number; command: string; container?: string; started: number; kernel: boolean }
 export interface JobView { id: string; title: string; status: 'running' | 'done' | 'failed'; error?: string; log: string; next: number; canStop: boolean }

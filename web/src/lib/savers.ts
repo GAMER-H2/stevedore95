@@ -1,4 +1,5 @@
 // Screen saver effects. Each one draws on a transparent canvas, so the wallpaper shows through.
+import { t } from './i18n'
 type Ctx = CanvasRenderingContext2D
 /** Sets an effect up for a size and returns the function that moves it on by dt seconds and draws it. */
 type Effect = (c: Ctx, w: number, h: number) => (dt: number) => void
@@ -317,7 +318,7 @@ const pipes: Effect = (c, w, h) => {
 
 const effects: Record<string, Effect> = { bubbles, dvd, stars, toasters, mystify, pipes }
 export const saverNames: [string, string][] = [
-  ['none', '(None)'], ['bubbles', 'Bouncing Bubbles'], ['dvd', 'DVD Logo'], ['stars', 'Starfield'], ['toasters', 'Flying Toasters'], ['mystify', 'Mystify'], ['pipes', 'Pipes'],
+  ['none', t`(None)`], ['bubbles', t`Bouncing Bubbles`], ['dvd', t`DVD Logo`], ['stars', t`Starfield`], ['toasters', t`Flying Toasters`], ['mystify', 'Mystify'], ['pipes', t`Pipes`],
 ]
 
 /** Plays an effect until the returned function is called. 30 frames a second is plenty and easy on laptops. */

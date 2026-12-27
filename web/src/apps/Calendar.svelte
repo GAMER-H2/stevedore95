@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t } from '../lib/i18n'
   import { untrack } from 'svelte'
   import { get } from '../lib/api'
   import { DAY, apart, month, utc, weekStart, zoneOffset, zones } from '../lib/calendar'
@@ -11,8 +12,8 @@
   import Time from '../ui/Time.svelte'
   let { win }: { win: Win } = $props()
 
-  const start = weekStart()
-  const name = (o: Intl.DateTimeFormatOptions, at: Date) => at.toLocaleDateString([], { timeZone: 'UTC', ...o })
+  const start = weekStart(locale)
+  const name = (o: Intl.DateTimeFormatOptions, at: Date) => at.toLocaleDateString(locale, { timeZone: 'UTC', ...o })
   const months = Array.from({ length: 12 }, (_, m) => name({ month: 'long' }, new Date(Date.UTC(2026, m, 1))))
   const weekdays = month(2026, 0, start).slice(0, 7)
 
@@ -50,7 +51,7 @@
   const other = $derived(server.settings?.otherZone ?? '')
   const there = $derived(other ? zoneOffset(time.now, other) : undefined)
   const away = $derived(new Date(time.now + (there ?? 0) * 1000))
-  const pick = (otherZone: string) => saveSettings({ ...server.settings!, otherZone }).catch((e) => showError(e, 'Calendar'))
+  const pick = (otherZone: string) => saveSettings({ ...server.settings!, otherZone }).catch((e) => showError(e, t`Calendar`))
   const list = zones()
   // Days are a whole number of pixels large, to keep their text sharp.
   let boxW = $state(0), boxH = $state(0)
@@ -68,19 +69,19 @@
 
 <div class="body col">
   <div class="clocks">
-    <fieldset><legend>Server</legend>
+    <fieldset><legend>{t`Server`}</legend>
       <div class="time"><Time text={text(serverTime())} /></div>
       <div>{dateText(serverTime(), 'dayDateYear')}</div>
       <div class="zone">{home || server.stats?.zone}</div>
       <div class="muted">{utc(here)}</div>
     </fieldset>
-    <fieldset><legend>Another time zone</legend>
+    <fieldset><legend>{t`Another time zone`}</legend>
       {#if there !== undefined}
         <div class="time"><Time text={text(away)} /></div>
         <div>{dateText(away, 'dayDateYear')}</div>
-      {:else}<div class="time none">--:--</div><div class="muted">{other ? "This browser doesn't know it" : 'Choose one below'}</div>{/if}
-      <select class="zone" aria-label="Another time zone" bind:value={() => other, pick}>
-        <option value="">(None)</option><option value="UTC">UTC</option>
+      {:else}<div class="time none">--:--</div><div class="muted">{other ? t`This browser doesn't know it` : t`Choose one below`}</div>{/if}
+      <select class="zone" aria-label={t`Another time zone`} bind:value={() => other, pick}>
+        <option value="">{t`(None)`}</option><option value="UTC">UTC</option>
         {#if !known}<option value={other}>{other}</option>{/if}
         {#each list as [area, places] (area)}<optgroup label={area}>{#each places as [zone, place] (zone)}<option value={zone}>{place}</option>{/each}</optgroup>{/each}
       </select>
@@ -88,16 +89,16 @@
     </fieldset>
   </div>
   <div class="row bar2">
-    <button class="step" aria-label={whole ? 'Previous year' : 'Previous month'} onclick={() => step(-1)}><svg class="px" width="4" height="7"><path d="M3 0h1v7H3V6H2V5H1V4H0V3h1V2h1V1h1z" fill="currentColor" /></svg></button>
-    {#if !whole}<select aria-label="Month" bind:value={m}>{#each months as n, i (i)}<option value={i}>{n}</option>{/each}</select>{/if}
-    <input type="number" aria-label="Year" min="1583" max="9999" value={year} onchange={(e) => { const v = Math.round(+e.currentTarget.value); if (v >= 1583 && v <= 9999) year = v; e.currentTarget.value = String(year) }} />
-    <button class="step" aria-label={whole ? 'Next year' : 'Next month'} onclick={() => step(1)}><svg class="px" width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" fill="currentColor" /></svg></button>
-    <button class="mini" onclick={goToday}>Today</button>
+    <button class="step" aria-label={whole ? t`Previous year` : t`Previous month`} onclick={() => step(-1)}><svg class="px" width="4" height="7"><path d="M3 0h1v7H3V6H2V5H1V4H0V3h1V2h1V1h1z" fill="currentColor" /></svg></button>
+    {#if !whole}<select aria-label={t`Month`} bind:value={m}>{#each months as n, i (i)}<option value={i}>{n}</option>{/each}</select>{/if}
+    <input type="number" aria-label={t`Year`} min="1583" max="9999" value={year} onchange={(e) => { const v = Math.round(+e.currentTarget.value); if (v >= 1583 && v <= 9999) year = v; e.currentTarget.value = String(year) }} />
+    <button class="step" aria-label={whole ? t`Next year` : t`Next month`} onclick={() => step(1)}><svg class="px" width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" fill="currentColor" /></svg></button>
+    <button class="mini" onclick={goToday}>{t`Today`}</button>
     <span class="grow"></span>
-    <button class={['mini', { on: !whole }]} aria-pressed={!whole} onclick={() => show(false)}>Month</button><button class={['mini', { on: whole }]} aria-pressed={whole} onclick={() => show(true)}>Year</button>
+    <button class={['mini', { on: !whole }]} aria-pressed={!whole} onclick={() => show(false)}>{t`Month`}</button><button class={['mini', { on: whole }]} aria-pressed={whole} onclick={() => show(true)}>{t`Year`}</button>
   </div>
   {#if whole}
-    <div class="sunken year">{#each months as n, i (i)}<div><button class="name" title="Show this month" onclick={() => ((m = i), show(false))}>{n}</button>{@render days(i, true)}</div>{/each}</div>
+    <div class="sunken year">{#each months as n, i (i)}<div><button class="name" title={t`Show this month`} onclick={() => ((m = i), show(false))}>{n}</button>{@render days(i, true)}</div>{/each}</div>
   {:else}
     <div class="sunken one"><div class="fill" bind:clientWidth={boxW} bind:clientHeight={boxH}>{@render days(m, false)}</div></div>
   {/if}

@@ -7,3 +7,5 @@ Attribution-ShareAlike 3.0 (http://creativecommons.org/licenses/by-sa/3.0/).
 The other sizes in web/src/ui/fonts, and a few characters of the first ones, are drawn from Liberation
 Sans and Liberation Mono by scripts/fonts/make.py. They are licensed under the SIL Open Font License 1.1:
 see liberation-fonts-LICENSE.txt.
+
+The files cjk* and wing* come from other fonts: see east-asian-and-symbol-fonts-LICENSE.txt.

@@ -1,11 +1,12 @@
 // System sounds. They are kept in memory, so that one can still play after
 // logging off, and without waiting for the server.
+import { t } from './i18n'
 import { getToken, q } from './api'
 import { server } from './state.svelte'
 
 export const events = [
-  ['startup', 'Log on'], ['exit', 'Log off or shut down'], ['error', 'Error message'], ['warning', 'Warning message'], ['question', 'Question'],
-  ['info', 'Information message'], ['beep', 'Click outside a message'], ['done', 'Long task finished'], ['won', 'Minesweeper won'],
+  ['startup', t`Log on`], ['exit', t`Log off or shut down`], ['error', t`Error message`], ['warning', t`Warning message`], ['question', t`Question`],
+  ['info', t`Information message`], ['beep', t`Click outside a message`], ['done', t`Long task finished`], ['won', t`Minesweeper won`],
 ] as const
 export type SoundEvent = (typeof events)[number][0]
 

@@ -1,3 +1,4 @@
+import { t, tr } from './i18n'
 import { getToken } from './api'
 
 const ext = (name: string) => name.split('.').pop()!.toLowerCase()
@@ -28,9 +29,9 @@ export function sendFile<T = unknown>(path: string, file: File, progress: (sent:
         r = JSON.parse(x.responseText)
       } catch {}
       if (x.status === 200) done(r as T)
-      else fail(new Error(r.error ?? `error ${x.status}`))
+      else fail(new Error(r.error ? tr(r.error) : t`error ${x.status}`))
     }
-    x.onerror = () => fail(new Error('the connection was lost'))
+    x.onerror = () => fail(new Error(t`the connection was lost`))
     x.send(file)
   })
 }

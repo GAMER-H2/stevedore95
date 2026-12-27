@@ -17,16 +17,17 @@ export function score(query: string, item: Item): number {
   const typed = split(q)
   const label = item.label.toLowerCase()
   const parts = split(label)
-  if (!typed.length || (item.verb && !parts[0]!.startsWith(typed[0]!))) return 0
+  const extra = split(item.words ?? '')
+  if (!typed.length || (item.verb && ![parts[0], extra[0]].some((p) => p?.startsWith(typed[0]!)))) return 0
   const tight = typed.join('')
   if (label === q || parts.join('') === tight) return 100
   if (label.startsWith(q) || parts.join('').startsWith(tight)) return 90
   if (parts.some((p) => p.startsWith(tight))) return 75
   if (tight.length > 1 && parts.map((p) => p[0]).join('').startsWith(tight)) return 70
   if (typed.every((t) => parts.some((p) => p.startsWith(t)))) return 65
-  const extra = split(item.words ?? '')
   if (typed.every((t) => [...parts, ...extra].some((p) => p.startsWith(t)))) return 50
-  if (tight.length > 3 && label.includes(q)) return 40
+  // Chinese and Japanese have no spaces between words.
+  if ((tight.length > 3 || /[\u3000-\uffef]/.test(q)) && label.includes(q)) return 40
   return 0
 }
 

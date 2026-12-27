@@ -1,0 +1,56 @@
+/* Made by scripts/fonts/more.py */
+@font-face { font-family: 'W95 ja 11'; src: url('./cjk12ja.woff2') format('woff2'); size-adjust: 109.09091%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 11'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 109.09091%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 11'; src: url('./cjk12zh.woff2') format('woff2'); size-adjust: 109.09091%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 11'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 109.09091%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 11'; src: url('./wing11.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 13'; src: url('./cjk12ja.woff2') format('woff2'); size-adjust: 92.30769%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 13'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 92.30769%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 13'; src: url('./cjk12zh.woff2') format('woff2'); size-adjust: 92.30769%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 13'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 92.30769%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 13'; src: url('./wing13.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 14'; src: url('./cjk12ja.woff2') format('woff2'); size-adjust: 85.71429%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 14'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 85.71429%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 14'; src: url('./cjk12zh.woff2') format('woff2'); size-adjust: 85.71429%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 14'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 85.71429%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 14'; src: url('./wing14.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 15'; src: url('./cjk16ja.woff2') format('woff2'); size-adjust: 106.66667%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 15'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 106.66667%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 15'; src: url('./cjk16zh.woff2') format('woff2'); size-adjust: 106.66667%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 15'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 106.66667%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 15'; src: url('./wing15.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 16'; src: url('./cjk16ja.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 16'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 16'; src: url('./cjk16zh.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 16'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 16'; src: url('./wing16.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 17'; src: url('./cjk16ja.woff2') format('woff2'); size-adjust: 94.11765%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 17'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 94.11765%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 17'; src: url('./cjk16zh.woff2') format('woff2'); size-adjust: 94.11765%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 17'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 94.11765%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 17'; src: url('./wing17.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 18'; src: url('./cjk16ja.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 18'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 18'; src: url('./cjk16zh.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 18'; src: url('./cjk16ko.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 18'; src: url('./wing18.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 19'; src: url('./cjk10ja.woff2') format('woff2'); size-adjust: 105.26316%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 19'; src: url('./cjk10ko.woff2') format('woff2'); size-adjust: 105.26316%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 19'; src: url('./cjk10zh.woff2') format('woff2'); size-adjust: 105.26316%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 19'; src: url('./cjk10ko.woff2') format('woff2'); size-adjust: 105.26316%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 19'; src: url('./wing19.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 20'; src: url('./cjk10ja.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 20'; src: url('./cjk10ko.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 20'; src: url('./cjk10zh.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 20'; src: url('./cjk10ko.woff2') format('woff2'); size-adjust: 100.00000%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 20'; src: url('./wing20.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 21'; src: url('./cjk10ja.woff2') format('woff2'); size-adjust: 95.23810%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 21'; src: url('./cjk10ko.woff2') format('woff2'); size-adjust: 95.23810%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 21'; src: url('./cjk10zh.woff2') format('woff2'); size-adjust: 95.23810%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 21'; src: url('./cjk10ko.woff2') format('woff2'); size-adjust: 95.23810%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 21'; src: url('./wing21.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'W95 ja 27'; src: url('./cjk12ja.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 ja 27'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 zh 27'; src: url('./cjk12zh.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3000-30FF,U+3100-312F,U+31F0-31FF,U+3200-33FF,U+4E00-9FFF,U+FF00-FFEF; font-display: swap; }
+@font-face { font-family: 'W95 zh 27'; src: url('./cjk12ko.woff2') format('woff2'); size-adjust: 88.88889%; unicode-range: U+3130-318F,U+AC00-D7A3; font-display: swap; }
+@font-face { font-family: 'W95 Wingdings 27'; src: url('./wing27.woff2') format('woff2'); font-display: block; }

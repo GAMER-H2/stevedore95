@@ -1,3 +1,4 @@
+import { t, tr } from './i18n'
 import { session } from './session.svelte'
 
 export class ApiError extends Error {
@@ -8,7 +9,7 @@ export class ApiError extends Error {
 
 const KEY = 's95-token'
 export const getToken = () => localStorage.getItem(KEY) ?? ''
-export const setToken = (t: string) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY))
+export const setToken = (token: string) => (token ? localStorage.setItem(KEY, token) : localStorage.removeItem(KEY))
 
 export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
@@ -20,12 +21,12 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     })
   } catch {
     session.online = false
-    throw new ApiError("Can't reach the server.", 0)
+    throw new ApiError(t`Can't reach the server.`, 0)
   }
   session.online = true
-  const data = await res.json().catch(() => ({ error: `The server replied with an error (${res.status}).` }))
+  const data = await res.json().catch(() => ({ error: t`The server replied with an error (${res.status}).` }))
   if (res.status === 401) session.loggedIn = false
-  if (!res.ok) throw new ApiError(data.error ?? res.statusText, res.status)
+  if (!res.ok) throw new ApiError(data.error ? tr(data.error) : res.statusText, res.status)
   return data as T
 }
 

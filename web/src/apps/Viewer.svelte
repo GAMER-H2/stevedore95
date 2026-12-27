@@ -1,5 +1,6 @@
 <script lang="ts">
   // Preview: pictures, videos, audio and PDFs, with the rest of the folder one click away.
+  import { t } from '../lib/i18n'
   import { tick } from 'svelte'
   import { download, post } from '../lib/api'
   import { showError } from '../lib/dialogs.svelte'
@@ -32,7 +33,7 @@
   const shown = $derived(kind === 'pdf' ? pdfScale : zoom || (natural ? Math.min(1, boxW / natural.w, boxH / natural.h) : 1))
 
   $effect(() => {
-    win.title = `${name} - Preview`
+    win.title = t`${name} - Preview`
     win.icon = kind === 'video' ? 'film' : kind === 'audio' ? 'sound' : kind === 'pdf' ? 'pdf' : 'picture'
   })
   const link = async (p: string) => (await post<{ url: string }>('/media', { path: p })).url
@@ -53,7 +54,7 @@
       const u = await link(p)
       if (p !== path) return
       if (u !== old) url = u
-      else error = kind === 'video' || kind === 'audio' ? `Your browser can't play this ${kind === 'video' ? 'video' : 'sound'}. Another program on your computer may.` : "This picture can't be shown."
+      else error = kind === 'video' || kind === 'audio' ? (kind === 'video' ? t`Your browser can't play this video. Another program on your computer may.` : t`Your browser can't play this sound. Another program on your computer may.`) : t`This picture can't be shown.`
     } catch (err) {
       if (p !== path) return
       if ((err as { status?: number }).status === 0) retry = setTimeout(() => broken({ currentTarget: v } as unknown as Event), 3000)
@@ -136,26 +137,26 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="viewer" bind:this={root} tabindex="0" role="group" aria-label="Preview" onkeydown={key} onwheel={wheel}>
+<div class="viewer" bind:this={root} tabindex="0" role="group" aria-label={t`Preview`} onkeydown={key} onwheel={wheel}>
   <div class="toolbar">
-    <button class="tool" disabled={at <= 0} onclick={() => go(-1)}>Previous</button>
-    <button class="tool" disabled={at < 0 || at >= files.length - 1} onclick={() => go(1)}>Next</button>
+    <button class="tool" disabled={at <= 0} onclick={() => go(-1)}>{t`Previous`}</button>
+    <button class="tool" disabled={at < 0 || at >= files.length - 1} onclick={() => go(1)}>{t`Next`}</button>
     <div class="sep"></div>
-    <button class="tool" disabled={!canZoom} onclick={() => setZoom(shown / 1.25)}>Zoom out</button>
-    <button class="tool" disabled={!canZoom} onclick={() => setZoom(shown * 1.25)}>Zoom in</button>
-    <button class={['tool', { on: canZoom && !zoom }]} disabled={!canZoom} onclick={() => setZoom(0)}>Fit</button>
-    <button class={['tool', { on: canZoom && zoom === 1 }]} disabled={!canZoom} onclick={() => setZoom(1)}>Full size</button>
+    <button class="tool" disabled={!canZoom} onclick={() => setZoom(shown / 1.25)}>{t`Zoom out`}</button>
+    <button class="tool" disabled={!canZoom} onclick={() => setZoom(shown * 1.25)}>{t`Zoom in`}</button>
+    <button class={['tool', { on: canZoom && !zoom }]} disabled={!canZoom} onclick={() => setZoom(0)}>{t`Fit`}</button>
+    <button class={['tool', { on: canZoom && zoom === 1 }]} disabled={!canZoom} onclick={() => setZoom(1)}>{t`Full size`}</button>
     <div class="sep"></div>
-    <button class="tool" onclick={() => download(path).catch(showError)}>Download</button>
+    <button class="tool" onclick={() => download(path).catch(showError)}>{t`Download`}</button>
   </div>
   <div class="sunken stage">
     {#if error}
-      <div class="sorry panel"><p>{name}<br /><br />{error}</p><button onclick={() => download(path).catch(showError)}>Download</button></div>
-    {:else if !url}<p class="wait">Loading...</p>
+      <div class="sorry panel"><p>{name}<br /><br />{error}</p><button onclick={() => download(path).catch(showError)}>{t`Download`}</button></div>
+    {:else if !url}<p class="wait">{t`Loading...`}</p>
     {:else if kind === 'pdf'}
-      {#await import('../ui/Pdf.svelte')}<p class="wait">Loading...</p>
-      {:then m}{#key url}<m.default {url} {name} {zoom} bind:shown={pdfScale} bind:page bind:pages onerror={(e) => (error = /password/i.test(e.message) ? e.message : "This PDF is damaged or can't be read.")} />{/key}
-      {:catch}<p class="wait">The PDF viewer couldn't be loaded. Refresh the page and try again.</p>{/await}
+      {#await import('../ui/Pdf.svelte')}<p class="wait">{t`Loading...`}</p>
+      {:then m}{#key url}<m.default {url} {name} {zoom} bind:shown={pdfScale} bind:page bind:pages onerror={(e) => (error = e.message === t`This PDF needs a password.` ? e.message : t`This PDF is damaged or can't be read.`)} />{/key}
+      {:catch}<p class="wait">{t`The PDF viewer couldn't be loaded. Refresh the page and try again.`}</p>{/await}
     {:else if kind === 'video'}
       <!-- svelte-ignore a11y_media_has_caption, a11y_autoplay -->
       <div class="screen"><video src={url} controls autoplay playsinline onloadedmetadata={started} onerror={broken}></video></div>
@@ -170,9 +171,9 @@
   </div>
   <div class="status">
     <span class="grow">{path}</span>
-    {#if kind === 'pdf' && pages}<span>Page {page} of {pages}</span>{:else if natural}<span>{natural.w} x {natural.h}</span>{/if}
+    {#if kind === 'pdf' && pages}<span>{t`Page ${page} of ${pages}`}</span>{:else if natural}<span>{natural.w} x {natural.h}</span>{/if}
     {#if canZoom}<span>{Math.round(shown * 100)}%</span>{/if}
-    {#if at >= 0 && files.length > 1}<span>{at + 1} of {files.length}</span>{/if}
+    {#if at >= 0 && files.length > 1}<span>{t`${at + 1} of ${files.length}`}</span>{/if}
   </div>
 </div>
 

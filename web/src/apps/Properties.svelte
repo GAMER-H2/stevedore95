@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import { containerAction, editStack, logs, shell, stackOf } from '../lib/actions'
   import { put, q } from '../lib/api'
   import { showError } from '../lib/dialogs.svelte'
@@ -35,34 +36,34 @@
   <div class="body col">
     <div class="row head"><AppIcon src={c.icon} size={32} /><div class="grow"><b>{c.title}</b><br />{c.status}</div></div>
     <fieldset>
-      <legend>Shortcut</legend>
+      <legend>{t`Shortcut`}</legend>
       <div class="form">
-        <label for="t{win.id}">Name:</label><input id="t{win.id}" type="text" bind:value={form.title} />
-        <label for="u{win.id}">Web address:</label><input id="u{win.id}" type="text" bind:value={form.url} placeholder={webUrl({ ...c, web: c.web?.url ? undefined : c.web }, location.hostname) ?? 'none found; enter one here'} />
-        <label for="i{win.id}">Icon:</label><input id="i{win.id}" type="text" bind:value={form.icon} placeholder="jellyfin, or https://..." />
-        <span></span><label class="check"><input type="checkbox" bind:checked={form.hidden} />Hide from the desktop</label>
+        <label for="t{win.id}">{t`Name:`}</label><input id="t{win.id}" type="text" bind:value={form.title} />
+        <label for="u{win.id}">{t`Web address:`}</label><input id="u{win.id}" type="text" bind:value={form.url} placeholder={webUrl({ ...c, web: c.web?.url ? undefined : c.web }, location.hostname) ?? t`none found; enter one here`} />
+        <label for="i{win.id}">{t`Icon:`}</label><input id="i{win.id}" type="text" bind:value={form.icon} placeholder={t`jellyfin, or https://...`} />
+        <span></span><label class="check"><input type="checkbox" bind:checked={form.hidden} />{t`Hide from the desktop`}</label>
       </div>
     </fieldset>
     <fieldset class="grow">
-      <legend>Container</legend>
+      <legend>{t`Container`}</legend>
       <div class="form selectable">
-        <span>Container:</span><span class="cut">{c.name}</span>
-        <span>Image:</span><span class="cut" title={c.image}>{c.image}</span>
-        <span>App:</span><span class="cut">{stack ? `${stack.name} (${stack.dir})` : 'not a compose app'}</span>
-        <span>Ports:</span><span>{c.ports.join(', ') || 'none'}</span>
+        <span>{t`Container:`}</span><span class="cut">{c.name}</span>
+        <span>{t`Image:`}</span><span class="cut" title={c.image}>{c.image}</span>
+        <span>{t`App:`}</span><span class="cut">{stack ? `${stack.name} (${stack.dir})` : t`not a compose app`}</span>
+        <span>{t`Ports:`}</span><span>{c.ports.join(', ') || t`none`}</span>
       </div>
     </fieldset>
     <div class="row wrap">
-      <button onclick={() => containerAction(c, c.state === 'running' ? 'stop' : 'start')}>{c.state === 'running' ? 'Stop' : 'Start'}</button>
-      <button onclick={() => logs(c)}>Log</button>
-      <button disabled={c.state !== 'running'} onclick={() => shell(c)}>Terminal</button>
-      <button disabled={!stack?.managed} onclick={() => stack && editStack(stack.name)}>Compose</button>
+      <button onclick={() => containerAction(c, c.state === 'running' ? 'stop' : 'start')}>{c.state === 'running' ? t`Stop` : t`Start`}</button>
+      <button onclick={() => logs(c)}>{t`Log`}</button>
+      <button disabled={c.state !== 'running'} onclick={() => shell(c)}>{t`Terminal`}</button>
+      <button disabled={!stack?.managed} onclick={() => stack && editStack(stack.name)}>{t`Compose`}</button>
     </div>
     <hr />
-    <div class="row end"><button onclick={reset}>Defaults</button><span class="grow"></span><button class="default" onclick={save}>OK</button><button onclick={() => close(win)}>Cancel</button></div>
+    <div class="row end"><button onclick={reset}>{t`Defaults`}</button><span class="grow"></span><button class="default" onclick={save}>{t`OK`}</button><button onclick={() => close(win)}>{t`Cancel`}</button></div>
   </div>
 {:else}
-  <p class="body">This container no longer exists.</p>
+  <p class="body">{t`This container no longer exists.`}</p>
 {/if}
 
 <style>

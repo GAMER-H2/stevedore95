@@ -1,7 +1,8 @@
+import { locale, t } from './i18n'
 import type { Container } from './types'
 
 export function bytes(n: number): string {
-  if (n < 1024) return `${Math.round(n)} bytes`
+  if (n < 1024) return t`${Math.round(n)} bytes`
   const units = ['KB', 'MB', 'GB', 'TB', 'PB']
   let i = -1
   do {
@@ -15,11 +16,11 @@ export const percent = (a: number, b: number) => (b > 0 ? Math.min(100, Math.rou
 
 export function duration(seconds: number): string {
   const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600), m = Math.floor((seconds % 3600) / 60)
-  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`
+  return d ? t`${d}d ${h}h` : h ? t`${h}h ${m}m` : t`${m}m`
 }
 
 export const date = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })
+  new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
 
 /** Where an app's page is, seen from the address the browser is already using. */
 export function webUrl(c: Container, host: string): string | null {

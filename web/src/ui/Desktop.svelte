@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, t, tr } from '../lib/i18n'
   import { untrack, type Component } from 'svelte'
   import Account from '../apps/Account.svelte'
   import Alerts from '../apps/Alerts.svelte'
@@ -39,6 +40,7 @@
   import type { Container } from '../lib/types'
   import { play, preload } from '../lib/sounds.svelte'
   import { d, scale } from '../lib/scale.svelte'
+  import { restore, speak } from '../lib/reload'
   import { onKey } from '../lib/shortcuts.svelte'
   import { keepInside, open, openOnce, setTiling, tileOf, wm, type AppName } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
@@ -66,8 +68,8 @@
 
   type Item = { id: string; label: string; icon?: IconName; container?: Container; run: () => unknown }
   const items = $derived<Item[]>([
-    { id: 'sys:computer', label: 'My Computer', icon: 'computer', run: () => open('explorer') },
-    ...(isAdmin() ? [{ id: 'sys:ie', label: 'Internet Explorer', icon: 'ie' as const, run: () => openOnce('browser') }] : []),
+    { id: 'sys:computer', label: t`My Computer`, icon: 'computer', run: () => open('explorer') },
+    ...(isAdmin() ? [{ id: 'sys:ie', label: t`Internet Explorer`, icon: 'ie' as const, run: () => openOnce('browser') }] : []),
     ...server.containers
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
@@ -78,8 +80,8 @@
   const planned = $derived.by(() => {
     const s = server.stats
     if (!s?.power.at) return ''
-    const at = new Date(s.power.at + s.offset * 1000).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: !(server.settings?.clock24 ?? true) })
-    return `The server will ${s.power.action === 'reboot' ? 'restart' : 'shut down'} at ${at}. Save your work. To stop it, run "sudo shutdown -c" in a terminal.`
+    const at = new Date(s.power.at + s.offset * 1000).toLocaleTimeString(locale, { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: !(server.settings?.clock24 ?? true) })
+    return `${s.power.action === 'reboot' ? t`The server will restart at ${at}.` : t`The server will shut down at ${at}.`} ${t`Save your work. To stop it, run "sudo shutdown -c" in a terminal.`}`
   })
   const cols = $derived(Math.max(1, Math.floor(width / CW)))
   const rows = $derived(Math.max(1, Math.floor((height - d(30)) / CH)))
@@ -126,12 +128,12 @@
 
   const desktopMenu = (e: MouseEvent) =>
     showMenu(e, [
-      { label: 'Arrange Icons', run: () => savePositions({}).catch(showError) },
-      { label: 'Refresh', run: () => refreshApps().catch(showError) },
+      { label: t`Arrange Icons`, run: () => savePositions({}).catch(showError) },
+      { label: t`Refresh`, run: () => refreshApps().catch(showError) },
       null,
-      { label: 'Task Manager', run: () => openOnce('tasks') },
-      { label: 'Add New App...', disabled: !isAdmin(), run: () => openOnce('browser') },
-      { label: 'Properties', run: () => openOnce('settings') },
+      { label: t`Task Manager`, run: () => openOnce('tasks') },
+      { label: t`Add New App...`, disabled: !isAdmin(), run: () => openOnce('browser') },
+      { label: t`Properties`, run: () => openOnce('settings') },
     ])
 
   $effect(() => {
@@ -162,7 +164,21 @@
     return () => removeEventListener('keydown', onKey, true)
   })
   $effect(() => {
+    // The mouse's back and forward buttons would leave the page. They belong to the window under the pointer.
+    const side = (e: MouseEvent) => {
+      if (e.button !== 3 && e.button !== 4) return
+      e.preventDefault()
+      if (e.type !== 'mouseup') return
+      const id = Number((e.target as Element).closest<HTMLElement>('[data-win]')?.dataset.win)
+      wm.windows.find((w) => w.id === id)?.nav?.(e.button === 3)
+    }
+    for (const type of ['mousedown', 'mouseup', 'auxclick'] as const) addEventListener(type, side, true)
+    return () => (['mousedown', 'mouseup', 'auxclick'] as const).forEach((type) => removeEventListener(type, side, true))
+  })
+  $effect(() => {
     loadDesktop().then(() => {
+      if (speak(server.settings!.language)) return
+      restore()
       if (session.fresh) play('startup')
       session.fresh = false
     }, showError)
@@ -182,9 +198,9 @@
     <button class={['icon', { sel: selected === item.id, off: c && c.state !== 'running' }]}
       style:left="{cell[0] * CW + (drag?.id === item.id ? drag.dx : 0)}px" style:top="{cell[1] * CH + (drag?.id === item.id ? drag.dy : 0)}px"
       style:z-index={drag?.id === item.id ? 1 : 0}
-      title={c ? `${c.title}\n${c.status}${c.update ? '\nUpdate available' : ''}` : item.label}
+      title={c ? `${c.title}\n${c.status}${c.update ? t`\nUpdate available` : ''}` : item.label}
       onpointerdown={(e) => press(e, item)} ondblclick={item.run} onkeydown={(e) => keys(e, item)} onfocus={() => (selected = item.id)}
-      oncontextmenu={(e) => (c ? showMenu(e, containerMenu(c)) : showMenu(e, [{ label: 'Open', bold: true, run: item.run }]))}>
+      oncontextmenu={(e) => (c ? showMenu(e, containerMenu(c)) : showMenu(e, [{ label: t`Open`, bold: true, run: item.run }]))}>
       <span class="pic">
         {#if c}
           <AppIcon src={c.icon} />
@@ -198,7 +214,7 @@
     </button>
   {/each}
   {#if server.appsError}
-    <div class="notice"><Icon name="warning" /> {server.appsError}</div>
+    <div class="notice"><Icon name="warning" /> {tr(server.appsError)}</div>
   {/if}
 
   <div class="windows">
@@ -215,7 +231,7 @@
 <Taskbar />
 <ContextMenu />
 {#if !session.online || server.stats?.power.action === 'service'}
-  <div class="offline"><Icon name="warning" /> {server.stats?.power.action === 'service' ? 'Stevedore95 is restarting. Your apps keep running...' : 'Connection to the server lost. Trying again...'}</div>
+  <div class="offline"><Icon name="warning" /> {server.stats?.power.action === 'service' ? t`Stevedore95 is restarting. Your apps keep running...` : t`Connection to the server lost. Trying again...`}</div>
 {:else if planned}
   <div class="offline"><Icon name="warning" /> {planned}</div>
 {/if}

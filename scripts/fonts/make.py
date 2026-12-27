@@ -265,7 +265,7 @@ def outline(pix):
     return pen.glyph()
 
 
-def save(family, em, weight, glyphs, up, down, mono, notice):
+def save(family, em, weight, glyphs, up, down, mono, notice, file=None):
     names = ['.notdef'] + [f'u{ord(c):04X}' for c in glyphs]
     fb = FontBuilder(em * PIXEL, isTTF=True)
     fb.setupGlyphOrder(names)
@@ -288,7 +288,7 @@ def save(family, em, weight, glyphs, up, down, mono, notice):
     head.created = head.modified = 3_800_000_000  # the same input gives the same file
     head.macStyle = int(weight == 700)
     fb.font.recalcTimestamp = False
-    file = f"{'mono' if mono else 'sans'}{em}{'b' if weight == 700 else ''}.woff2"
+    file = file or f"{'mono' if mono else 'sans'}{em}{'b' if weight == 700 else ''}.woff2"
     fb.save(os.path.join(OUT, file))
     return f"@font-face {{ font-family: '{family}'; src: url('./{file}') format('woff2'); font-weight: {weight}; font-display: block; }}"
 
@@ -323,4 +323,5 @@ def main(lib):
         f.write('\n'.join(css) + '\n')
 
 
-main(sys.argv[1])
+if __name__ == '__main__':
+    main(sys.argv[1])

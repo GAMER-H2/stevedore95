@@ -1,5 +1,6 @@
 <script lang="ts">
   // Preview's music player, after the Windows 95 CD Player.
+  import { t } from '../lib/i18n'
   let { url, name, from, paused = $bindable(true), onerror, onended }: { url: string; name: string; from: number; paused?: boolean; onerror: (e: Event) => void; onended: () => void } = $props()
 
   const store = (k: string, or: number) => Number(localStorage.getItem(k) ?? or)
@@ -28,18 +29,18 @@
   <!-- svelte-ignore a11y_autoplay -->
   <audio bind:this={el} src={url} autoplay bind:paused bind:currentTime={time} bind:duration bind:volume onloadedmetadata={() => from && seek(from)} {onerror} onended={() => next && onended()}></audio>
   <div class="case panel">
-    <div class="lcd" aria-hidden="true"><span class="dim8">{long >= 3600 ? '8:88:88' : '88:88'}</span><span class="time">{show(time)}</span><span class="state">{paused ? (time ? 'Paused' : 'Stopped') : 'Playing'}</span></div>
+    <div class="lcd" aria-hidden="true"><span class="dim8">{long >= 3600 ? '8:88:88' : '88:88'}</span><span class="time">{show(time)}</span><span class="state">{paused ? (time ? t`Paused` : t`Stopped`) : t`Playing`}</span></div>
     <div class="track" title={name}>{name}</div>
-    <div class="row"><input type="range" class="grow" aria-label="Position" min="0" max={long || 1} step="any" disabled={!long} bind:value={() => time, seek} aria-valuetext={show(time)} /><span class="long">{long ? show(long) : '--:--'}</span></div>
+    <div class="row"><input type="range" class="grow" aria-label={t`Position`} min="0" max={long || 1} step="any" disabled={!long} bind:value={() => time, seek} aria-valuetext={show(time)} /><span class="long">{long ? show(long) : '--:--'}</span></div>
     <div class="row keys">
-      <button aria-label={paused ? 'Play' : 'Pause'} title="{paused ? 'Play' : 'Pause'} (Space)" class="wide" onclick={toggle}><svg class="px" width="12" height="12"><path d={paused ? 'M2 0l9 6-9 6z' : 'M1 0h4v12H1zM7 0h4v12H7z'} /></svg></button>
-      <button aria-label="Stop" title="Stop" onclick={stop}><svg class="px" width="12" height="12"><path d="M1 1h10v10H1z" /></svg></button>
-      <button aria-label="Back 10 seconds" title="Back 10 seconds" onclick={() => seek(time - 10)}><svg class="px" width="12" height="12"><path d="M6 0v12L0 6zM12 0v12L6 6z" /></svg></button>
-      <button aria-label="Forward 10 seconds" title="Forward 10 seconds" onclick={() => seek(time + 10)}><svg class="px" width="12" height="12"><path d="M0 0l6 6-6 6zM6 0l6 6-6 6z" /></svg></button>
+      <button aria-label={paused ? t`Play` : t`Pause`} title={`${paused ? t`Play` : t`Pause`} (${t`Space`})`} class="wide" onclick={toggle}><svg class="px" width="12" height="12"><path d={paused ? 'M2 0l9 6-9 6z' : 'M1 0h4v12H1zM7 0h4v12H7z'} /></svg></button>
+      <button aria-label={t`Stop`} title={t`Stop`} onclick={stop}><svg class="px" width="12" height="12"><path d="M1 1h10v10H1z" /></svg></button>
+      <button aria-label={t`Back 10 seconds`} title={t`Back 10 seconds`} onclick={() => seek(time - 10)}><svg class="px" width="12" height="12"><path d="M6 0v12L0 6zM12 0v12L6 6z" /></svg></button>
+      <button aria-label={t`Forward 10 seconds`} title={t`Forward 10 seconds`} onclick={() => seek(time + 10)}><svg class="px" width="12" height="12"><path d="M0 0l6 6-6 6zM6 0l6 6-6 6z" /></svg></button>
       <span class="grow"></span>
-      <label class="row">Volume: <input type="range" class="vol" min="0" max="1" step="0.01" bind:value={volume} /></label>
+      <label class="row">{t`Volume:`} <input type="range" class="vol" min="0" max="1" step="0.01" bind:value={volume} /></label>
     </div>
-    <label class="check"><input type="checkbox" bind:checked={next} />Play the next audio file in this folder afterwards</label>
+    <label class="check"><input type="checkbox" bind:checked={next} />{t`Play the next audio file in this folder afterwards`}</label>
   </div>
 </div>
 

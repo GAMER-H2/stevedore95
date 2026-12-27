@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import { post } from '../lib/api'
   import { showError } from '../lib/dialogs.svelte'
   import { follow } from '../lib/jobs.svelte'
@@ -15,15 +16,15 @@
       await follow(job)
       done()
     } catch (err) {
-      showError(err, 'Mount')
+      showError(err, t`Mount`)
     }
   }
 </script>
 
 <form class="body col" onsubmit={start}>
-  <p>{d.path} will appear as a folder on the server, now and at every startup. Nothing on it is changed.</p>
-  <div class="form"><label for="t{win.id}">Folder:</label><input id="t{win.id}" type="text" bind:value={target} /></div>
-  <p class="muted" style="margin-top: 10px">If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.</p>
+  <p>{t`${d.path} will appear as a folder on the server, now and at every startup. Nothing on it is changed.`}</p>
+  <div class="form"><label for="t{win.id}">{t`Folder:`}</label><input id="t{win.id}" type="text" bind:value={target} /></div>
+  <p class="muted" style="margin-top: 10px">{t`If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.`}</p>
   <span class="grow"></span>
-  <div class="row end"><button class="default">Mount</button><button type="button" onclick={() => close(win)}>Cancel</button></div>
+  <div class="row end"><button class="default">{t`Mount`}</button><button type="button" onclick={() => close(win)}>{t`Cancel`}</button></div>
 </form>

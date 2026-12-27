@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { isAdmin, session } from './session.svelte'
 import type { Container, Stack } from './types'
 import type { MenuItem } from '../ui/menu.svelte'
@@ -10,10 +11,10 @@ export function containerMenu(c: Parameters<typeof launch>[0]): MenuItem[] {
   const stack = stackOf(c)
   const run = isAdmin() || !!session.user?.runApps
   return [
-    { label: 'Open', bold: true, run: () => launch(c) },
+    { label: t`Open`, bold: true, run: () => launch(c) },
     null,
-    up ? { label: 'Stop', disabled: !run, run: () => containerAction(c, 'stop') } : { label: 'Start', disabled: !run, run: () => containerAction(c, 'start') },
-    { label: 'Restart', disabled: !up || !run, run: () => containerAction(c, 'restart') },
+    up ? { label: t`Stop`, disabled: !run, run: () => containerAction(c, 'stop') } : { label: t`Start`, disabled: !run, run: () => containerAction(c, 'start') },
+    { label: t`Restart`, disabled: !up || !run, run: () => containerAction(c, 'restart') },
     ...(isAdmin() ? adminItems(c, up, stack) : []),
   ]
 }
@@ -21,12 +22,12 @@ export function containerMenu(c: Parameters<typeof launch>[0]): MenuItem[] {
 function adminItems(c: Container, up: boolean, stack?: Stack): MenuItem[] {
   return [
     null,
-    { label: 'View log', run: () => logs(c) },
-    { label: 'Open terminal', disabled: !up, run: () => shell(c) },
-    { label: 'Edit compose file', disabled: !stack?.managed, run: () => stack && editStack(stack.name) },
-    { label: c.update ? 'Update (new version available)' : 'Update', disabled: !stack?.managed, run: () => stack && stackAction(stack, 'update') },
+    { label: t`View log`, run: () => logs(c) },
+    { label: t`Open terminal`, disabled: !up, run: () => shell(c) },
+    { label: t`Edit compose file`, disabled: !stack?.managed, run: () => stack && editStack(stack.name) },
+    { label: c.update ? t`Update (new version available)` : t`Update`, disabled: !stack?.managed, run: () => stack && stackAction(stack, 'update') },
     null,
-    { label: 'Remove...', disabled: !!stack && !stack.managed, run: () => (stack ? removeStack(stack) : removeContainer(c)) },
-    { label: 'Properties', run: () => properties(c) },
+    { label: t`Remove...`, disabled: !!stack && !stack.managed, run: () => (stack ? removeStack(stack) : removeContainer(c)) },
+    { label: t`Properties`, run: () => properties(c) },
   ]
 }

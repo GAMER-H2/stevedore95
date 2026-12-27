@@ -6,7 +6,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 
 - **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates.
 - **Internet Explorer:** an app store with 35 ready-made apps. You can also paste your own compose file.
-- **File Explorer:** browse, upload (also whole folders, by dragging them in), download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
+- **File Explorer:** folders in tabs or in windows of their own; browse, upload (also whole folders, by dragging them in), download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
 - **My Computer:** disks and their health, [merged drives](#disks), RAID, formatting and mounting. A setup wizard suggests a layout for your disks and says what would be erased.
 - **File Sharing:** open folders of the server on Windows, Mac and Linux computers, on your network or over a VPN.
 - **Backups:** copy folders to another disk, a USB drive or another computer on a schedule, and give your other computers a place to back up to.
@@ -16,6 +16,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar and a clock that can show seconds, the day and the date (Settings > Display).
 - **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
 - **Any screen:** zoom in with the browser, or pick a size in Settings > Display. Text, icons and lines are redrawn on whole pixels, so they stay sharp.
+- **Languages:** English (UK and US), German, Spanish, French, Japanese, Korean and Simplified Chinese, with pixel fonts to match. Each user picks their own in Settings > Display; by default it follows the browser. There is also Wingdings.
 - **Wallpapers and screen savers:** pictures, animated GIFs and MP4 or WebM videos, uploaded or picked from the server, with optional effects such as bouncing bubbles, a DVD logo and flying toasters on top. Each user has their own.
 - **Start search:** open the Start menu and type, or press Alt+Shift+Space, to find programs, apps, settings and actions, or to work out a sum. Right-click a program to pin it to the taskbar.
 - **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
@@ -132,6 +133,8 @@ Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If 
 | `web` | the desktop (Svelte) |
 | `catalog` | store apps, one compose file each |
 
-The pixel fonts in `web/src/ui/fonts` are made by `scripts/fonts/make.py`; the top of that file says how to run it.
+The pixel fonts in `web/src/ui/fonts` are made by `scripts/fonts/make.py` and `more.py`; the top of those files says how to run them.
+
+Texts are written in British English in the code, as `` t`Copy` ``, and translated in `web/src/lang`. A test finds texts without a translation. For another language, add a file there and its name in `web/src/lib/i18n.ts` and `internal/store/users.go`.
 
 To add a store app, copy a file in `catalog`, edit its `x-stevedore95` block, and run `make test check-catalog`.

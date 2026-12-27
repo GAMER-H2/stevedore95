@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tr } from '../lib/i18n'
   import { get, q } from '../lib/api'
   import { duration } from '../lib/format'
   import type { Health } from '../lib/types'
@@ -11,15 +12,15 @@
 </script>
 
 <div class="body">
-  {#if error}<p>{error}</p>{:else if !h}<p>Asking the disk...</p>
+  {#if error}<p>{error}</p>{:else if !h}<p>{t`Asking the disk...`}</p>
   {:else}
     <div class="row" style="gap: 12px; margin-bottom: 14px"><Icon size={32} name={h.verdict === 'unknown' ? 'question' : h.verdict === 'ok' ? 'info' : h.verdict === 'fail' ? 'error' : 'warning'} />
-      <b>{h.reason}</b></div>
+      <b>{tr(h.reason)}</b></div>
     <div class="form">
-      <span>Temperature:</span><span>{h.temp ? `${h.temp}°C` : 'unknown'}</span>
-      <span>Powered on:</span><span>{h.hours ? duration(h.hours * 3600) : 'unknown'}</span>
-      {#if h.nvme}<span>Rated life used:</span><span>{h.worn}%</span><span>Errors:</span><span>{h.errors}</span>
-      {:else}<span>Replaced sectors:</span><span>{h.reallocated}</span><span>Unreadable sectors:</span><span>{h.pending}</span>{/if}
+      <span>{t`Temperature:`}</span><span>{h.temp ? `${h.temp}°C` : t`unknown`}</span>
+      <span>{t`Powered on:`}</span><span>{h.hours ? duration(h.hours * 3600) : t`unknown`}</span>
+      {#if h.nvme}<span>{t`Rated life used:`}</span><span>{h.worn}%</span><span>{t`Errors:`}</span><span>{h.errors}</span>
+      {:else}<span>{t`Replaced sectors:`}</span><span>{h.reallocated}</span><span>{t`Unreadable sectors:`}</span><span>{h.pending}</span>{/if}
     </div>
     {#if h.message}<p class="muted" style="margin-top: 12px">{h.message}</p>{/if}
   {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
   // Shows a PDF as a column of pages. Loaded with import(), as PDF.js is large.
+  import { t } from '../lib/i18n'
   import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
   import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
   import { password } from '../lib/dialogs.svelte'
@@ -25,9 +26,9 @@
     })
     let live = true
     task.onPassword = async (use: (p: string) => void, reason: number) => {
-      const p = await password(reason === 2 ? `That password didn't work.\n\nPassword for ${name}:` : `${name} is protected.\n\nPassword:`, 'Preview')
+      const p = await password(reason === 2 ? t`That password didn't work.\n\nPassword for ${name}:` : t`${name} is protected.\n\nPassword:`, t`Preview`)
       if (!live) return
-      if (p === null) onerror(new Error('This PDF needs a password.'))
+      if (p === null) onerror(new Error(t`This PDF needs a password.`))
       else use(p)
     }
     task.promise.then(async (d) => {
@@ -64,7 +65,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="pages" bind:this={box} bind:clientWidth={width} onscroll={scrolled} tabindex="0" role="document" aria-label={name}>
-  {#if doc && box}{#each { length: pages } as _, i (i)}<PdfPage {doc} n={i + 1} {first} {scale} root={box} />{/each}{:else}<p>Loading...</p>{/if}
+  {#if doc && box}{#each { length: pages } as _, i (i)}<PdfPage {doc} n={i + 1} {first} {scale} root={box} />{/each}{:else}<p>{t`Loading...`}</p>{/if}
 </div>
 
 <style>

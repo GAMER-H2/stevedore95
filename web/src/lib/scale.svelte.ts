@@ -1,6 +1,9 @@
 // Applies the size from scale.ts to the page, and follows the browser's zoom.
+import { language } from './i18n'
 import { fit, lineOf } from './scale'
 
+/** Many characters are drawn differently in China and Japan. Korean is in both fonts. */
+const east = language === 'zh' || (language !== 'ja' && navigator.languages.find((l) => /^(ja|zh)/.test(l))?.startsWith('zh')) ? 'zh' : 'ja'
 const KEY = 's95-size' // for this browser only: another computer has another display
 const stored = () => Number(localStorage.getItem(KEY)) || 1
 
@@ -12,6 +15,8 @@ export const scale = $state({
   k: 1,
   /** Browser pixels for each pixel of the page. Mouse positions have to be divided by this. */
   z: 1,
+  /** The font for Chinese, Japanese and Korean. */
+  east: '',
   /** The page. */
   w: innerWidth, h: innerHeight,
 })
@@ -35,11 +40,14 @@ function measure() {
   const ratio = devicePixelRatio || 1
   const { u, em } = fit(ratio, scale.size, matchMedia('(pointer: coarse)').matches)
   const line = lineOf(u), k = u / line, z = line / ratio, w = Math.ceil(innerWidth / z - 0.01), h = Math.ceil(innerHeight / z - 0.01)
-  Object.assign(scale, { u, em, line, k, z, w, h })
+  Object.assign(scale, { east: `'W95 ${east} ${em}'`, u, em, line, k, z, w, h })
   const glyph = Math.floor(u + 0.4) / line
   const root = document.documentElement
+  const signs = language === 'wingdings' ? `'W95 Wingdings ${em}', ` : ''
   const vars = {
-    '--ui': `'W95 ${em}'`, '--mono': `'W95 Mono ${em}'`,
+    '--web': signs || ' ',
+    '--plain': `'W95 ${em}', ${scale.east}`, '--mono': `'W95 Mono ${em}', ${scale.east}`,
+    '--ui': `${signs}'W95 ${em}', ${scale.east}`,
     '--k': k, '--glyph': glyph, '--vh': `${h}px`, '--drop': drop(glyph),
   }
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, String(v))

@@ -1,5 +1,6 @@
 <script lang="ts">
   // Start search: type a few letters and press Enter, like Spotlight.
+  import { t } from '../lib/i18n'
   import { tick } from 'svelte'
   import { containerAction, launch, logs } from '../lib/actions'
   import { logoff, shutdown } from '../lib/power'
@@ -33,34 +34,34 @@
     }
   })()
 
-  const setting = (tab: string, label: string, words: string): Found => ({ id: 'set:' + tab, label, words: words + ' settings', kind: 'Settings', icon: 'settings', run: () => openSettings(tab) })
-  const act = (id: string, label: string, icon: IconName, run: () => unknown, words = ''): Found => ({ id, label, icon, run, words, kind: 'Action' })
-  const own = $derived<Found[]>(programs().map((p) => ({ ...p, kind: 'Program', pin: true })))
+  const setting = (tab: string, label: string, words: string): Found => ({ id: 'set:' + tab, label, words: words + ' settings', kind: t`Settings`, icon: 'settings', run: () => openSettings(tab) })
+  const act = (id: string, label: string, icon: IconName, run: () => unknown, words = ''): Found => ({ id, label, icon, run, words, kind: t`Action` })
+  const own = $derived<Found[]>(programs().map((p) => ({ ...p, kind: t`Program`, pin: true })))
   const items = $derived<Found[]>([
     ...own,
-    ...server.containers.map((c) => ({ id: 'app:' + c.name, label: c.title, words: c.name, kind: c.state === 'running' ? 'App' : 'App, not running', app: c, run: () => launch(c) })),
-    setting('Display', 'Wallpaper and Colours', 'display background desktop clock pattern'),
-    setting('Screen Saver', 'Screen Saver', 'effect bubbles dvd toasters stars pipes'),
-    setting('Windows', 'Window Settings', 'tiling outline drag'),
-    setting('Keyboard', 'Keyboard Shortcuts', 'keys hotkeys'),
-    setting('Sounds', 'Sounds and Volume', 'audio mute'),
-    setting('Password', 'Change Password', 'login'),
-    setting('About', 'About Stevedore95', 'version system information'),
+    ...server.containers.map((c) => ({ id: 'app:' + c.name, label: c.title, words: c.name, kind: c.state === 'running' ? t`App` : t`App, not running`, app: c, run: () => launch(c) })),
+    setting(t`Display`, t`Wallpaper and Colours`, 'display wallpaper colours colors language background desktop clock pattern'),
+    setting(t`Screen Saver`, t`Screen Saver`, 'screen saver effect bubbles dvd toasters stars pipes'),
+    setting(t`Windows`, t`Window Settings`, 'window tiling outline drag'),
+    setting(t`Keyboard`, t`Keyboard Shortcuts`, 'keyboard shortcuts keys hotkeys'),
+    setting(t`Sounds`, t`Sounds and Volume`, 'sounds volume audio mute'),
+    setting(t`Password`, t`Change Password`, 'change password login'),
+    setting(t`About`, t`About Stevedore95`, 'about version system information'),
     ...(isAdmin() ? [
-      setting('General', 'Server Name and Folders', 'general media terminal account'),
-      { ...setting('Apps', 'Add/Remove Programs', 'apps update uninstall'), icon: 'programs' as const },
-      setting('Docker', 'Docker Settings', 'images clean up prune'),
-      setting('Accounts', 'User Accounts', 'people permissions'),
+      setting(t`General`, t`Server Name and Folders`, 'general server name folders media terminal account'),
+      { ...setting(t`Apps`, t`Add/Remove Programs`, 'add remove programs apps update uninstall'), icon: 'programs' as const },
+      setting(t`Docker`, t`Docker Settings`, 'docker images clean up prune'),
+      setting(t`Accounts`, t`User Accounts`, 'user accounts people permissions'),
     ] : []),
-    act('desktop', 'Show Desktop', 'computer', showDesktop, 'minimise all'),
-    act('tiling', server.settings?.tiling ? 'Turn Off Auto Tiling' : 'Turn On Auto Tiling', 'programs', () => setTilingPref(!server.settings?.tiling), 'tile windows'),
-    act('logoff', 'Log Off', 'logoff', logoff, 'logout sign out exit'),
-    ...(isAdmin() ? [act('shutdown', 'Shut Down or Restart Server', 'shutdown', shutdown, 'reboot power poweroff turn off')] : []),
+    act('desktop', t`Show Desktop`, 'computer', showDesktop, 'show desktop minimise minimize all'),
+    act('tiling', server.settings?.tiling ? t`Turn Off Auto Tiling` : t`Turn On Auto Tiling`, 'programs', () => setTilingPref(!server.settings?.tiling), 'auto tiling tile windows'),
+    act('logoff', t`Log Off`, 'logoff', logoff, 'log off logout sign out exit'),
+    ...(isAdmin() ? [act('shutdown', t`Shut Down or Restart Server`, 'shutdown', shutdown, 'shut down restart server reboot power poweroff turn off')] : []),
     ...(isAdmin() || session.user?.runApps ? server.containers.flatMap((c) => {
-      const verbs = c.state === 'running' ? (['Restart', 'Stop'] as const) : (['Start'] as const)
-      return verbs.map((v) => ({ id: `${v}:${c.name}`, label: `${v} ${c.title}`, words: c.name, verb: true, kind: 'Action', app: c, run: () => containerAction(c, v.toLowerCase() as 'start') }))
+      const verbs = c.state === 'running' ? ([['restart', t`Restart`], ['stop', t`Stop`]] as const) : ([['start', t`Start`]] as const)
+      return verbs.map(([id, v]) => ({ id: `${id}:${c.name}`, label: `${v} ${c.title}`, words: `${id} ${c.name}`, verb: true, kind: t`Action`, app: c, run: () => containerAction(c, id) }))
     }) : []),
-    ...(isAdmin() ? server.containers.map((c) => ({ id: 'Log:' + c.name, label: `Log of ${c.title}`, words: c.name, verb: true, kind: 'Action', app: c, run: () => logs(c) })) : []),
+    ...(isAdmin() ? server.containers.map((c) => ({ id: 'log:' + c.name, label: t`Log of ${c.title}`, words: `log ${c.name}`, verb: true, kind: t`Action`, app: c, run: () => logs(c) })) : []),
   ])
 
   const found = $derived.by<Found[]>(() => {
@@ -68,8 +69,8 @@
     if (!q) return items.filter((i) => used[i.id]).sort((a, b) => used[b.id]! - used[a.id]!).slice(0, 5).concat(own).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).slice(0, 12)
     const sum = calculate(q)
     return [
-      ...(sum !== null ? [{ id: 'sum', label: `= ${sum}`, kind: 'Calculator', icon: 'file' as const, run: () => {} }] : []),
-      ...(q.startsWith('/') ? [{ id: 'path', label: q, kind: 'Open folder', icon: 'folder' as const, run: () => open('explorer', { path: q }, { title: q, icon: 'folder' }) }] : []),
+      ...(sum !== null ? [{ id: 'sum', label: `= ${sum}`, kind: t`Calculator`, icon: 'file' as const, run: () => {} }] : []),
+      ...(q.startsWith('/') ? [{ id: 'path', label: q, kind: t`Open folder`, icon: 'folder' as const, run: () => open('explorer', { path: q }, { title: q, icon: 'folder' }) }] : []),
       ...rank(q, items, used),
     ]
   })
@@ -114,19 +115,19 @@
   }
 </script>
 
-<div class="find" role="dialog" aria-label="Search">
-  <div class="title"><Icon name="search" /><span class="grow">Search</span><button class="x" aria-label="Close" onclick={() => shut(true)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button></div>
+<div class="find" role="dialog" aria-label={t`Search`}>
+  <div class="title"><Icon name="search" /><span class="grow">{t`Search`}</span><button class="x" aria-label={t`Close`} onclick={() => shut(true)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button></div>
   <div class="row ask"><input bind:this={input} type="text" bind:value={query} oninput={() => ((at = 0), list?.scrollTo(0, 0))} onkeydown={key} {@attach focus}
-    aria-label="Search" placeholder="Type a program, app or setting" role="combobox" aria-expanded="true" aria-controls="s95-found" aria-activedescendant={found[at] ? `s95-f${at}` : undefined} autocomplete="off" autocapitalize="off" spellcheck="false" /></div>
-  <div class="sunken results" id="s95-found" role="listbox" aria-label="Results" tabindex="-1" bind:this={list} onmousedown={(e) => e.preventDefault()}>
+    aria-label={t`Search`} placeholder={t`Type a program, app or setting`} role="combobox" aria-expanded="true" aria-controls="s95-found" aria-activedescendant={found[at] ? `s95-f${at}` : undefined} autocomplete="off" autocapitalize="off" spellcheck="false" /></div>
+  <div class="sunken results" id="s95-found" role="listbox" aria-label={t`Results`} tabindex="-1" bind:this={list} onmousedown={(e) => e.preventDefault()}>
     {#each found as f, i (f.id)}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div id="s95-f{i}" role="option" tabindex="-1" aria-selected={i === at} class={['hit', { sel: i === at, big: i === 0 && query.trim() }]} onpointermove={() => (at = i)} onclick={() => choose(f)}
-        oncontextmenu={(e) => (f.pin ? showMenu(e, [{ label: 'Open', bold: true, run: () => choose(f) }, null, pinItem(f.id)]) : e.preventDefault())}>
+        oncontextmenu={(e) => (f.pin ? showMenu(e, [{ label: t`Open`, bold: true, run: () => choose(f) }, null, pinItem(f.id)]) : e.preventDefault())}>
         {#if f.app}<AppIcon src={f.app.icon} size={i === 0 && query.trim() ? 32 : 16} />{:else}<Icon name={f.icon!} size={i === 0 && query.trim() ? 32 : 16} />{/if}
         <span class="grow name">{f.label}</span><span class="kind">{f.kind}</span>
       </div>
-    {:else}<p class="none">Nothing found for "{query.trim()}".</p>{/each}
+    {:else}<p class="none">{t`Nothing found for "${query.trim()}".`}</p>{/each}
   </div>
 </div>
 

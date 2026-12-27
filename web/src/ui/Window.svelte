@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import type { Component } from 'svelte'
   import { d, scale } from '../lib/scale.svelte'
   import { server } from '../lib/state.svelte'
@@ -123,7 +124,7 @@
 </script>
 
 <div
-  class={['window', { max: win.max }]} role="dialog" aria-label={win.title} tabindex="-1"
+  class={['window', { max: win.max }]} data-win={win.id} role="dialog" aria-label={win.title} tabindex="-1"
   style:display={win.min ? 'none' : 'flex'} style:z-index={shift ? 3e6 : tile && !win.max ? win.z : win.z + 1e6}
   style:translate={shift ? `${shift[0]}px ${shift[1]}px` : null}
   style:left="{whole(rect.x)}px" style:top="{whole(rect.y)}px" style:width="{whole(rect.w)}px" style:height="{whole(rect.h)}px"
@@ -133,9 +134,9 @@
   <div class={['title', { active }]} onpointerdown={drag} ondblclick={(e) => !win.fixed && !(e.target as HTMLElement).closest('button') && (win.max = !win.max)}>
     <Icon name={win.icon} />
     <span>{win.title}</span>
-    <button aria-label="Minimise" onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
+    <button aria-label={t`Minimise`} onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
     {#if !win.fixed}
-      <button aria-label={win.max ? 'Restore' : 'Maximise'} onclick={() => (win.max = !win.max)}>
+      <button aria-label={win.max ? t`Restore` : t`Maximise`} onclick={() => (win.max = !win.max)}>
         {#if win.max}
           <svg class="px" width="8" height="9"><path fill-rule="evenodd" d="M2 0h6v6H6v3H0V3h2zM3 2v1h3v2h1V2zM1 5v3h4V5z" /></svg>
         {:else}
@@ -143,7 +144,7 @@
         {/if}
       </button>
     {/if}
-    <button class="x" aria-label="Close" onclick={() => close(win)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button>
+    <button class="x" aria-label={t`Close`} onclick={() => close(win)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button>
   </div>
   <div class="content"><Content {win} {...win.props} /></div>
   {#if !win.fixed && !win.max}

@@ -1,5 +1,6 @@
 <script lang="ts">
   // A text editor with syntax colours. Loaded with import(), as CodeMirror is large.
+  import { t as say } from '../lib/i18n'
   import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
   import { HighlightStyle, LanguageDescription, bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
   import { languages } from '@codemirror/language-data'
@@ -43,7 +44,7 @@
     doc: text,
     extensions: [
       EditorState.lineSeparator.of(lineBreakOf(text)), indentUnit.of(indentOf(text)), EditorState.tabSize.of(4),
-      EditorState.phrases.of({ next: 'Next', previous: 'Previous', all: 'Select all', 'match case': 'Match case', regexp: 'Pattern', 'by word': 'Whole words', replace: 'Replace', 'replace all': 'Replace all', 'Go to line': 'Go to line' }),
+      EditorState.phrases.of({ next: say`Next`, previous: say`Previous`, all: say`Select all`, 'match case': say`Match case`, regexp: say`Pattern`, 'by word': say`Whole words`, replace: say`Replace`, 'replace all': say`Replace all`, 'Go to line': say`Go to line` }),
       lineNumbers(), foldGutter({ openText: '-', closedText: '+' }), highlightSpecialChars(), history(), drawSelection(), rectangularSelection(), indentOnInput(), bracketMatching(),
       highlightActiveLine(), highlightActiveLineGutter(), highlightSelectionMatches(), search({ top: true }), syntaxHighlighting(colours),
       keymap.of([{ key: 'Mod-s', run: () => (onsave?.(), true) }, indentWithTab, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap]),
@@ -86,7 +87,7 @@
     const p = path, name = special(p, v.state.sliceDoc(0, 5000))
     const file = p.split('/').pop()!
     const found = name ? LanguageDescription.matchLanguageName(languages, name) : LanguageDescription.matchFilename(languages, file) ?? LanguageDescription.matchFilename(languages, file.toLowerCase())
-    language = found?.name ?? 'Plain text'
+    language = found?.name ?? say`Plain text`
     info(v.state)
     // Without its language, the text is still there, only without colours.
     const support = await found?.load().catch(() => undefined)

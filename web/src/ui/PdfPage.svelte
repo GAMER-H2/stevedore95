@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs'
   import { scale as display } from '../lib/scale.svelte'
   let { doc, n, first, scale, root }: { doc: PDFDocumentProxy; n: number; first: { w: number; h: number }; scale: number; root: HTMLElement } = $props()
@@ -43,7 +44,7 @@
   })
 </script>
 
-<div class="page" bind:this={el} role="img" aria-label="Page {n}" style:width="{size.w * scale}px" style:height="{size.h * scale}px"></div>
+<div class="page" bind:this={el} role="img" aria-label={t`Page ${n}`} style:width="{size.w * scale}px" style:height="{size.h * scale}px"></div>
 
 <style>
   .page { flex: none; margin: 0 auto; background: #fff; box-shadow: 0 0 0 1px #000, 3px 3px 0 #0006; }

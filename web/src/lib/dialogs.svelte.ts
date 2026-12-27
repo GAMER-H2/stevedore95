@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import type { IconName } from '../ui/icons'
 import { play, type SoundEvent } from './sounds.svelte'
 
@@ -34,21 +35,21 @@ function show(d: Omit<Dialog, 'id' | 'resolve'>): Promise<{ button: string | nul
 }
 
 export const alert = (message: string, title = 'Stevedore95', icon: IconName = 'info') =>
-  show({ title, message, icon, buttons: ['OK'] }).then(() => {})
+  show({ title, message, icon, buttons: [t`OK`] }).then(() => {})
 
-export const showError = (e: unknown, title = 'Error') => alert((e instanceof Error ? e.message : String(e)).replace(/^./, (c) => c.toUpperCase()), title, 'error')
+export const showError = (e: unknown, title = t`Error`) => alert((e instanceof Error ? e.message : String(e)).replace(/^./, (c) => c.toUpperCase()), title, 'error')
 
-export const confirm = (message: string, title: string, ok = 'Yes', icon: IconName = 'question') =>
-  show({ title, message, icon, buttons: [ok, ok === 'Yes' ? 'No' : 'Cancel'] }).then((r) => r.button === ok)
+export const confirm = (message: string, title: string, ok = t`Yes`, icon: IconName = 'question') =>
+  show({ title, message, icon, buttons: [ok, ok === t`Yes` ? t`No` : t`Cancel`] }).then((r) => r.button === ok)
 
 export const choose = (message: string, title: string, buttons: string[], icon: IconName = 'question') =>
   show({ title, message, icon, buttons }).then((r) => r.button)
 
 export const confirmCheck = (message: string, title: string, ok: string, check: string, icon: IconName = 'warning') =>
-  show({ title, message, icon, buttons: [ok, 'Cancel'], check: { label: check, value: false } }).then((r) => ({ ok: r.button === ok, checked: r.checked }))
+  show({ title, message, icon, buttons: [ok, t`Cancel`], check: { label: check, value: false } }).then((r) => ({ ok: r.button === ok, checked: r.checked }))
 
 export const password = (message: string, title: string) =>
-  show({ title, message, icon: 'question', buttons: ['OK', 'Cancel'], input: { value: '', password: true } }).then((r) => (r.button === 'OK' ? r.value : null))
+  show({ title, message, icon: 'question', buttons: [t`OK`, t`Cancel`], input: { value: '', password: true } }).then((r) => (r.button === 'OK' ? r.value : null))
 
 export const prompt = (message: string, title: string, value = '') =>
-  show({ title, message, icon: 'question', buttons: ['OK', 'Cancel'], input: { value } }).then((r) => (r.button === 'OK' ? r.value : null))
+  show({ title, message, icon: 'question', buttons: [t`OK`, t`Cancel`], input: { value } }).then((r) => (r.button === 'OK' ? r.value : null))

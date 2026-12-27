@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import { launch } from '../lib/actions'
   import { dateText, timeText } from '../lib/clock'
   import { serverTime } from '../lib/time.svelte'
@@ -34,9 +35,9 @@
   const entries = $derived<(Program | null)[]>([
     ...programs().filter((p) => !inner.has(p.id)),
     null,
-    { id: '', label: 'Search...', icon: 'search', run: () => (wm.search = '') },
-    { id: '', label: `Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },
-    ...(isAdmin() ? [{ id: '', label: 'Shut Down...', icon: 'shutdown' as const, run: shutdown }] : []),
+    { id: '', label: t`Search...`, icon: 'search', run: () => (wm.search = '') },
+    { id: '', label: t`Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },
+    ...(isAdmin() ? [{ id: '', label: t`Shut Down...`, icon: 'shutdown' as const, run: shutdown }] : []),
   ])
   /** The clock opens the calendar, and closes it again. */
   function calendar() {
@@ -82,58 +83,59 @@
       <div class="side"><span><b>Stevedore</b>95</span></div>
       <div class="entries">
         <button class={{ open: more }} aria-expanded={more} onclick={(e) => (more = (e as unknown as PointerEvent).pointerType === 'mouse' || !more)} onpointerenter={(e) => e.pointerType === 'mouse' && (more = true)}>
-          <Icon name="programs" size={big} /><span class="grow">Programs</span><svg class="px" width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" fill="currentColor" /></svg>
+          <Icon name="programs" size={big} /><span class="grow">{t`Programs`}</span><svg class="px" width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" fill="currentColor" /></svg>
         </button>
         {#each entries as e, i (i)}
-          {#if e}<button onclick={() => pick(e.run)} onpointerenter={(ev) => ev.pointerType === 'mouse' && (more = false)} oncontextmenu={(ev) => (e.id ? showMenu(ev, [{ label: 'Open', bold: true, run: () => pick(e.run) }, null, pinItem(e.id)]) : ev.preventDefault())}><Icon name={e.icon} size={big} />{e.label}</button>{:else}<hr />{/if}
+          {#if e}<button onclick={() => pick(e.run)} onpointerenter={(ev) => ev.pointerType === 'mouse' && (more = false)} oncontextmenu={(ev) => (e.id ? showMenu(ev, [{ label: t`Open`, bold: true, run: () => pick(e.run) }, null, pinItem(e.id)]) : ev.preventDefault())}><Icon name={e.icon} size={big} />{e.label}</button>{:else}<hr />{/if}
         {/each}
       </div>
       {#if more}
         <div class="programs panel">
           {#each programs().filter((p) => inner.has(p.id)) as p (p.id)}
-            <button onclick={() => pick(p.run)} oncontextmenu={(e) => showMenu(e, [{ label: 'Open', bold: true, run: () => pick(p.run) }, null, pinItem(p.id)])}><Icon name={p.icon} />{p.label}</button>
+            <button onclick={() => pick(p.run)} oncontextmenu={(e) => showMenu(e, [{ label: t`Open`, bold: true, run: () => pick(p.run) }, null, pinItem(p.id)])}><Icon name={p.icon} />{p.label}</button>
           {/each}<hr />
           {#each server.containers.filter((c) => c.web) as c (c.id)}
             <button class={{ dim: c.state !== 'running' }} onclick={() => pick(() => launch(c))}><AppIcon src={c.icon} size={16} />{c.title}</button>
-          {:else}<button disabled>(No apps yet)</button>{/each}
+          {:else}<button disabled>{t`(No apps yet)`}</button>{/each}
           {#if isAdmin()}<hr />
-          <button onclick={() => pick(() => openSettings('Apps'))}><Icon name="programs" />Add/Remove Programs</button>{/if}
+          <button onclick={() => pick(() => openSettings(t`Apps`))}><Icon name="programs" />{t`Add/Remove Programs`}</button>{/if}
         </div>
       {/if}
     </nav>
   {/if}
   {#if wm.search !== null}<StartSearch />{/if}
-  <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={start}><Icon name="logo" /><b>Start</b></button>
+  <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={start}><Icon name="logo" /><b>{t`#taskbar Start`}</b></button>
   <div class="sep"></div>
   {#if pins().length}
-    <div class="pins" role="toolbar" aria-label="Pinned programs">
+    <div class="pins" role="toolbar" aria-label={t`Pinned programs`}>
       {#each pins() as p (p.id)}<button class="tool" title={p.label} aria-label={p.label} onclick={p.run} oncontextmenu={(e) => showMenu(e, pinMenu(p))}><Icon name={p.icon} /></button>{/each}
     </div>
     <div class="sep"></div>
   {/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="tasks" oncontextmenu={(e) => e.target === e.currentTarget && showMenu(e, [{ label: 'Show Desktop', run: showDesktop }, { label: server.settings?.tiling ? 'Turn Off Auto Tiling' : 'Tile Windows Automatically', run: () => setTilingPref(!server.settings?.tiling) }, null, { label: 'Task Manager', run: () => openOnce('tasks') }])}>
+  <div class="tasks" oncontextmenu={(e) => e.target === e.currentTarget && showMenu(e, [{ label: t`Show Desktop`, run: showDesktop }, { label: server.settings?.tiling ? t`Turn Off Auto Tiling` : t`Tile Windows Automatically`, run: () => setTilingPref(!server.settings?.tiling) }, null, { label: t`Task Manager`, run: () => openOnce('tasks') }])}>
     {#each wm.windows as w (w.id)}
       <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} onclick={() => task(w)}
-        oncontextmenu={(e) => showMenu(e, [{ label: w.min ? 'Restore' : 'Minimise', run: () => (w.min ? focus(w) : minimise(w)) }, ...pinTask(w), null, { label: 'Close', bold: true, run: () => close(w) }])}>
+        oncontextmenu={(e) => showMenu(e, [{ label: w.min ? t`Restore` : t`Minimise`, run: () => (w.min ? focus(w) : minimise(w)) }, ...pinTask(w), null, { label: t`Close`, bold: true, run: () => close(w) }])}>
         <Icon name={w.icon} /><span>{w.title}</span>
       </button>
     {/each}
   </div>
-  {#if s?.alerts}<button class="tool alert" title="{s.alerts} {s.alerts === 1 ? 'thing needs' : 'things need'} attention" aria-label="Alerts" onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
+  {#if s?.alerts}<button class="tool alert" title={s.alerts === 1 ? t`1 thing needs attention` : t`${s.alerts} things need attention`} aria-label={t`Alerts`} onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
   <div class="notify">
-  {#if updates}<button class="updates" title={updates.text} aria-label="Updates" onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Updater', bold: true, run: () => openOnce('updater') }, { label: 'Check for Updates Now', run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button><div class="sep"></div>{/if}
-  <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Task Manager', run: () => openOnce('tasks') }, { label: 'Show Desktop', run: showDesktop }])}
-    title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s` : ''}>
+  {#if updates}<button class="updates" title={updates.text} aria-label={t`Updates`} onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: t`Open Updater`, bold: true, run: () => openOnce('updater') }, { label: t`Check for Updates Now`, run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button><div class="sep"></div>{/if}
+  <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: t`System Monitor`, bold: true, run: () => openOnce('monitor') }, { label: t`Task Manager`, run: () => openOnce('tasks') }, { label: t`Show Desktop`, run: showDesktop }])}
+    title={s ? t`CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s` : ''}>
     {#if s}
-      {#each [['CPU', cpu], ['RAM', ram], ['HDD', disk]] as [name, value] (name)}
+      {#each [[t`CPU`, cpu], [t`RAM`, ram], [t`HDD`, disk]] as [name, value] (name)}
         <span class="stat"><span class="name">{name}</span><span class={['meter', { hot: Number(value) >= 90 }]}><i style:height="{value}%"></i></span><span class="num fixed" data-room="100%">{value}%</span></span>
       {/each}
       {#if s.temp}<span class="temp fixed" data-room="00°C">{Math.round(s.temp)}°C</span>{/if}
     {/if}
   </button>
   <div class="sep"></div>
-  <button class="tray when" title="{day}&#10;Server time" onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Calendar', bold: true, run: () => openOnce('calendar') }, { label: 'Clock Settings', run: () => openSettings('Display') }])}>
+  <button class="tray when" title={`${day}
+${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ label: t`Open Calendar`, bold: true, run: () => openOnce('calendar') }, { label: t`Clock Settings`, run: () => openSettings(t`Display`) }])}>
     {#if shownDate}<span class="date">{shownDate}</span>{/if}
     <span class="clock"><Time text={clock} /></span>
   </button>
@@ -159,10 +161,10 @@
   .meter i { width: 100%; background: #00ff00; } .meter.hot i { background: #ff0000; }
   .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }
   .clock { white-space: pre; } .date, .clock { white-space: nowrap; }
-  .start { position: absolute; width: 208px; left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
+  .start { position: absolute; width: max-content; min-width: 208px; max-width: calc(100% - 4px); left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
   .side { width: 22px; background: linear-gradient(#000080, #1084d0); position: relative; }
   .side span { position: absolute; left: 2px; bottom: 6px; writing-mode: vertical-rl; rotate: 180deg; color: #fff; font: 17px Arial, sans-serif; letter-spacing: -.5px; }
-  .entries { flex: 1; min-width: 0; }
+  .entries { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .entries button { overflow: hidden; }
   .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; box-shadow: none; outline: 0; min-height: 36px; padding: 2px 10px 2px 6px; gap: 9px; }
   :global(.h450) .entries button { min-height: 22px; }

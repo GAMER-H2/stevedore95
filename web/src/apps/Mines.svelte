@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import { d } from '../lib/scale.svelte'
   import { play } from '../lib/sounds.svelte'
   import { get, post } from '../lib/api'
@@ -47,15 +48,15 @@
     try {
       const old = (await get<Times>('/mines'))[l]
       const mine = old.find((s) => s.mine)
-      const t = await post<Times>('/mines', { level: l, time })
+      const all = await post<Times>('/mines', { level: l, time })
       if (mine && mine.time <= time) return
-      news = !old[0] || time < old[0].time ? `The fastest ${levels[l].name} time on this server!` : 'Your best time so far!'
-      times = t
+      news = !old[0] || time < old[0].time ? t`The fastest ${levels[l].name} time on this server!` : t`Your best time so far!`
+      times = all
     } catch (e) {
-      showError(e, 'Minesweeper')
+      showError(e, t`Minesweeper`)
     }
   }
-  const show = () => ((news = ''), get<Times>('/mines').then((t) => (times = t), (e) => showError(e, 'Minesweeper')))
+  const show = () => ((news = ''), get<Times>('/mines').then((all) => (times = all), (e) => showError(e, t`Minesweeper`)))
 
   // Left opens, right flags; on touch screens a long press flags.
   let hold: ReturnType<typeof setTimeout> | undefined
@@ -116,17 +117,18 @@
   $effect(() => {
     void level
     if (!board) return
-    win.w = Math.min(wm.area.w, board.offsetWidth + 6)
-    win.h = Math.min(wm.area.h, board.offsetHeight + d(40) + 6)
+    const around = board.closest<HTMLElement>('.window')!, view = board.parentElement!
+    win.w = Math.min(wm.area.w, board.offsetWidth + around.offsetWidth - view.offsetWidth)
+    win.h = Math.min(wm.area.h, board.offsetHeight + around.offsetHeight - view.offsetHeight)
     win.x = Math.max(0, Math.min(win.x, wm.area.w - win.w))
     win.y = Math.max(0, Math.min(win.y, wm.area.h - win.h))
   })
   const menu = (e: MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     showMenu({ clientX: r.left, clientY: r.bottom, preventDefault() {}, stopPropagation: () => e.stopPropagation() }, [
-      { label: 'New  (F2)', run: () => start() }, null,
+      { label: t`New  (F2)`, run: () => start() }, null,
       ...names.map((l) => ({ label: levels[l].name, bold: l === level, run: () => start(l) })), null,
-      { label: 'Best Times...', run: show },
+      { label: t`Best Times...`, run: show },
     ])
   }
   const SEG = ['M2 0h9l-2 2H4z', 'M12 1v9l-1 1-1-1V3z', 'M12 12v9l-2-2v-6l1-1z', 'M2 22h9l-2-2H4z', 'M1 12v9l2-2v-6l-1-1z', 'M1 1v9l1 1 1-1V3z', 'M3 11l1-1h5l1 1-1 1H4z']
@@ -146,13 +148,13 @@
 {#snippet mine()}<svg class="px" width="13" height="13"><path d="M6 0h1v2h2v1h1v1h1v2h2v1h-2v2h-1v1H9v1H7v2H6v-2H4v-1H3V9H2V7H0V6h2V4h1V3h1V2h2z" /><path d="M2 2h1v1H2zM10 2h1v1h-1zM2 10h1v1H2zM10 10h1v1h-1z" /><path fill="#fff" d="M4 4h2v2H4z" /></svg>{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="game" bind:this={root} tabindex="0" role="application" aria-label="Minesweeper" onkeydown={key}>
-  <div class="gamebar"><button class="tool" onclick={menu}>Game</button></div>
+<div class="game" bind:this={root} tabindex="0" role="application" aria-label={t`Minesweeper`} onkeydown={key}>
+  <div class="gamebar"><button class="tool" onclick={menu}>{t`Game`}</button></div>
   <div class="scroll">
     <div class="board" bind:this={board}>
       <div class="top">
-        {@render led(left(g), 'Mines left')}
-        <button class="face" aria-label="New game" onclick={() => start()}>
+        {@render led(left(g), t`Mines left`)}
+        <button class="face" aria-label={t`New game`} onclick={() => start()}>
           <svg class="px" width="17" height="17">
             <path d="M6 0h5v1h2v1h2v2h1v2h1v5h-1v2h-1v2h-2v1h-2v1H6v-1H4v-1H2v-2H1v-2H0V6h1V4h1V2h2V1h2z" /><path fill="#ff0" d="M6 1h5v1h2v2h2v2h1v5h-1v2h-2v2h-2v1H6v-1H4v-2H2v-2H1V6h1V4h2V2h2z" />
             {#if face === 'won'}<path d="M3 5h11v1H3zM4 6h4v2H4zM9 6h4v2H9zM2 6h1v1H2zM14 6h1v1h-1zM5 11h1v1H5zM11 11h1v1h-1zM6 12h5v1H6z" />
@@ -161,7 +163,7 @@
             {:else}<path d="M5 5h2v2H5zM10 5h2v2h-2zM4 10h1v1H4zM12 10h1v1h-1zM5 11h1v1H5zM11 11h1v1h-1zM6 12h5v1H6z" />{/if}
           </svg>
         </button>
-        {@render led(secs, 'Seconds')}
+        {@render led(secs, t`Seconds`)}
       </div>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="grid" bind:this={grid} style:grid-template-columns="repeat({g.w}, {d(20)}px)" onpointerdown={down} onpointermove={move} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => (e.preventDefault(), e.stopPropagation())}>
@@ -178,16 +180,16 @@
     </div>
   </div>
   {#if times}
-    <div class="times panel" role="dialog" aria-label="Best times">
-      <b>Fastest Mine Sweepers</b>
+    <div class="times panel" role="dialog" aria-label={t`Best times`}>
+      <b>{t`Fastest Mine Sweepers`}</b>
       {#if news}<p class="news">{news}</p>{/if}
       <div class="table">
         {#each names as l (l)}
           <i>{levels[l].name}</i>
-          {#each times[l].slice(0, 3) as s (s.name)}<span class={['who', { me: s.mine }]}>{s.name}</span><span class="t">{(s.time / 1000).toFixed(1)}</span>{:else}<span class="muted none">No times yet</span>{/each}
+          {#each times[l].slice(0, 3) as s (s.name)}<span class={['who', { me: s.mine }]}>{s.name}</span><span class="t">{(s.time / 1000).toFixed(1)}</span>{:else}<span class="muted none">{t`No times yet`}</span>{/each}
         {/each}
       </div>
-      <button class="default" onclick={() => (times = null)}>OK</button>
+      <button class="default" onclick={() => (times = null)}>{t`OK`}</button>
     </div>
   {/if}
 </div>

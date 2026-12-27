@@ -1,4 +1,5 @@
 // Things you can do to containers and apps, shared by the desktop, menus and Settings.
+import { t } from './i18n'
 import { api, post, q } from './api'
 import { alert, confirm, confirmCheck, showError } from './dialogs.svelte'
 import { webUrl } from './format'
@@ -10,20 +11,20 @@ import { open, openOnce } from './wm.svelte'
 
 export async function launch(c: Container) {
   if (c.state !== 'running') {
-    if (!isAdmin() && !session.user?.runApps) return void alert(`${c.title} isn't running. Ask an admin to start it.`, c.title, 'warning')
-    if (await confirm(`${c.title} isn't running. Start it now?`, c.title)) await containerAction(c, 'start')
+    if (!isAdmin() && !session.user?.runApps) return void alert(t`${c.title} isn't running. Ask an admin to start it.`, c.title, 'warning')
+    if (await confirm(t`${c.title} isn't running. Start it now?`, c.title)) await containerAction(c, 'start')
     return
   }
   const url = webUrl(c, location.hostname.includes(':') ? `[${location.hostname.replace(/[[\]]/g, '')}]` : location.hostname)
   if (url) window.open(url, '_blank', 'noopener')
   else if (isAdmin()) properties(c)
-  else alert(`${c.title} doesn't have a web page.`, c.title)
+  else alert(t`${c.title} doesn't have a web page.`, c.title)
 }
 
-export const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: `${c.title} Properties` }, 'name')
-export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: `${c.title} - Log` })
-export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: `${c.title} - Terminal` })
-export const editStack = (name: string) => openOnce('compose', { name }, { title: `${name} - Compose Editor` }, 'name')
+export const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: t`${c.title} Properties` }, 'name')
+export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: t`${c.title} - Log` })
+export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: t`${c.title} - Terminal` })
+export const editStack = (name: string) => openOnce('compose', { name }, { title: t`${name} - Compose Editor` }, 'name')
 export const stackOf = (c: Container) => server.stacks.find((s) => s.name === c.stack)
 
 export async function containerAction(c: Container, action: 'start' | 'stop' | 'restart' | 'remove') {
@@ -36,7 +37,7 @@ export async function containerAction(c: Container, action: 'start' | 'stop' | '
 }
 
 export async function removeContainer(c: Container) {
-  const ok = await confirm(`Delete the container ${c.name}?\n\nIt isn't part of a compose app, so Stevedore95 can't recreate it.`, 'Confirm Delete', 'Delete', 'warning')
+  const ok = await confirm(t`Delete the container ${c.name}?\n\nIt isn't part of a compose app, so Stevedore95 can't recreate it.`, t`Confirm Delete`, t`Delete`, 'warning')
   if (ok) await containerAction(c, 'remove')
 }
 
@@ -52,12 +53,12 @@ export async function stackAction(s: Stack, action: 'up' | 'stop' | 'restart' | 
 export async function removeStack(s: Stack) {
   let files = false
   if (s.inStacks) {
-    const r = await confirmCheck(`Remove ${s.title}?\n\nIts containers will be deleted. Its folder ${s.dir} is kept, so you can start it again later.`,
-      'Remove App', 'Remove', "Also delete the app's folder, settings and Docker volumes")
+    const r = await confirmCheck(t`Remove ${s.title}?\n\nIts containers will be deleted. Its folder ${s.dir} is kept, so you can start it again later.`,
+      t`Remove App`, t`Remove`, t`Also delete the app's folder, settings and Docker volumes`)
     if (!r.ok) return
     files = r.checked
-    if (files && !(await confirm(`This permanently deletes everything in\n${s.dir}\nand the app's Docker volumes. Files in other folders, such as your media, are not touched.`, 'Are you sure?', 'Delete everything', 'warning'))) return
-  } else if (!(await confirm(`Remove ${s.title}?\n\nIts containers will be deleted. Its compose file in ${s.dir} is kept.`, 'Remove App', 'Remove', 'warning'))) return
+    if (files && !(await confirm(t`This permanently deletes everything in\n${s.dir}\nand the app's Docker volumes. Files in other folders, such as your media, are not touched.`, t`Are you sure?`, t`Delete everything`, 'warning'))) return
+  } else if (!(await confirm(t`Remove ${s.title}?\n\nIts containers will be deleted. Its compose file in ${s.dir} is kept.`, t`Remove App`, t`Remove`, 'warning'))) return
   try {
     await follow(await api<JobView>('DELETE', `/stacks/${q(s.name)}${files ? '?files=1' : ''}`))
   } catch (e) {

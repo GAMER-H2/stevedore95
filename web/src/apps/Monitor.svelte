@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n'
   import { get } from '../lib/api'
   import { bytes, duration, percent } from '../lib/format'
   import { poll, server } from '../lib/state.svelte'
@@ -16,24 +17,24 @@
 <div class="body">
   {#if s}
     <div class="graphs">
-      <fieldset><legend>CPU: {Math.round(s.cpu)}%</legend>
+      <fieldset><legend>{t`CPU: ${Math.round(s.cpu)}%`}</legend>
         <svg viewBox="0 0 200 50" preserveAspectRatio="none" role="img" aria-label="CPU use over five minutes"><polyline points={line((h) => h.cpu, 100)} /></svg></fieldset>
-      <fieldset><legend>Memory: {percent(s.memUsed, s.memTotal)}%</legend>
+      <fieldset><legend>{t`Memory: ${percent(s.memUsed, s.memTotal)}%`}</legend>
         <svg viewBox="0 0 200 50" preserveAspectRatio="none" role="img" aria-label="Memory use over five minutes"><polyline points={line((h) => h.memUsed, s.memTotal)} /></svg></fieldset>
     </div>
-    <fieldset><legend>Network: down {bytes(s.down)}/s (solid), up {bytes(s.up)}/s (dashed)</legend>
+    <fieldset><legend>{t`Network: down ${bytes(s.down)}/s (solid), up ${bytes(s.up)}/s (dashed)`}</legend>
       <svg viewBox="0 0 200 50" preserveAspectRatio="none" role="img" aria-label="Network traffic over five minutes"><polyline points={line((h) => h.down, netMax)} /><polyline class="y" points={line((h) => h.up, netMax)} /></svg>
-      <div class="muted">Top of graph: {bytes(netMax)}/s. The last five minutes are shown.</div></fieldset>
-    <fieldset><legend>Totals</legend>
+      <div class="muted">{t`Top of graph: ${bytes(netMax)}/s. The last five minutes are shown.`}</div></fieldset>
+    <fieldset><legend>{t`Totals`}</legend>
       <div class="totals">
-        <span>Memory</span><span>{bytes(s.memUsed)} of {bytes(s.memTotal)}</span>
-        <span>Swap</span><span>{s.swapTotal ? `${bytes(s.swapUsed)} of ${bytes(s.swapTotal)}` : 'none'}</span>
-        <span>System disk</span><span>{bytes(s.diskUsed)} of {bytes(s.diskTotal)}</span>
-        <span>Load</span><span>{s.load.toFixed(2)}</span>
-        <span>Temperature</span><span>{s.temp ? `${Math.round(s.temp)}°C` : 'no sensor'}</span>
-        <span>Up time</span><span>{duration(s.uptime)}</span>
+        <span>{t`Memory`}</span><span>{t`${bytes(s.memUsed)} of ${bytes(s.memTotal)}`}</span>
+        <span>{t`Swap`}</span><span>{s.swapTotal ? t`${bytes(s.swapUsed)} of ${bytes(s.swapTotal)}` : t`none`}</span>
+        <span>{t`System disk`}</span><span>{t`${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}`}</span>
+        <span>{t`Load`}</span><span>{s.load.toFixed(2)}</span>
+        <span>{t`Temperature`}</span><span>{s.temp ? `${Math.round(s.temp)}°C` : t`no sensor`}</span>
+        <span>{t`Up time`}</span><span>{duration(s.uptime)}</span>
       </div></fieldset>
-  {:else}Reading...{/if}
+  {:else}{t`Reading...`}{/if}
 </div>
 
 <style>

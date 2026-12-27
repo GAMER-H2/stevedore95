@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t, tr } from '../lib/i18n'
   import { untrack } from 'svelte'
   import { FitAddon } from '@xterm/addon-fit'
   import { Terminal } from '@xterm/xterm'
@@ -24,10 +25,10 @@
     ended = false
     typed = false
     try {
-      const t = await ticket()
+      const pass = await ticket()
       if (gone) return
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const sock = new WebSocket(`${scheme}://${location.host}/api/terminal?ticket=${t}&kind=${kind}&id=${q(id)}&cols=${term.cols}&rows=${term.rows}`)
+      const sock = new WebSocket(`${scheme}://${location.host}/api/terminal?ticket=${pass}&kind=${kind}&id=${q(id)}&cols=${term.cols}&rows=${term.rows}`)
       ws = sock
       sock.binaryType = 'arraybuffer'
       sock.onmessage = (e) => term.write(new Uint8Array(e.data as ArrayBuffer))
@@ -36,7 +37,7 @@
         // Left with exit, logout or Ctrl+D. A session that ends by itself stays open to show why.
         if (kind === 'upgrade' && e.reason === 'ended') return void done?.() // it says itself how it went
         if (typed && e.reason === 'ended' && kind !== 'logs') return void close(win)
-        term.write(`\r\n\x1b[90m[${e.reason && e.reason !== 'ended' ? e.reason : 'Session ended'}]\x1b[0m\r\n`)
+        term.write(`\r\n\x1b[90m[${e.reason && e.reason !== 'ended' ? tr(e.reason) : t`Session ended`}]\x1b[0m\r\n`)
         ended = true
       }
     } catch (e) {
@@ -46,7 +47,7 @@
   }
 
   // The terminal measures in browser pixels, so it is kept out of the page's own scaling.
-  const font = () => ({ fontFamily: `"W95 Mono ${scale.em}", "DejaVu Sans Mono", Menlo, Consolas, monospace`, fontSize: 11 * scale.k * scale.z })
+  const font = () => ({ fontFamily: `"W95 Mono ${scale.em}", ${scale.east}, "DejaVu Sans Mono", Menlo, Consolas, monospace`, fontSize: 11 * scale.k * scale.z })
   /** Letters are measured once, so their font has to be there. */
   const loaded = (f: ReturnType<typeof font>) => Promise.all(['', 'bold '].map((w) => document.fonts.load(`${w}${f.fontSize}px ${f.fontFamily}`, 'W█'))).catch(() => {})
 
@@ -112,7 +113,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="term"><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
 {#if ended}
-  <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>Reconnect</button></div>
+  <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>{t`Reconnect`}</button></div>
 {/if}
 
 <style>

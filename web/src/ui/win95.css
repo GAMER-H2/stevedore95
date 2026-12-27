@@ -1,8 +1,9 @@
 @import './fonts/fonts.css';
+@import './fonts/more.css';
 
 :root {
   /* Set by lib/scale.svelte.ts: the fonts, how much larger than 100% (scale-css.ts), and the size of a pixel in small drawings. */
-  --ui: 'W95 11'; --mono: 'W95 Mono 11'; --k: 1; --glyph: 1;
+  --ui: 'W95 11'; --plain: 'W95 11'; --mono: 'W95 Mono 11'; --k: 1; --glyph: 1;
   --face: #c0c0c0; --light: #dfdfdf; --hi: #fff; --shadow: #808080; --dark: #000;
   --title: #000080; --select: #000080; --tip: #ffffe1; --taskbar: 30px;
   --raised: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shadow), inset 2px 2px var(--light);
@@ -12,6 +13,9 @@
   --thin: inset -1px -1px var(--hi), inset 1px 1px var(--shadow);
 }
 
+/* While the server or Stevedore95 restarts (steps.ts). */
+[data-hidden] .windows, [data-hidden='2'] footer, [data-hidden='2'] .icon { visibility: hidden; }
+
 * { box-sizing: border-box; }
 html, body, #app { margin: 0; height: 100%; overflow: hidden; }
 /* will-change keeps Chromium from smoothing text with coloured edges. */
@@ -19,6 +23,8 @@ html, body, #app { margin: 0; height: 100%; overflow: hidden; }
 body { background: #008080; }
 body, button, input, select, textarea { font: 11px/14px var(--ui), Arial, sans-serif; color: #000; }
 textarea, pre, code { font: 11px/14px var(--mono), monospace; }
+/* Stays readable in Wingdings. */
+.readable, .readable * { font-family: var(--plain), Arial, sans-serif; }
 svg.px { zoom: var(--glyph); shape-rendering: crispEdges; }
 body { user-select: none; -webkit-user-select: none; -webkit-font-smoothing: none; }
 /* Without this, Chromium rounds the width of every letter. */
@@ -78,10 +84,11 @@ legend { padding: 0 4px; background: var(--face); line-height: calc(2 * 7px); } 
 .dim { opacity: .55; }
 .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 10px; align-items: center; }
 .form .help { grid-column: 2; margin-top: -4px; color: #505050; }
-.tabs { display: flex; flex-wrap: wrap; position: relative; z-index: 1; padding-left: 2px; }
+.tabs { display: flex; flex-wrap: wrap; position: relative; z-index: 2; /* above the frame of the panel's scroll bars */ padding-left: 2px; }
 .tabs button, .tabs button:not(:disabled):active { flex: none; min-width: 0; min-height: 21px; padding: 3px 8px; margin-top: 2px; box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 var(--shadow); border-radius: 3px 3px 0 0; }
 /* The selected tab grows over its neighbours, which stay where they are. */
 .tabs button.sel, .tabs button.sel:not(:disabled):active { position: relative; z-index: 1; background: var(--face); margin: 0 -2px -2px; padding: calc(3px + 1px) calc(8px + 2px) calc(3px + 3px); }
+.tabs.turn { flex-wrap: wrap-reverse; }
 .tabs button:focus-visible { outline-offset: -3px; }
 .panel { background: var(--face); box-shadow: var(--raised); }
 .body { flex: 1; min-height: 0; padding: 10px; overflow: auto; }
