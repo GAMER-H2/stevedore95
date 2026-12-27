@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { editStack, removeStack, stackAction } from '../lib/actions'
   import { get, post, setToken } from '../lib/api'
+  import { dateStyles, dateText } from '../lib/clock'
   import { alert, confirm, showError } from '../lib/dialogs.svelte'
   import { bytes } from '../lib/format'
   import { follow } from '../lib/jobs.svelte'
@@ -42,6 +43,7 @@
   }
   const scale = $derived(Math.min(170 / wm.area.w, 108 / wm.area.h))
   const dirty = $derived(JSON.stringify(form) !== JSON.stringify(server.settings))
+  const today = new Date(Date.now() + server.skew + (server.stats?.offset ?? 0) * 1000)
   const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
   const patterns = [['none', '(None)'], ['dots', 'Dots'], ['tiles', 'Tiles'], ['bricks', 'Bricks']]
 
@@ -125,8 +127,11 @@
           <label class="row">Other: <input type="color" bind:value={form.background} /></label></div></fieldset>
       <fieldset><legend>Options</legend>
         <div class="form"><label for="p{win.id}">Pattern:</label><select id="p{win.id}" bind:value={form.pattern}>{#each patterns as [v, n] (v)}<option value={v}>{n}</option>{/each}</select></div>
-        <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />24-hour clock</label>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.hideNonWeb} />Only show containers that have a web page</label></fieldset>
+      <fieldset><legend>Clock</legend>
+        <div class="form"><label for="k{win.id}">Date:</label><select id="k{win.id}" bind:value={form.clockDate}>{#each Object.keys(dateStyles) as s (s)}<option value={s}>{dateText(today, s) || '(None)'}</option>{/each}</select></div>
+        <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />24-hour clock</label>
+        <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clockSeconds} />Show seconds</label></fieldset>
     {:else if tab === 'Screen Saver'}
       <fieldset><legend>Effect</legend>
         <select aria-label="Effect" bind:value={form.saver}>{#each saverNames as [v, n] (v)}<option value={v}>{n}</option>{/each}</select>

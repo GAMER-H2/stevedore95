@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { launch } from '../lib/actions'
+  import { dateText, timeText } from '../lib/clock'
   import { bytes, percent } from '../lib/format'
   import { logoff, shutdown } from '../lib/power'
   import { openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
@@ -17,14 +19,20 @@
   let more = $state(false)
   let bar = $state<HTMLElement>()
   $effect(() => {
-    const t = setInterval(() => (now = Date.now()), 1000)
-    return () => clearInterval(t)
+    let t: ReturnType<typeof setTimeout>
+    const tick = () => {
+      now = Date.now()
+      t = setTimeout(tick, 1000 - ((now + server.skew) % 1000)) // when the server's second changes
+    }
+    untrack(tick)
+    return () => clearTimeout(t)
   })
   const s = $derived(server.stats)
   // Shift into the server's zone, then print as UTC: this is the server's clock, not the browser's.
   const serverTime = $derived(new Date(now + server.skew + (s?.offset ?? 0) * 1000))
-  const clock = $derived(serverTime.toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: !(server.settings?.clock24 ?? true) }))
-  const day = $derived(serverTime.toLocaleDateString([], { timeZone: 'UTC', dateStyle: 'full' }))
+  const clock = $derived(timeText(serverTime, server.settings?.clockSeconds ?? false, server.settings?.clock24 ?? true))
+  const day = $derived(dateText(serverTime, 'full'))
+  const shownDate = $derived(dateText(serverTime, server.settings?.clockDate ?? 'none'))
   const cpu = $derived(Math.round(s?.cpu ?? 0))
   const ram = $derived(percent(s?.memUsed ?? 0, s?.memTotal ?? 0))
   const disk = $derived(percent(s?.diskUsed ?? 0, s?.diskTotal ?? 0))
@@ -125,6 +133,7 @@
       {/each}
       {#if s.temp}<span class="temp">{Math.round(s.temp)}°C</span>{/if}
     {/if}
+    {#if shownDate}<span class="date">{shownDate}</span>{/if}
     <span class="clock">{clock}</span>
   </button>
   </div>
@@ -147,7 +156,7 @@
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }
   .meter i { width: 100%; background: #00ff00; } .meter.hot i { background: #ff0000; }
   .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }
-  .clock { min-width: 30px; text-align: right; }
+  .clock { min-width: 30px; text-align: right; } .date, .clock { white-space: nowrap; }
   .start { position: absolute; width: 208px; left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
   .side { width: 22px; background: linear-gradient(#000080, #1084d0); position: relative; }
   .side span { position: absolute; left: 2px; bottom: 6px; writing-mode: vertical-rl; rotate: 180deg; color: #fff; font: 17px Arial, sans-serif; letter-spacing: -.5px; }
@@ -158,6 +167,6 @@
   .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: #fff; }
   .programs { position: absolute; left: calc(100% - 4px); top: 0; min-width: 160px; padding: 3px; box-shadow: var(--window); max-height: calc(100vh - 60px); overflow-y: auto; }
   @media (max-height: 700px) { .programs { top: auto; bottom: 0; } }
-  @media (max-width: 760px) { .name, .num, .temp { display: none; } .tray { gap: 4px; } .task span { display: none; } .task { flex-basis: 26px; } }
+  @media (max-width: 760px) { .name, .num, .temp, .date { display: none; } .tray { gap: 4px; } .task span { display: none; } .task { flex-basis: 26px; } }
   @media (max-width: 420px) { .programs { left: 60px; } }
 </style>

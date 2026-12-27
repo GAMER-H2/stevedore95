@@ -20,12 +20,14 @@ const (
 
 // Prefs are personal to each user.
 type Prefs struct {
-	HideNonWeb bool   `json:"hideNonWeb"`
-	Background string `json:"background"`
-	Pattern    string `json:"pattern"`
-	Clock24    bool   `json:"clock24"`
-	WindowDrag string `json:"windowDrag"` // outline or full
-	Tiling     bool   `json:"tiling"`
+	HideNonWeb   bool   `json:"hideNonWeb"`
+	Background   string `json:"background"`
+	Pattern      string `json:"pattern"`
+	Clock24      bool   `json:"clock24"`
+	ClockSeconds bool   `json:"clockSeconds"`
+	ClockDate    string `json:"clockDate"`
+	WindowDrag   string `json:"windowDrag"` // outline or full
+	Tiling       bool   `json:"tiling"`
 	// Keys holds changed keyboard shortcuts by action; "" turns one off.
 	Keys map[string]string `json:"keys"`
 
@@ -46,6 +48,7 @@ var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, 
 
 var (
 	fits   = []string{"fill", "fit", "stretch", "tile", "centre"}
+	dates  = []string{"none", "day", "numbers", "date", "dayNumbers", "dayDate", "dayDateYear", "full"} // next to the clock
 	savers = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
 )
 
@@ -70,6 +73,9 @@ type User struct {
 func (p Prefs) Fill() Prefs {
 	if p.WindowDrag == "" {
 		p.WindowDrag = "outline"
+	}
+	if p.ClockDate == "" {
+		p.ClockDate = "none"
 	}
 	if p.Keys == nil {
 		p.Keys = map[string]string{}
@@ -99,6 +105,9 @@ func (p Prefs) Fill() Prefs {
 func (p Prefs) Check() error {
 	if p.WindowDrag != "outline" && p.WindowDrag != "full" {
 		return errors.New("unknown way of moving windows")
+	}
+	if !slices.Contains(dates, p.ClockDate) {
+		return errors.New("unknown way of showing the date")
 	}
 	if len(p.Wallpaper) > 200 || !slices.Contains(fits, p.WallpaperFit) {
 		return errors.New("unknown wallpaper setting")

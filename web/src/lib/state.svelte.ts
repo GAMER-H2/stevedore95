@@ -25,7 +25,9 @@ export async function refreshApps() {
 export async function refreshStats() {
   const before = Date.now()
   const s = await get<Stats>('/stats')
-  server.skew = s.time - (before + Date.now()) / 2
+  // The network makes this vary a little, and the clock's seconds must not jump back and forth.
+  const skew = s.time - (before + Date.now()) / 2
+  if (Math.abs(skew - server.skew) > 500) server.skew = skew
   server.stats = s
   const p = s.power.action
   if (!s.power.at && (p === 'reboot' || p === 'poweroff')) session.leaving = p

@@ -9,7 +9,7 @@ export interface Stack {
 }
 export interface Settings {
   serverName: string; stacksDir: string; mediaDir: string; terminalUser: string; hideNonWeb: boolean
-  background: string; pattern: string; clock24: boolean
+  background: string; pattern: string; clock24: boolean; clockSeconds: boolean; clockDate: string
   windowDrag: 'outline' | 'full'; tiling: boolean; keys: Record<string, string>
   wallpaper: string; wallpaperFit: 'fill' | 'fit' | 'stretch' | 'tile' | 'centre'; wallpaperSound: boolean
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
