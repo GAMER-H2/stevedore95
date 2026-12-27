@@ -1,15 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { guess, languages, t, tr, use, type Texts } from './i18n'
-import { allKeys } from './i18n-keys'
+import { allKeys, problem, same } from './i18n-keys'
 
 const load = (id: string): Texts => JSON.parse(readFileSync(`src/lang/${id}.json`, 'utf8'))
 const files = readdirSync('src/lang').map((f) => f.replace('.json', ''))
 const full = files.filter((id) => id !== 'en-US')
 const keys = allKeys('src')
-// Names and measures that are the same everywhere.
-const same = new Set(['compose.yaml', '.env', 'RAID', 'CPU', 'RAM', 'PID', 'Mac', 'Windows', 'Linux', '{0} - Stevedore95', '404 Not Found', 'docker compose', 'Docker', 'DVD Logo', 'Stevedore95 {0}', 'GB', '{0}m', '{0}h {1}m'])
-const holes = (s: string) => [...new Set(s.match(/\{\d\}/g))].sort().join()
 
 afterEach(() => use('en-GB', { ui: {}, server: {} }))
 
@@ -26,8 +23,7 @@ describe('translations', () => {
   it.each(files)('%s keeps the values and the outer spaces', (id) => {
     const { ui, server } = load(id)
     for (const [k, v] of Object.entries({ ...ui, ...server })) {
-      expect(holes(v), k).toBe(holes(k))
-      expect(/^\n*/.exec(v)![0], k).toBe(/^\n*/.exec(k)![0])
+      expect(problem(k, v), k).toBeUndefined()
     }
   })
 })

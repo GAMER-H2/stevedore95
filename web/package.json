@@ -6,7 +6,8 @@
     "dev": "vite",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run",
-    "build": "vite build"
+    "build": "vite build",
+    "lang": "node scripts/lang.ts"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

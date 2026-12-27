@@ -1,4 +1,4 @@
-// Finds every text in the source, for the test that checks the translations. Not part of the desktop.
+// Finds every text in the source, for the translations (scripts/lang.ts and the tests). Not part of the desktop.
 import { readFileSync, readdirSync } from 'node:fs'
 import ts from 'typescript'
 
@@ -30,3 +30,18 @@ export function allKeys(dir: string): string[] {
     if (/\.(svelte|ts)$/.test(f) && !/test|i18n/.test(f)) for (const k of keysOf(readFileSync(dir + '/' + f, 'utf8'))) keys.add(k)
   return [...keys]
 }
+
+/** Names and measures that are the same everywhere. */
+export const same = new Set(['compose.yaml', '.env', 'RAID', 'CPU', 'RAM', 'PID', 'Mac', 'Windows', 'Linux', '{0} - Stevedore95', '404 Not Found', 'docker compose', 'Docker', 'DVD Logo', 'Stevedore95 {0}', 'GB', '{0}m', '{0}h {1}m'])
+
+const values = (s: string) => [...new Set(s.match(/\{\d\}/g))].sort().join()
+/** What is wrong with a translation, if anything. */
+export function problem(key: string, text: string): string | undefined {
+  if (values(key) !== values(text)) return `has the values ${values(text) || '(none)'} instead of ${values(key) || '(none)'}`
+  if (/^\n*/.exec(key)![0] !== /^\n*/.exec(text)![0]) return 'starts with other line breaks'
+}
+/** Finds what the server says with values in it, such as "there is no folder {0}". Also used by the desktop. */
+export { matcher } from './i18n-match.ts'
+
+/** Words that Americans spell or say otherwise. */
+export const isBritish = (s: string) => /colou?r|centre|favourite|\b\w{3,}(is(e|es|ed|ing|ation))\b|behaviour|catalogue|grey|\bfilms?\b|TV series|licen[cs]e|cancell|labell/i.test(s) && !/\b(otherwise|precise|noise|raise[sd]?|advis\w+|exercise|enterprise|promise|rise[sn]?|wise|premise|likewise|surprise|this|exis\w*|advertis\w*|revis\w*|supervis\w*|disguise|compris\w*)\b/i.test(s)

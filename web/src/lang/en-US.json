@@ -11,7 +11,8 @@
   "One big folder. Protection is updated every night, so files added since then are not covered yet. If more disks fail than it can take, the files on the other disks are still fine. Best for films, music and photos.": "One big folder. Protection is updated every night, so files added since then are not covered yet. If more disks fail than it can take, the files on the other disks are still fine. Best for movies, music and photos.",
   "Maximise": "Maximize",
   "Minimise": "Minimize",
-  "Wallpaper and Colours": "Wallpaper and Colors"
+  "Wallpaper and Colours": "Wallpaper and Colors",
+  "Or a folder, such as /mnt/disk1/Films": "Or a folder, such as /mnt/disk1/Movies"
  },
  "server": {
   "the background must be a colour such as #008080": "the background must be a color such as #008080",

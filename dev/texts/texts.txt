@@ -1,0 +1,87 @@
+# What "go run ./dev/texts" gets wrong. "- " is not shown to anybody, or on purpose in English: logs, and
+# messages to a phone or by email. "+ " is put together while the server runs.
+- choose Mac, Windows or Linux
+- that limit is out of range
+- unknown way of moving windows
+- unknown way of showing the date
+- unknown language
+- unknown wallpaper setting
+- unknown screen saver
+- there is no user called {0}; -list-users shows them all
+- Saved as
+- Deleting old version
+- No space left on device
+- Disk quota exceeded
+- week {0}-{1}
+- ssh {0}
+- sync && mv {0} {1} && sync
+- {0} stevedore95
+- unable to authenticate
+- {0} has no x-stevedore95 block
+- lsblk: {0}
+- Mount failed. Putting fstab back as it was.
+- The disk is still in use, so it wasn't disconnected:
+- The backup disk is disconnected and can be unplugged.
+- The missing disk at
+- is forgotten.
+- Raid Level
+- Raid Devices
+- Active Devices
+- Rebuild Status
+- Resync Status
+- Check Status
+- Reshape Status
+- The array can be used now. It keeps preparing its disks in the background, which can take hours on large ones.
+- health: starting
+- Docker: {0}
+- {0} (copy {1}){2}
+- email: {0}
+- ntfy: {0}
+- Solved: {0}
+- This no longer needs attention.
+- Test alert
+- Alerts from this server will look like this.
+- Protection is set up. The first update runs separately.
+- default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+- no such API
+- bad process number
+- bad container
+- bad terminal
+- unknown operation
+- unknown action
+- unknown action "{0}"
+- unknown policy "{0}"
+- unknown mode "{0}"
+- unknown tool
+- unknown kind of access
+- unknown sound event {0}
+- unknown package manager
+- not an icon
+- no such icon
+- no icon there ({0})
+- icon is too large
+- the microsoft sound
+- private, no-cache
+- Status: active
+- nala full-upgrade
+- aptitude update && aptitude full-upgrade
+- The download is complete and its checksum is right.
+- You changed the service file, so it stays as it is:
+- Restarting. If the new version doesn't start, the old one comes back by itself.
+- It couldn't be started, because too many disks are missing.
+- Only {0} of its {1} disks are working.
+-  It is rebuilding.
+- {0} Open My Computer to replace the disk.
+- Taking down
++ It couldn't be started, because too many disks are missing. Open My Computer to replace the disk.
++ Only {0} of its {1} disks are working. Open My Computer to replace the disk.
++ Only {0} of its {1} disks are working. It is rebuilding. Open My Computer to replace the disk.
++ 1 day
++ Copying {0}
++ Moving {0}
++ Starting {0}
++ Stopping {0}
++ Restarting {0}
++ Taking down {0}
++ Updating {0}
++ {0} item(s)

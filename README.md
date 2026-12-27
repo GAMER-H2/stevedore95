@@ -135,6 +135,6 @@ Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If 
 
 The pixel fonts in `web/src/ui/fonts` are made by `scripts/fonts/make.py` and `more.py`; the top of those files says how to run them.
 
-Texts are written in British English in the code, as `` t`Copy` ``, and translated in `web/src/lang`. A test finds texts without a translation. For another language, add a file there and its name in `web/src/lib/i18n.ts` and `internal/store/users.go`.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how texts are translated; every change comes with its translations.
 
 To add a store app, copy a file in `catalog`, edit its `x-stevedore95` block, and run `make test check-catalog`.

@@ -1,6 +1,8 @@
 // The languages of the desktop. Texts are written in British English in the code, as t`Copy`; that text is also the
 // key in the files of src/lang. The language is loaded before the desktop starts, so changing it reloads the page.
 
+import { matcher } from './i18n-match'
+
 export const languages: Record<string, { name: string; locale: string }> = {
   'en-GB': { name: 'English (UK)', locale: 'en-GB' },
   'en-US': { name: 'English (US)', locale: 'en-US' },
@@ -42,7 +44,7 @@ export function use(id: string, loaded: Texts, browser: readonly string[] = []) 
   locale = browser.find((l) => l.split('-')[0] === languages[id]!.locale.split('-')[0] && (!id.startsWith('en-') || l === id)) ?? languages[id]!.locale
   patterns = Object.entries(texts.server).filter(([k]) => k.includes('{0}'))
     .sort((a, b) => b[0].replace(/\{\d\}/g, '').length - a[0].replace(/\{\d\}/g, '').length)
-    .map(([k, v]) => [new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '([\\s\\S]*?)') + '$', 'i'), v])
+    .map(([k, v]) => [matcher(k), v])
 }
 
 /** Runs before anything else of the desktop. */
