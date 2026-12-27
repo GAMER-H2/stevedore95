@@ -11,7 +11,12 @@ import (
 
 func (c *client) upload(name, content string) (int, string) {
 	c.t.Helper()
-	req, _ := http.NewRequest("POST", c.url+"/api/wallpapers?name="+name, strings.NewReader(content))
+	return c.send("wallpapers", name, content)
+}
+
+func (c *client) send(to, name, content string) (int, string) {
+	c.t.Helper()
+	req, _ := http.NewRequest("POST", c.url+"/api/"+to+"?name="+name, strings.NewReader(content))
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {

@@ -57,6 +57,7 @@ func start() error {
 	showVersion := flag.Bool("version", false, "print the version")
 	resetPassword := flag.String("reset-password", "", "give this user a new password and print it; \"owner\" works for the owner")
 	listUsers := flag.Bool("list-users", false, "print the user accounts")
+	addSounds := flag.String("sounds", "", "copy the system sounds in this folder and exit")
 	initOnly := flag.Bool("init", false, "create the settings, print the setup code and exit")
 	flag.Parse()
 	if *showVersion {
@@ -79,6 +80,14 @@ func start() error {
 		password, err := server.ResetPassword(st, *resetPassword)
 		if err == nil {
 			fmt.Printf("New password: %s\n", password)
+		}
+		return err
+	}
+	sounds := filepath.Join(*data, "sounds")
+	if *addSounds != "" {
+		added, err := server.AddSounds(st, sounds, *addSounds)
+		for _, name := range added {
+			fmt.Println("Added", name)
 		}
 		return err
 	}
@@ -122,6 +131,7 @@ func start() error {
 		Version: version,
 
 		Wallpapers: filepath.Join(*data, "wallpapers"),
+		Sounds:     sounds,
 
 		DiskChanges: *diskChanges,
 	}

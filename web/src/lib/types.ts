@@ -13,8 +13,11 @@ export interface Settings {
   windowDrag: 'outline' | 'full'; tiling: boolean; keys: Record<string, string>
   wallpaper: string; wallpaperFit: 'fill' | 'fit' | 'stretch' | 'tile' | 'centre'; wallpaperSound: boolean
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
+  /** A file for each event; '' was silenced on purpose. */
+  sounds: Record<string, string> | null; mute: boolean; volume: number
+  pins: string[]
 }
-export interface Wallpaper { name: string; size: number }
+export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
 export interface Stats extends Sample {
   diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number

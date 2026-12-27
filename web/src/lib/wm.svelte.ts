@@ -25,7 +25,7 @@ export interface Win {
 const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: number; fixed?: boolean }> = {
   explorer: { title: 'My Computer', icon: 'computer', w: 720, h: 480 },
   terminal: { title: 'Terminal', icon: 'terminal', w: 680, h: 420 },
-  settings: { title: 'Settings', icon: 'settings', w: 620, h: 600 },
+  settings: { title: 'Settings', icon: 'settings', w: 660, h: 600 },
   browser: { title: 'Internet Explorer', icon: 'ie', w: 860, h: 600 },
   notepad: { title: 'Notepad', icon: 'notepad', w: 700, h: 500 },
   viewer: { title: 'Preview', icon: 'picture', w: 720, h: 540 },
@@ -46,6 +46,8 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
 export const TASKBAR = 30
 export const wm = $state({
   windows: [] as Win[], active: 0, start: false,
+  /** Start search: null when closed, or what was typed to open it. */
+  search: null as string | null,
   tiling: false,
   tree: null as Tree | null,
   /** The desktop without the taskbar. */

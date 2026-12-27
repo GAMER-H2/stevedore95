@@ -4,11 +4,11 @@
   import { clipboard } from '../lib/clipboard.svelte'
   import { alert, choose, confirm, prompt, showError } from '../lib/dialogs.svelte'
   import { basename, bytes, date, join, parent } from '../lib/format'
-  import { follow, newTask } from '../lib/jobs.svelte'
+  import { finish, follow, newTask } from '../lib/jobs.svelte'
   import { canBeWallpaper, kindOf, sendFile } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
   import { saveSettings, server } from '../lib/state.svelte'
-  import type { Device, FileEntry, JobView, Listing, Overview, Wallpaper } from '../lib/types'
+  import type { Device, FileEntry, JobView, Listing, Overview, Shelved } from '../lib/types'
   import { open, wm, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
   import type { IconName } from '../ui/icons'
@@ -16,7 +16,7 @@
   import Computer from './Computer.svelte'
 
   const HOME = 'My Computer'
-  const BINARY = /\.(mp3|flac|m4a|ogg|zip|gz|xz|zst|7z|rar|tar|iso|img|exe|deb|bin|db|sqlite)$/i
+  const BINARY = /\.(wma|aiff?|ape|midi?|ac3|dts|zip|gz|xz|zst|7z|rar|tar|iso|img|exe|deb|bin|db|sqlite)$/i
 
   let { win, path: initial = HOME }: { win: Win; path?: string } = $props()
   // svelte-ignore state_referenced_locally
@@ -205,8 +205,7 @@
         task.log += `  Failed: ${err}\n`
       }
     }
-    task.error = failed ? `${failed} of ${files.length} could not be uploaded.` : ''
-    task.status = failed ? 'failed' : 'done'
+    finish(task, failed ? `${failed} of ${files.length} could not be uploaded.` : undefined)
     await load()
   }
   function drop(e: DragEvent) {
@@ -220,7 +219,7 @@
 
   async function setWallpaper(name: string) {
     try {
-      const w = await post<Wallpaper>('/wallpapers/copy', { path: join(path, name) })
+      const w = await post<Shelved>('/wallpapers/copy', { path: join(path, name) })
       await saveSettings({ ...server.settings!, wallpaper: w.name })
     } catch (e) {
       showError(e, 'Wallpaper')
@@ -274,7 +273,7 @@
   function sortBy(by: typeof sort.by) {
     sort = { by, desc: sort.by === by && !sort.desc }
   }
-  const icons = { image: 'picture', video: 'film', pdf: 'pdf', '': '' } as const
+  const icons = { image: 'picture', video: 'film', audio: 'sound', pdf: 'pdf', '': '' } as const
   const icon = (e: FileEntry): IconName => (e.dir ? 'folder' : icons[kindOf(e.name)] || (/\.(txt|md|log|ya?ml|toml|json|conf|ini|env|sh|py|js|ts|go|rs|c|h|cpp|cs|java|php|rb|lua|css|html?|xml|sql)$/i.test(e.name) ? 'notepad' : 'file'))
   const press = (e: PointerEvent, f: FileEntry) => e.pointerType === 'touch' && e.isPrimary && openEntry(f)
 </script>

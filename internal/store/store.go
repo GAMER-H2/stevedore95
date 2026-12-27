@@ -26,6 +26,8 @@ type Settings struct {
 	StacksDir    string `json:"stacksDir"`
 	MediaDir     string `json:"mediaDir"`
 	TerminalUser string `json:"terminalUser"`
+	// Sounds holds a file from the sounds folder for each event; "" is silence.
+	Sounds map[string]string `json:"sounds"`
 }
 
 type Config struct {

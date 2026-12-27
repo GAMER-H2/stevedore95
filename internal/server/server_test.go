@@ -67,7 +67,7 @@ func setup(t *testing.T) *client {
 	}
 	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
-		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", HashCost: bcrypt.MinCost, DiskChanges: !readOnlyDisks(t)}
+		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", Sounds: h.Root + "/sounds", HashCost: bcrypt.MinCost, DiskChanges: !readOnlyDisks(t)}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &client{t: t, url: ts.URL, host: h, code: code}
@@ -165,7 +165,7 @@ func TestEverythingNeedsLogin(t *testing.T) {
 	t.Parallel()
 	c := setup(t)
 	for _, r := range [][2]string{{"GET", "/api/apps"}, {"GET", "/api/files?path=/"}, {"PUT", "/api/files/text"}, {"POST", "/api/files/upload"}, {"GET", "/api/disks"}, {"POST", "/api/disks/format"},
-		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/users"}, {"GET", "/api/processes"}, {"GET", "/api/usage"}, {"GET", "/api/wallpapers"}, {"POST", "/api/wallpapers?name=a.png"}, {"POST", "/api/media"}, {"GET", "/api/mines"}} {
+		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/users"}, {"GET", "/api/processes"}, {"GET", "/api/usage"}, {"GET", "/api/wallpapers"}, {"POST", "/api/wallpapers?name=a.png"}, {"POST", "/api/media"}, {"GET", "/api/sounds"}, {"GET", "/api/sounds/a.wav"}, {"POST", "/api/sounds?name=a.wav"}, {"POST", "/api/sounds/copy"}, {"DELETE", "/api/sounds/a.wav"}, {"GET", "/api/mines"}} {
 		if code, _ := c.call(r[0], r[1], nil); code != 401 {
 			t.Errorf("%s %s = %d", r[0], r[1], code)
 		}

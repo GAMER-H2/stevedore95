@@ -17,7 +17,7 @@
     try {
       const { token } = await post<{ token: string }>(session.setup ? '/setup' : '/login', { code, name, password })
       setToken(token)
-      Object.assign(session, await get<Partial<typeof session>>('/session'))
+      Object.assign(session, await get<Partial<typeof session>>('/session'), { fresh: true })
     } catch (err) {
       error = (err as Error).message
     }

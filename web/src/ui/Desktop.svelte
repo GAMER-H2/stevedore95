@@ -23,6 +23,7 @@
   import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container } from '../lib/types'
+  import { play, preload } from '../lib/sounds.svelte'
   import { onKey } from '../lib/shortcuts.svelte'
   import { TASKBAR, open, openOnce, setTiling, tileOf, wm, type AppName } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
@@ -124,13 +125,17 @@
     const on = !!server.settings?.tiling
     untrack(() => setTiling(on))
   })
+  $effect(() => preload(server.settings?.sounds ?? null))
   $effect(() => {
     // Capturing, so shortcuts also work inside the terminal.
     addEventListener('keydown', onKey, true)
     return () => removeEventListener('keydown', onKey, true)
   })
   $effect(() => {
-    loadDesktop().catch(showError)
+    loadDesktop().then(() => {
+      if (session.fresh) play('startup')
+      session.fresh = false
+    }, showError)
     const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000)
     return () => (a(), b())
   })

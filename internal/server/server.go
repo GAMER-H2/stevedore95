@@ -53,7 +53,9 @@ type Server struct {
 	Icons   *IconCache
 	// Wallpapers holds a folder of pictures and videos for each user.
 	Wallpapers string
-	Version    string
+	// Sounds is the folder of system sounds, shared by all users.
+	Sounds  string
+	Version string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
 	HashCost int
 
@@ -164,6 +166,11 @@ func (s *Server) Handler() http.Handler {
 	anyone("POST /api/wallpapers", s.addWallpaper)
 	anyone("POST /api/wallpapers/copy", s.copyWallpaper)
 	anyone("DELETE /api/wallpapers/{name}", s.deleteWallpaper)
+	anyone("GET /api/sounds", s.sounds)
+	api("POST /api/sounds", s.addSound)
+	api("POST /api/sounds/copy", s.copySounds)
+	mux.HandleFunc("GET /api/sounds/{name}", s.sound)
+	api("DELETE /api/sounds/{name}", s.deleteSound)
 	anyone("POST /api/media", s.mediaLink)
 	mux.HandleFunc("GET /api/media/{id}", s.serveMedia)
 	anyone("GET /api/mines", s.mines)
@@ -367,6 +374,11 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 		if _, err := user.Lookup(in.TerminalUser); err != nil {
 			return nil, bad("there is no account called " + in.TerminalUser)
 		}
+	}
+	if in.Sounds == nil {
+		in.Sounds = s.Store.Get().Settings.Sounds
+	} else if err := s.checkSounds(in.Sounds); err != nil {
+		return nil, err
 	}
 	return in, s.Store.Update(func(c *store.Config) error { c.Settings = in.Settings; return savePrefs(c) })
 }

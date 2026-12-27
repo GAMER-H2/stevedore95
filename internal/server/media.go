@@ -10,7 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
@@ -19,6 +18,7 @@ var mediaTypes = map[string]string{
 	".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".avif": "image/avif",
 	".bmp": "image/bmp", ".svg": "image/svg+xml", ".ico": "image/x-icon",
 	".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".ogv": "video/ogg", ".avi": "video/x-msvideo",
+	".mp3": "audio/mpeg", ".flac": "audio/flac", ".wav": "audio/wav", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4", ".m4b": "audio/mp4", ".aac": "audio/aac", ".weba": "audio/webm",
 	".pdf": "application/pdf",
 }
 
@@ -26,7 +26,7 @@ func mediaType(name string) string { return mediaTypes[strings.ToLower(filepath.
 
 const maxLinks = 2000
 
-// mediaLinks are addresses for <img> and <video>, which can't send the login
+// mediaLinks are addresses for <img>, <video> and <audio>, which can't send the login
 // token and ask for a file in many pieces. A link works as long as the login
 // that made it, and only while that user may still read the file.
 type mediaLinks struct {
@@ -69,16 +69,9 @@ func (s *Server) mediaPath(u *store.User, path string, wallpaper bool) (string, 
 		return "", bad("this kind of file can't be shown here")
 	}
 	if wallpaper {
-		if err := wallpaperName(path); err != nil {
-			return "", err
-		}
-		return filepath.Join(s.wallpaperDir(u), path), nil
+		return s.wallpaperShelf(u).path(path)
 	}
-	path, err := files.Clean(path)
-	if err != nil {
-		return "", err
-	}
-	return path, allow(u, path, read)
+	return readable(u, path)
 }
 
 func (s *Server) mediaLink(_ http.ResponseWriter, r *http.Request) (any, error) {

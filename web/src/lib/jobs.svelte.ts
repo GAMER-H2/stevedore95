@@ -1,4 +1,5 @@
 import { ApiError, get } from './api'
+import { play } from './sounds.svelte'
 import { refreshApps } from './state.svelte'
 import type { JobView } from './types'
 import { open } from './wm.svelte'
@@ -10,12 +11,21 @@ export interface Task {
   error: string
   log: string
   progress: number | null // null when the length isn't known
+  started: number
 }
 
 export function newTask(title: string): Task {
-  const t = $state<Task>({ title, status: 'running', error: '', log: '', progress: null })
+  const t = $state<Task>({ title, status: 'running', error: '', log: '', progress: null, started: Date.now() })
   open('job', { task: t }, { title })
   return t
+}
+
+/** Ends a task. A long one makes a sound, as you may have looked away. */
+export function finish(t: Task, error?: string) {
+  t.error = error ?? ''
+  t.status = error === undefined ? 'done' : 'failed'
+  if (error !== undefined) play('error')
+  else if (Date.now() - t.started > 3000) play('done')
 }
 
 /** Follows a server job to its end. Resolves to true if it worked. */
@@ -30,16 +40,14 @@ export async function follow(job: JobView): Promise<boolean> {
       from = v.next
       if (v.log) t.log = (t.log + v.log).slice(-300_000)
       if (v.status !== 'running') {
-        t.error = v.error ?? ''
-        t.status = v.status
+        finish(t, v.status === 'failed' ? (v.error ?? '') : undefined)
         await refreshApps().catch(() => {})
         return v.status === 'done'
       }
     } catch (e) {
       // Ride out a short network drop, but not a job that no longer exists.
       if ((e as ApiError).status !== 0 || ++misses > 60) {
-        t.error = (e as Error).message
-        t.status = 'failed'
+        finish(t, (e as Error).message)
         return false
       }
     }

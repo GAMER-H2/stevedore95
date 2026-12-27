@@ -7,10 +7,11 @@
   import { follow } from '../lib/jobs.svelte'
   import { isAdmin, session } from '../lib/session.svelte'
   import { refreshApps, saveSettings, server } from '../lib/state.svelte'
-  import { roleNames, type JobView, type Stack } from '../lib/types'
+  import { roleNames, type JobView, type Settings, type Stack } from '../lib/types'
   import { close, open, openOnce, wm, type Win } from '../lib/wm.svelte'
   import Accounts from './Accounts.svelte'
   import Wallpapers from './Wallpapers.svelte'
+  import Sounds from './Sounds.svelte'
   import Shortcuts from './Shortcuts.svelte'
   import { saverNames } from '../lib/savers'
   import Background from '../ui/Background.svelte'
@@ -18,22 +19,27 @@
   import Icon from '../ui/Icon.svelte'
   import { showMenu } from '../ui/menu.svelte'
 
-  let { win, tab: first = 'Display' }: { win: Win; tab?: string } = $props()
-  const tabs = isAdmin() ? ['Display', 'Screen Saver', 'Windows', 'Keyboard', 'General', 'Apps', 'Docker', 'Accounts', 'Password', 'About'] : ['Display', 'Screen Saver', 'Windows', 'Keyboard', 'Password', 'About']
-  // svelte-ignore state_referenced_locally
-  let tab = $state(first)
+  let { win, tab = 'Display' }: { win: Win; tab?: string } = $props()
+  const tabs = isAdmin() ? ['Display', 'Screen Saver', 'Windows', 'Keyboard', 'Sounds', 'General', 'Apps', 'Docker', 'Accounts', 'Password', 'About'] : ['Display', 'Screen Saver', 'Windows', 'Keyboard', 'Sounds', 'Password', 'About']
   // svelte-ignore state_referenced_locally
   let form = $state({ ...server.settings! })
-  // Auto-tiling can also be switched from the taskbar or keyboard.
+  // Settings can also change elsewhere: tiling and pins on the taskbar, a wallpaper from File Explorer.
+  let known: Record<string, unknown> = $state.snapshot(server.settings!) as never
   $effect(() => {
-    const on = server.settings?.tiling ?? false
-    untrack(() => (form.tiling = on))
+    if (!server.settings) return
+    const now = $state.snapshot(server.settings) as unknown as Record<string, unknown>
+    untrack(() => {
+      const to = form as unknown as Record<string, unknown>
+      for (const k in now) if (JSON.stringify(now[k]) !== JSON.stringify(known[k])) to[k] = k === 'sounds' ? merged(known[k], now[k], form.sounds) : now[k]
+      known = now
+    })
   })
-  // The wallpaper can also be set from File Explorer, or be deleted.
-  $effect(() => {
-    const w = server.settings?.wallpaper ?? ''
-    untrack(() => (form.wallpaper = w))
-  })
+  /** New and deleted sounds, without losing choices that weren't applied yet. */
+  function merged(old: unknown, now: unknown, mine: Settings['sounds']) {
+    const a = (old ?? {}) as Record<string, string>, b = (now ?? {}) as Record<string, string>, out = { ...mine }
+    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[k] !== b[k]) k in b ? (out[k] = b[k]!) : delete out[k]
+    return out
+  }
   const scale = $derived(Math.min(170 / wm.area.w, 108 / wm.area.h))
   const dirty = $derived(JSON.stringify(form) !== JSON.stringify(server.settings))
   const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
@@ -105,7 +111,7 @@
 
 <div class="col settings">
   <div class="tabs" role="tablist">
-    {#each tabs as t (t)}<button role="tab" aria-selected={tab === t} class={{ sel: tab === t }} onclick={() => (tab = t)}>{t}</button>{/each}
+    {#each tabs as t (t)}<button role="tab" aria-selected={tab === t} class={{ sel: tab === t }} onclick={() => (win.props.tab = t)}>{t}</button>{/each}
   </div>
   <div class="sheet panel" role="tabpanel">
     {#if tab === 'Display' || tab === 'Screen Saver'}
@@ -138,6 +144,7 @@
         <label class="check"><input type="checkbox" bind:checked={form.tiling} />Tile windows automatically</label>
         <p class="muted" style="margin: 8px 0 0">Windows fill the screen without overlapping. A new window takes half of the one you are using. Drag a title bar onto another window to swap the two, and drag an edge to resize them. Small dialogs still float.</p></fieldset>
     {:else if tab === 'Keyboard'}<Shortcuts bind:keys={form.keys} />
+    {:else if tab === 'Sounds'}<Sounds bind:form id={win.id} />
     {:else if tab === 'General'}
       <fieldset><legend>Server</legend><div class="form">
         <label for="n{win.id}">Name:</label><input id="n{win.id}" type="text" bind:value={form.serverName} />

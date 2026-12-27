@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dialogs, type Dialog } from '../lib/dialogs.svelte'
+  import { play } from '../lib/sounds.svelte'
   import Icon from './Icon.svelte'
   const top = $derived(dialogs.list.at(-1))
   function autofocus(el: HTMLElement) {
@@ -16,8 +17,8 @@
 
 {#if top}
   {#key top.id}
-    <div class="shade">
-      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
+    <div class="shade" onpointerdown={(e) => e.target === e.currentTarget && (e.preventDefault(), play('beep'))}>
       <div class="box" role="alertdialog" aria-label={top.title} tabindex="-1" {@attach autofocus} onkeydown={(e) => key(e, top)}>
         <div class="title">{top.title}</div>
         <div class="main">

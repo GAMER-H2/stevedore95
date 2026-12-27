@@ -35,6 +35,11 @@ type Prefs struct {
 	Saver          string `json:"saver"`
 	SaverWhen      string `json:"saverWhen"` // always or idle
 	SaverMinutes   int    `json:"saverMinutes"`
+
+	Mute   bool `json:"mute"` // system sounds
+	Volume int  `json:"volume"`
+	// Pins are the programs next to the Start button.
+	Pins []string `json:"pins"`
 }
 
 var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "outline"}.Fill()
@@ -81,6 +86,12 @@ func (p Prefs) Fill() Prefs {
 	if p.SaverMinutes == 0 {
 		p.SaverMinutes = 5
 	}
+	if p.Volume == 0 {
+		p.Volume = 70
+	}
+	if p.Pins == nil {
+		p.Pins = []string{}
+	}
 	return p
 }
 
@@ -97,6 +108,12 @@ func (p Prefs) Check() error {
 	}
 	if p.SaverMinutes < 1 || p.SaverMinutes > 999 {
 		return errors.New("the screen saver can wait from 1 to 999 minutes")
+	}
+	if p.Volume < 1 || p.Volume > 100 {
+		return errors.New("the volume can be from 1 to 100")
+	}
+	if len(p.Pins) > 30 || slices.ContainsFunc(p.Pins, func(s string) bool { return s == "" || len(s) > 40 }) {
+		return errors.New("too many programs on the taskbar")
 	}
 	if len(p.Keys) > 100 {
 		return errors.New("too many keyboard shortcuts")

@@ -1,4 +1,5 @@
 import type { IconName } from '../ui/icons'
+import { play, type SoundEvent } from './sounds.svelte'
 
 export interface Dialog {
   id: number
@@ -13,8 +14,11 @@ export interface Dialog {
 
 export const dialogs = $state({ list: [] as Dialog[] })
 let nextId = 1
+const sounds: Partial<Record<IconName, SoundEvent>> = { info: 'info', error: 'error', warning: 'warning', question: 'question', shutdown: 'question' }
 
 function show(d: Omit<Dialog, 'id' | 'resolve'>): Promise<{ button: string | null; value: string; checked: boolean }> {
+  const sound = !d.input && sounds[d.icon]
+  if (sound) play(sound)
   return new Promise((done) => {
     const id = nextId++
     dialogs.list.push({

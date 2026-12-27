@@ -16,6 +16,8 @@ const art = {
   file: page + p(D, 'M10 12h12v1H10zM10 15h12v1H10zM10 18h12v1H10zM10 21h8v1h-8z'),
   notepad: p(K, 'M5 4h22v26H5z') + p(W, 'M6 6h20v23H6z') + p(C, 'M6 5h20v3H6z') + p(K, 'M8 2h2v4H8zM13 2h2v4h-2zM18 2h2v4h-2zM23 2h2v4h-2z') + p(N, 'M9 12h14v1H9zM9 16h14v1H9zM9 20h14v1H9zM9 24h8v1H9z'),
   film: p(K, 'M3 5h26v22H3z') + p(G, 'M9 8h14v16H9z') + p(W, 'M5 7h2v2H5zM5 12h2v2H5zM5 17h2v2H5zM5 22h2v2H5zM25 7h2v2h-2zM25 12h2v2h-2zM25 17h2v2h-2zM25 22h2v2h-2z') + p(N, 'M13 11h2v1h2v1h2v1h1v1h1v2h-1v1h-1v1h-2v1h-2v1h-2z'),
+  sound: p(K, 'M4 11h7v-1h1V9h1V8h1V7h1V6h1V5h2v22h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1H4z') + p('#ffe680', 'M5 12h7v-1h1v-1h1V9h1V8h1V7h1v18h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1H5z') + p(O, 'M5 19h7v1h1v1h1v1h1v1h1v1h1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1H5z') + p(N, 'M20 12h1v1h1v6h-1v1h-1v-2h1v-4h-1zM23 9h1v1h1v2h1v8h-1v2h-1v1h-1v-2h1v-2h1v-6h-1v-2h-1z'),
+  search: p(K, 'M8 3h8v1h2v1h1v1h1v2h1v8h-1v2l9 8v1h1v2h-1v1h-2v-1h-1l-8-9h-2v1H8v-1H6v-1H5v-1H4v-2H3V8h1V6h1V5h1V4h2z') + p('#c0ffff', 'M8 5h8v1h2v2h1v8h-1v2h-2v1H8v-1H6v-2H5V8h1V6h2z') + p(W, 'M8 6h4v1H9v1H8v1H7v3H6V8h1V7h1z') + p(O, 'M20 19l8 7v1h-1z'),
   pdf: page + p(R, 'M4 13h20v9H4z') + p(M, 'M4 21h20v1H4zM23 13h1v9h-1z') + p(W, 'M6 15h3v3H7v2H6zM7 16v1h1v-1zM11 15h2v1h1v3h-1v1h-2zM12 16v3h1v-3zM16 15h4v1h-3v1h2v1h-2v2h-1z') + p(D, 'M10 7h8v1h-8zM10 10h12v1H10zM10 25h12v1H10z'),
   picture: page + p(C, 'M9 11h14v14H9z') + p(Y, 'M18 13h3v3h-3z') + p(F, 'M9 21h3v-2h3v2h2v-1h3v2h3v3H9z') + p(K, 'M9 10h14v1H9zM9 25h14v1H9zM8 11h1v14H8zM23 11h1v14h-1z'),
   terminal: screen + p(K, 'M7 6h18v13H7zM10 22h12v4H10zM6 26h20v3H6z') + p(G, 'M11 22h10v4H11zM7 27h18v1H7z') + p(W, 'M9 9h1v1h1v1h1v1h-1v1h-1v1H9v-1h1v-1h1v-1h-1v-1H9zM13 14h5v1h-5z'),

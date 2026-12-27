@@ -53,7 +53,8 @@ export const groups: { title: string; actions: Action[] }[] = [
     { id: 'flip', label: 'Side by side or stacked', key: A + 'KeyO', run: win(flipSplit) },
   ] },
   { title: 'Programs', actions: [
-    { id: 'start', label: 'Start menu', key: A + 'KeyS', run: () => (wm.start = !wm.start) },
+    { id: 'start', label: 'Start menu', key: A + 'KeyS', run: () => ((wm.start = !wm.start), (wm.search = null)) },
+    { id: 'search', label: 'Search', key: A + 'Space', run: () => ((wm.search = wm.search === null ? '' : null), (wm.start = false)) },
     { id: 'files', label: 'My Computer', key: A + 'KeyE', run: () => open('explorer') },
     { id: 'terminal', label: 'Terminal', key: A + 'KeyX', run: () => open('terminal', { kind: 'host' }), admin: true },
     { id: 'tasks', label: 'Task Manager', key: A + 'KeyV', run: () => openOnce('tasks') },

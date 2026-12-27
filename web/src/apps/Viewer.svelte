@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Preview: pictures, videos and PDFs, with the rest of the folder one click away.
+  // Preview: pictures, videos, audio and PDFs, with the rest of the folder one click away.
   import { tick } from 'svelte'
   import { download, post } from '../lib/api'
   import { showError } from '../lib/dialogs.svelte'
   import { basename } from '../lib/format'
   import { kindOf } from '../lib/media'
+  import AudioPlayer from '../ui/AudioPlayer.svelte'
   import { wm, type Win } from '../lib/wm.svelte'
   /** files are the other paths to step through, in order. */
   let { win, path: first, files = [] }: { win: Win; path: string; files?: string[] } = $props()
@@ -16,7 +17,7 @@
   const name = $derived(basename(path))
   let url = $state('')
   let error = $state('')
-  let resume = 0 // seconds, after a video lost its connection
+  let resume = $state(0) // seconds, after a video or song lost its connection
   let retry: ReturnType<typeof setTimeout> | undefined
 
   let zoom = $state(0) // 0 fits the window
@@ -31,7 +32,7 @@
 
   $effect(() => {
     win.title = `${name} - Preview`
-    win.icon = kind === 'video' ? 'film' : kind === 'pdf' ? 'pdf' : 'picture'
+    win.icon = kind === 'video' ? 'film' : kind === 'audio' ? 'sound' : kind === 'pdf' ? 'pdf' : 'picture'
   })
   const link = async (p: string) => (await post<{ url: string }>('/media', { path: p })).url
   $effect(() => {
@@ -46,12 +47,12 @@
   async function broken(e: Event) {
     const v = e.currentTarget as HTMLElement
     const p = path, old = url
-    if (v instanceof HTMLVideoElement) resume = v.currentTime
+    if (v instanceof HTMLMediaElement) resume = v.currentTime
     try {
       const u = await link(p)
       if (p !== path) return
       if (u !== old) url = u
-      else error = kind === 'video' ? "Your browser can't play this kind of video." : "This picture can't be shown."
+      else error = kind === 'video' || kind === 'audio' ? `Your browser can't play this ${kind === 'video' ? 'video' : 'sound'}. Another program on your computer may.` : "This picture can't be shown."
     } catch (err) {
       if (p !== path) return
       if ((err as { status?: number }).status === 0) retry = setTimeout(() => broken({ currentTarget: v } as unknown as Event), 3000)
@@ -78,13 +79,21 @@
     await tick()
     if (b && kind === 'image') b.scrollTo(x * b.scrollWidth - b.clientWidth / 2, y * b.scrollHeight - b.clientHeight / 2)
   }
-  const canZoom = $derived(!error && kind !== 'video')
+  /** At the end of a song: on to the next one, past pictures and such. */
+  function nextSong() {
+    const to = at < 0 ? undefined : files.slice(at + 1).find((f) => kindOf(f) === 'audio')
+    if (to) path = to
+  }
+  let player = $state<AudioPlayer>()
+  const canZoom = $derived(!error && kind !== 'video' && kind !== 'audio')
 
   function key(e: KeyboardEvent) {
     if (e.ctrlKey || e.altKey || e.metaKey) return
-    const video = (e.target as HTMLElement).tagName === 'VIDEO'
+    const el = e.target as HTMLElement
+    const video = el.tagName === 'VIDEO' || (el as HTMLInputElement).type === 'range' // these have a use for the arrow keys
     if (!video && e.key === 'ArrowLeft') go(-1)
     else if (!video && e.key === 'ArrowRight') go(1)
+    else if (player && e.key === ' ' && el.tagName !== 'BUTTON' && (el as HTMLInputElement).type !== 'checkbox') player.toggle()
     else if (canZoom && (e.key === '+' || e.key === '=')) setZoom(shown * 1.25)
     else if (canZoom && e.key === '-') setZoom(shown / 1.25)
     else if (canZoom && e.key === '0') setZoom(0)
@@ -148,7 +157,8 @@
       {:catch}<p class="wait">The PDF viewer couldn't be loaded. Refresh the page and try again.</p>{/await}
     {:else if kind === 'video'}
       <!-- svelte-ignore a11y_media_has_caption, a11y_autoplay -->
-      <video src={url} controls autoplay playsinline onloadedmetadata={started} onerror={broken}></video>
+      <div class="screen"><video src={url} controls autoplay playsinline onloadedmetadata={started} onerror={broken}></video></div>
+    {:else if kind === 'audio'}{#key url}<AudioPlayer bind:this={player} {url} {name} from={resume} onerror={broken} onended={nextSong} />{/key}
     {:else}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div class="scroll" bind:this={box} bind:offsetWidth={boxW} bind:offsetHeight={boxH} onpointerdown={pan} ondblclick={() => setZoom(zoom ? 0 : 1)}>
@@ -171,7 +181,11 @@
   .stage { flex: 1; min-height: 0; position: relative; background: #808080; display: grid; }
   .scroll { position: absolute; inset: 2px; overflow: auto; display: flex; }
   img { margin: auto; flex: none; } .big { image-rendering: pixelated; }
-  video { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); background: #000; outline: 0; }
+  /* The frame is the wrapper's, so that nothing of it is left when the video fills the screen. */
+  .screen { position: absolute; inset: 2px; background: #000; }
+  video { display: block; width: 100%; height: 100%; background: #000; outline: 0; }
+  video:fullscreen { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-shadow: none; object-fit: contain; }
+  video::backdrop { background: #000; }
   .wait { margin: auto; color: #fff; }
   .sorry { margin: auto; padding: 14px 18px; max-width: 90%; text-align: center; overflow-wrap: anywhere; background: var(--face); box-shadow: var(--window); }
   .status .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

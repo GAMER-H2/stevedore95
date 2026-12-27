@@ -1,12 +1,13 @@
 <script lang="ts">
-  // A small "Open" dialog for choosing one file on the server.
+  // A small "Open" dialog for choosing one file on the server, or, with folder, a file or a whole folder.
   import { get, q } from '../lib/api'
   import { basename, bytes, join, parent } from '../lib/format'
+  import { kindOf } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
   import type { FileEntry, Listing } from '../lib/types'
   import { close, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
-  let { win, ok, done }: { win: Win; ok: (name: string) => boolean; done: (path: string) => void } = $props()
+  let { win, ok, done, folder }: { win: Win; ok: (name: string) => boolean; done: (path: string) => void; folder?: string } = $props()
 
   const shared = isAdmin() ? null : (session.user?.folders ?? []).map((f) => f.path)
   const KEY = 's95-picker'
@@ -41,6 +42,10 @@
     done(join(path, name))
     close(win)
   }
+  function whole() {
+    done(path)
+    close(win)
+  }
   const chosen = $derived(files?.find((f) => f.name === picked))
 </script>
 
@@ -54,11 +59,11 @@
     {:else}
       {#each files as f (f.name)}
         <button class={{ sel: picked === f.name }} title={f.dir ? f.name : `${f.name} (${bytes(f.size)})`} onclick={() => (picked = f.name)} ondblclick={() => go(f)} onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), go(f))}
-          onpointerup={(e) => e.pointerType === 'touch' && f.dir && go(f)}><Icon name={f.dir ? 'folder' : 'picture'} /><span>{f.name}</span></button>
+          onpointerup={(e) => e.pointerType === 'touch' && f.dir && go(f)}><Icon name={f.dir ? 'folder' : kindOf(f.name) === 'audio' ? 'sound' : 'picture'} /><span>{f.name}</span></button>
       {:else}<p class="muted">There is nothing suitable in this folder.</p>{/each}
     {/if}
   </div>
-  <div class="row end"><button class="default" disabled={!chosen} onclick={() => chosen && go(chosen)}>Open</button><button onclick={() => close(win)}>Cancel</button></div>
+  <div class="row end">{#if folder}<button disabled={!files?.some((f) => !f.dir)} onclick={whole}>{folder}</button><span class="grow"></span>{/if}<button class="default" disabled={!chosen} onclick={() => chosen && go(chosen)}>Open</button><button onclick={() => close(win)}>Cancel</button></div>
 </div>
 
 <style>

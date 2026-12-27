@@ -6,11 +6,13 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 
 - **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates.
 - **Internet Explorer:** an app store with 35 ready-made apps. You can also paste your own compose file.
-- **File Explorer:** browse, upload, download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs.
+- **File Explorer:** browse, upload, download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
 - **My Computer:** format and mount disks, and join them into [mergerfs](https://github.com/trapexit/mergerfs) pools.
 - **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar.
 - **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
 - **Wallpapers and screen savers:** pictures, animated GIFs and MP4 or WebM videos, uploaded or picked from the server, with optional effects such as bouncing bubbles, a DVD logo and flying toasters on top. Each user has their own.
+- **Start search:** open the Start menu and type, or press Alt+Shift+Space, to find programs, apps, settings and actions, or to work out a sum. Right-click a program to pin it to the taskbar.
+- **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
 - **Minesweeper**, with best times shared between users.
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.

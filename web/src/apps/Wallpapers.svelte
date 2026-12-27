@@ -6,18 +6,18 @@
   import { canBeWallpaper, isVideo, sendFile } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
   import { server } from '../lib/state.svelte'
-  import type { Settings, Wallpaper } from '../lib/types'
+  import type { Settings, Shelved } from '../lib/types'
   import { open } from '../lib/wm.svelte'
   let { form = $bindable(), id }: { form: Settings; id: number } = $props()
 
-  let list = $state<Wallpaper[]>([])
+  let list = $state<Shelved[]>([])
   let busy = $state('')
   let input = $state<HTMLInputElement>()
-  const load = async () => void (list = await get<Wallpaper[]>('/wallpapers'))
+  const load = async () => void (list = await get<Shelved[]>('/wallpapers'))
   load().catch(showError)
   const video = $derived(isVideo(form.wallpaper))
 
-  async function add(fn: () => Promise<Wallpaper>) {
+  async function add(fn: () => Promise<Shelved>) {
     try {
       const w = await fn()
       await load()
@@ -31,11 +31,11 @@
     if (!f) return
     if (!canBeWallpaper(f.name)) return void showError('Wallpapers can be PNG, JPG, GIF, WebP, AVIF, BMP, SVG, MP4 or WebM files.', 'Wallpaper')
     busy = 'Uploading...'
-    add(() => sendFile<Wallpaper>('/wallpapers?name=' + q(f.name), f, (n) => (busy = `Uploading ${Math.floor((n / (f.size || 1)) * 100)}%`)))
+    add(() => sendFile<Shelved>('/wallpapers?name=' + q(f.name), f, (n) => (busy = `Uploading ${Math.floor((n / (f.size || 1)) * 100)}%`)))
   }
   const fromServer = () => open('picker', { ok: canBeWallpaper, done: (path: string) => {
     busy = 'Copying...'
-    add(() => post<Wallpaper>('/wallpapers/copy', { path }))
+    add(() => post<Shelved>('/wallpapers/copy', { path }))
   } }, { title: 'Choose a Wallpaper' })
 
   async function remove() {

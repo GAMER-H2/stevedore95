@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { play } from '../lib/sounds.svelte'
   import { get, post } from '../lib/api'
   import { showError } from '../lib/dialogs.svelte'
   import { chord, dig, flag, left, levels, newGame, over, type Level } from '../lib/mines'
@@ -41,6 +42,7 @@
     if (g.state === 'won' && before !== 'won') won(level, Math.max(1, Math.round(now)))
   }
   async function won(l: Level, time: number) {
+    play('won')
     try {
       const old = (await get<Times>('/mines'))[l]
       const mine = old.find((s) => s.mine)

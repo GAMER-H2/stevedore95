@@ -5,6 +5,8 @@ export const session = $state({
   /** The server has a password from before there were user names. */
   naming: false,
   loggedIn: false,
+  /** Just logged in, rather than having come back to the page. */
+  fresh: false,
   user: null as User | null,
   /** Set while the whole server restarts or switches off. */
   leaving: '' as '' | 'reboot' | 'poweroff',
