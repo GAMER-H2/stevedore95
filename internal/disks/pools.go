@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -175,8 +177,13 @@ func (m *Manager) checkPool(r *PoolRequest) error {
 		if Under(b.Path, r.Mountpoint) || Under(r.Mountpoint, b.Path) {
 			return fmt.Errorf("%s and the pool can't be inside each other", b.Path)
 		}
-		if seen[b.Path] {
-			return fmt.Errorf("%s is listed twice", b.Path)
+		for other := range seen {
+			if other == b.Path {
+				return fmt.Errorf("%s is listed twice", b.Path)
+			}
+			if Under(b.Path, other) || Under(other, b.Path) { // its files would show up twice
+				return fmt.Errorf("%s and %s can't both be in the pool, because one is inside the other", b.Path, other)
+			}
 		}
 		seen[b.Path] = true
 	}
@@ -199,6 +206,60 @@ func (m *Manager) poolEntry(r PoolRequest) fstabEntry {
 		opts = append(opts, "x-systemd.after="+b.Path)
 	}
 	return fstabEntry{Source: formatBranches(r.Branches), Target: r.Mountpoint, FSType: "fuse.mergerfs", Options: strings.Join(opts, ",")}
+}
+
+// Clashes is what stands in the way of a clean merge: the same path on more
+// than one branch, where the pool can only show one of the files.
+type Clashes struct {
+	Files    int      `json:"files"`
+	Same     int      `json:"same"` // files found on more than one branch
+	Examples []string `json:"examples"`
+	Shared   []string `json:"shared"`  // branches on the same disk as an earlier one
+	Partial  bool     `json:"partial"` // there were too many files to look at them all
+}
+
+// CheckPool looks through the branches of a pool before it is made.
+func (m *Manager) CheckPool(ctx context.Context, r PoolRequest) (Clashes, error) {
+	out := Clashes{Examples: []string{}, Shared: []string{}}
+	if err := m.checkPool(&r); err != nil {
+		return out, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	seen, disks := map[string]bool{}, map[string]bool{}
+	for _, b := range r.Branches {
+		mt, err := m.MountOf(b.Path)
+		if err != nil {
+			return out, err
+		}
+		if disks[mt.Target] {
+			out.Shared = append(out.Shared, b.Path)
+		}
+		disks[mt.Target] = true
+		root := m.Paths.Prefix + b.Path
+		err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if ctx.Err() != nil || out.Files >= 1_000_000 {
+				out.Partial = true
+				return fs.SkipAll
+			}
+			if err != nil || d.IsDir() { // folders merge; unreadable ones can't be compared
+				return nil
+			}
+			out.Files++
+			rel := strings.TrimPrefix(path, root)
+			if seen[rel] {
+				if out.Same++; len(out.Examples) < 5 {
+					out.Examples = append(out.Examples, strings.TrimPrefix(rel, "/"))
+				}
+			}
+			seen[rel] = true
+			return nil
+		})
+		if err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }
 
 func (m *Manager) CreatePool(ctx context.Context, w io.Writer, r PoolRequest) error {

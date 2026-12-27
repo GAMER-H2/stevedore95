@@ -8,7 +8,8 @@
   import { canBeWallpaper, kindOf, sendFile } from '../lib/media'
   import { isAdmin, session } from '../lib/session.svelte'
   import { saveSettings, server } from '../lib/state.svelte'
-  import type { Device, FileEntry, JobView, Listing, Overview, Shelved } from '../lib/types'
+  import type { FileEntry, JobView, Listing, Overview, Shelved } from '../lib/types'
+  import { volumes } from '../lib/storage'
   import { open, wm, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
   import type { IconName } from '../ui/icons'
@@ -61,8 +62,7 @@
   ])
   async function loadDrives() {
     const o = await get<Overview>('/disks')
-    const mounts = (d: Device): string[] => [...d.mounts, ...d.children.flatMap(mounts)]
-    const disks = [...new Set(o.disks.flatMap(mounts))].filter((m) => m !== '/' && !m.startsWith('/boot')).sort()
+    const disks = [...new Set(volumes(o).flatMap((d) => d.mounts))].filter((m) => m !== '/' && !m.startsWith('/boot')).sort()
     drives = [...o.pools.filter((p) => p.mounted).map((p): [string, IconName, string] => [basename(p.mountpoint), 'pool', p.mountpoint]),
       ...disks.map((m): [string, IconName, string] => [basename(m), 'disk', m])]
   }
@@ -244,6 +244,7 @@
       null,
       { label: 'Delete', disabled: !canWrite, run: remove },
       { label: 'Rename', disabled: !one || !canWrite, run: rename },
+      ...(isAdmin() && one && e.dir ? [null, { label: 'Share...', run: () => open('share', { path: join(path, e.name) }) }, { label: 'Back up...', run: () => open('backup', { source: join(path, e.name), name: e.name, done: () => {} }) }] : []),
       { label: 'Properties', disabled: !one, run: () => info(e) },
     ])
   }
@@ -348,7 +349,7 @@
     </div>
   </div>
   <div class="status">
-    {#if atHome}<span class="grow">{isAdmin() ? 'Disks and storage pools' : `${shared.length} folder(s) shared with you`}</span>
+    {#if atHome}<span class="grow">{isAdmin() ? 'Disks and merged drives' : `${shared.length} folder(s) shared with you`}</span>
     {:else}<span class="grow">{chosen.length ? `${chosen.length} selected` : `${entries.length} item(s)`}{chosen.some((e) => !e.dir) ? `, ${bytes(chosen.reduce((n, e) => n + (e.dir ? 0 : e.size), 0))}` : ''}</span>
       <span>{list ? `${bytes(list.free)} free of ${bytes(list.total)}` : basename(path)}</span>{/if}
   </div>

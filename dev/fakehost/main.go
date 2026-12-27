@@ -80,9 +80,13 @@ func main() {
 	go sampler.Run(ctx)
 	assets, err := fs.Sub(web.Dist, "dist")
 	check(err)
-	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
+	manager := h.Disks()
+	share, back, par := h.Storage(st, manager)
+	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
-		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Wallpapers: filepath.Join(h.Root, "wallpapers"), Version: "dev (simulated server)", DiskChanges: true}
+		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Wallpapers: filepath.Join(h.Root, "wallpapers"), Version: "dev (simulated server)", Sounds: filepath.Join(h.Root, "sounds")}
+	handler := srv.Handler()
+	go srv.Background(ctx)
 	log.Printf("Simulated server at http://%s (user: admin, password: password), files in %s", *listen, h.Root)
-	check(http.ListenAndServe(*listen, srv.Handler()))
+	check(http.ListenAndServe(*listen, handler))
 }

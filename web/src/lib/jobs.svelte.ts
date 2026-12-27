@@ -12,6 +12,8 @@ export interface Task {
   log: string
   progress: number | null // null when the length isn't known
   started: number
+  id?: string // on the server
+  canStop?: boolean
 }
 
 export function newTask(title: string): Task {
@@ -38,6 +40,8 @@ export async function follow(job: JobView): Promise<boolean> {
       const v = await get<JobView>(`/jobs/${job.id}?from=${from}`)
       misses = 0
       from = v.next
+      t.id = v.id
+      t.canStop = v.canStop
       if (v.log) t.log = (t.log + v.log).slice(-300_000)
       if (v.status !== 'running') {
         finish(t, v.status === 'failed' ? (v.error ?? '') : undefined)

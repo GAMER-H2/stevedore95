@@ -24,6 +24,8 @@ type Manager struct {
 	Kernel string
 	Has    func(program string) bool
 	Usage  func(path string) (total, used, free uint64)
+	// Needed says why the disk mounted at a folder must stay, or returns "".
+	Needed func(mountpoint string) string
 
 	mu sync.Mutex // one change to disks or fstab at a time
 }
@@ -48,7 +50,9 @@ type Device struct {
 	Free     uint64   `json:"free"`
 	AtBoot   bool     `json:"atBoot"`
 	Pool     string   `json:"pool,omitempty"`   // mount point of the pool using it
+	Array    string   `json:"array,omitempty"`  // the RAID array it belongs to
 	Locked   string   `json:"locked,omitempty"` // why it can't be formatted
+	Leftover bool     `json:"leftover"`         // has the marks of a RAID array that isn't running
 	Children []Device `json:"children"`
 
 	majMin string
@@ -68,13 +72,32 @@ func truthy(v any) bool { return v == true || v == "1" || v == float64(1) }
 type Overview struct {
 	Disks       []Device `json:"disks"`
 	Pools       []Pool   `json:"pools"`
+	Arrays      []Array  `json:"arrays"`
+	ZFS         []Zpool  `json:"zfs"`
 	HasMergerfs bool     `json:"hasMergerfs"`
+	HasMdadm    bool     `json:"hasMdadm"`
 	HasSmart    bool     `json:"hasSmart"`
+	Missing     []string `json:"missing"` // where fstab wants a disk that isn't there
 	Warning     string   `json:"warning,omitempty"`
 }
 
 func (m *Manager) Overview(ctx context.Context) (Overview, error) {
-	o := Overview{Disks: []Device{}, Pools: []Pool{}, HasMergerfs: m.Has("mergerfs"), HasSmart: m.Has("smartctl")}
+	o, err := m.Glance(ctx)
+	for i := range o.Arrays {
+		m.inspect(ctx, &o.Arrays[i])
+	}
+	o.Missing = []string{}
+	if gone, err := m.Absent(); err == nil {
+		o.Missing = append(o.Missing, gone...)
+	}
+	return o, err
+}
+
+// Glance is an overview without the details of RAID arrays. Unlike Overview it
+// never wakes a sleeping disk, so it is safe to call all day.
+func (m *Manager) Glance(ctx context.Context) (Overview, error) {
+	o := Overview{Disks: []Device{}, Pools: []Pool{}, Arrays: []Array{}, ZFS: m.zpools(ctx),
+		HasMergerfs: m.Has("mergerfs"), HasSmart: m.Has("smartctl"), HasMdadm: m.Has("mdadm")}
 	mounts, err := ReadMounts(m.Paths.MountInfo)
 	if err != nil {
 		return o, fmt.Errorf("can't read the mount table: %w", err)
@@ -96,16 +119,49 @@ func (m *Manager) Overview(ctx context.Context) (Overview, error) {
 	}
 	swaps, _ := os.ReadFile(m.Paths.Swaps)
 	for _, d := range parsed.Blockdevices {
-		if d.Type != "disk" || strings.HasPrefix(d.Name, "zram") || strings.HasPrefix(d.Name, "nbd") {
+		if d.Type != "disk" || strings.HasPrefix(d.Name, "zram") || strings.HasPrefix(d.Name, "nbd") || strings.HasPrefix(d.Name, "fd") {
 			continue
 		}
-		dev := m.convert(d, mounts, tab, o.Pools, string(swaps))
+		dev := m.convert(d, mounts, tab, &o, string(swaps))
 		if dev.Size > 0 { // empty card readers report size 0
 			o.Disks = append(o.Disks, dev)
 		}
 	}
 	lockSharedBtrfs(o.Disks)
 	return o, nil
+}
+
+// find looks on the disks and in the RAID arrays.
+func (o *Overview) find(path string) *Device {
+	if d := find(o.Disks, path); d != nil {
+		return d
+	}
+	for i := range o.Arrays {
+		if o.Arrays[i].Device.Path == path {
+			return &o.Arrays[i].Device
+		}
+		if d := find(o.Arrays[i].Device.Children, path); d != nil {
+			return d
+		}
+	}
+	return nil
+}
+
+// Volumes lists everything that can hold a filesystem.
+func (o *Overview) Volumes() []Device {
+	var out []Device
+	var walk func([]Device)
+	walk = func(ds []Device) {
+		for _, d := range ds {
+			out = append(out, d)
+			walk(d.Children)
+		}
+	}
+	walk(o.Disks)
+	for _, a := range o.Arrays {
+		walk([]Device{a.Device})
+	}
+	return out
 }
 
 // lockSharedBtrfs protects multi-disk btrfs volumes. The mount table names only
@@ -136,7 +192,7 @@ func lockSharedBtrfs(disks []Device) {
 	})
 }
 
-func (m *Manager) convert(d lsblkDevice, mounts []Mount, tab *fstab, pools []Pool, swaps string) Device {
+func (m *Manager) convert(d lsblkDevice, mounts []Mount, tab *fstab, o *Overview, swaps string) Device {
 	size, _ := d.Size.Int64()
 	out := Device{Path: d.Path, Name: d.Name, Type: d.Type, Size: uint64(size), FSType: d.FSType, Label: d.Label,
 		UUID: d.UUID, Model: strings.TrimSpace(d.Model), Serial: d.Serial, Bus: d.Tran, SSD: !truthy(d.Rota),
@@ -155,7 +211,7 @@ func (m *Manager) convert(d lsblkDevice, mounts []Mount, tab *fstab, pools []Poo
 			out.AtBoot = true
 		}
 	}
-	for _, p := range pools {
+	for _, p := range o.Pools {
 		for _, b := range p.Branches {
 			for _, mp := range out.Mounts {
 				if mp != "/" && Under(b.Path, mp) {
@@ -165,9 +221,29 @@ func (m *Manager) convert(d lsblkDevice, mounts []Mount, tab *fstab, pools []Poo
 		}
 	}
 	for _, c := range d.Children {
-		out.Children = append(out.Children, m.convert(c, mounts, tab, pools, swaps))
+		child := m.convert(c, mounts, tab, o, swaps)
+		if strings.HasPrefix(c.Type, "raid") || c.Type == "md" { // listed once, not under each of its disks
+			out.Array = c.Path
+			if !slices.ContainsFunc(o.Arrays, func(a Array) bool { return a.Device.Path == c.Path }) {
+				o.Arrays = append(o.Arrays, Array{Name: c.Name, Level: c.Type, Device: child})
+			}
+			if child.Locked == "system disk" {
+				out.Locked = child.Locked
+			}
+			continue
+		}
+		if child.Array != "" {
+			out.Array = child.Array
+		}
+		out.Children = append(out.Children, child)
+	}
+	if out.Locked != "" {
+		return out
 	}
 	out.Locked = locked(out, swaps)
+	if d.FSType == "linux_raid_member" && out.Array == "" {
+		out.Leftover, out.Locked = true, "has data from a RAID array that isn't running"
+	}
 	return out
 }
 
@@ -336,7 +412,7 @@ func (m *Manager) mountDevice(ctx context.Context, w io.Writer, device, target s
 	if err != nil {
 		return err
 	}
-	d := find(o.Disks, device)
+	d := o.find(device)
 	switch {
 	case d == nil:
 		return fmt.Errorf("%s isn't connected", device)
@@ -352,7 +428,11 @@ func (m *Manager) mountDevice(ctx context.Context, w io.Writer, device, target s
 	}
 	e := fstabEntry{Source: "UUID=" + d.UUID, Target: target, FSType: d.FSType}
 	// nofail: a dead disk must never stop the server from booting.
-	const base = "defaults,nofail,x-systemd.device-timeout=15s," + beforeDocker
+	wait := "15s"
+	if strings.HasPrefix(d.Type, "raid") { // with a disk missing, mdadm waits 30 seconds before it starts the array
+		wait = "90s"
+	}
+	base := "defaults,nofail,x-systemd.device-timeout=" + wait + "," + beforeDocker
 	switch d.FSType {
 	case "ext4", "ext3", "ext2":
 		e.Options, e.Pass = base+",noatime", 2
@@ -368,6 +448,50 @@ func (m *Manager) mountDevice(ctx context.Context, w io.Writer, device, target s
 	return m.mountNew(ctx, w, tab, e)
 }
 
+func system(target string) bool {
+	return !strings.HasPrefix(target, "/") || slices.Contains([]string{"/", "/usr", "/var", "/home"}, target) || Under(target, "/boot")
+}
+
+// ForgetMount removes the startup entry of a disk that is gone for good.
+func (m *Manager) ForgetMount(ctx context.Context, w io.Writer, target string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	o, mounts, tab, err := m.state(ctx)
+	if err != nil {
+		return err
+	}
+	e := tab.find(target)
+	switch {
+	case e == nil:
+		return fmt.Errorf("nothing is set up at %s", target)
+	case system(target):
+		return fmt.Errorf("%s belongs to the system", target)
+	case slices.ContainsFunc(mounts, func(mt Mount) bool { return mt.Target == target }):
+		return fmt.Errorf("the disk at %s is there; use Unmount instead", target)
+	}
+	for _, p := range o.Pools {
+		if p.Mountpoint == target {
+			return fmt.Errorf("%s is a merged drive; use Remove instead", target)
+		}
+		if slices.ContainsFunc(p.Branches, func(b Branch) bool { return Under(b.Path, target) }) {
+			return fmt.Errorf("the merged drive %s still uses this disk; take it out there first", p.Mountpoint)
+		}
+	}
+	if why := m.needed(target); why != "" {
+		return errors.New(why)
+	}
+	tab.remove(target)
+	if _, err := m.writeFstab(tab); err != nil {
+		return err
+	}
+	m.reload(ctx, w)
+	if mountpointRe.MatchString(target) {
+		m.dropMountpoint(ctx, target)
+	}
+	fmt.Fprintln(w, "The missing disk at", target, "is forgotten.")
+	return nil
+}
+
 // Unmount unmounts a data disk and removes its fstab entry. Files stay on the disk.
 func (m *Manager) Unmount(ctx context.Context, w io.Writer, device string) error {
 	m.mu.Lock()
@@ -376,7 +500,7 @@ func (m *Manager) Unmount(ctx context.Context, w io.Writer, device string) error
 	if err != nil {
 		return err
 	}
-	d := find(o.Disks, device)
+	d := o.find(device)
 	if d == nil {
 		return fmt.Errorf("%s isn't connected", device)
 	}
@@ -387,6 +511,11 @@ func (m *Manager) Unmount(ctx context.Context, w io.Writer, device string) error
 		return fmt.Errorf("this disk is part of the pool at %s; take it out of the pool first", d.Pool)
 	}
 	for _, mp := range d.Mounts {
+		if why := m.needed(mp); why != "" {
+			return errors.New(why)
+		}
+	}
+	for _, mp := range d.Mounts {
 		if err := m.Run.Stream(ctx, w, "", "umount", mp); err != nil {
 			return fmt.Errorf("%w (an app or terminal may still be using %s)", err, mp)
 		}
@@ -394,7 +523,7 @@ func (m *Manager) Unmount(ctx context.Context, w io.Writer, device string) error
 	targets := slices.Clone(d.Mounts)
 	for _, e := range tab.entries() {
 		if e.Source == "UUID="+d.UUID && d.UUID != "" || e.Source == d.Path || e.Source == "LABEL="+d.Label && d.Label != "" {
-			if !strings.HasPrefix(e.Target, "/") || slices.Contains([]string{"/", "/usr", "/var", "/home"}, e.Target) || Under(e.Target, "/boot") {
+			if system(e.Target) {
 				return fmt.Errorf("the fstab entry for %s belongs to the system", e.Target)
 			}
 			targets = append(targets, e.Target)
@@ -421,13 +550,17 @@ func (m *Manager) Unmount(ctx context.Context, w io.Writer, device string) error
 	return nil
 }
 
-// FormatRequest repeats what the user saw, so a device that was swapped or
-// renamed in the meantime can't be erased by mistake.
+// DiskRef is a disk to erase. It repeats what the user saw, so a device that was swapped
+// or renamed in the meantime can't be erased by mistake.
+type DiskRef struct {
+	Device string `json:"device"`
+	Size   uint64 `json:"size"`
+	Serial string `json:"serial"`
+	UUID   string `json:"uuid"`
+}
+
 type FormatRequest struct {
-	Device  string `json:"device"`
-	Size    uint64 `json:"size"`
-	Serial  string `json:"serial"`
-	UUID    string `json:"uuid"`
+	DiskRef
 	FSType  string `json:"fstype"`
 	Label   string `json:"label"`
 	Confirm string `json:"confirm"` // the device name, typed by the user
@@ -440,23 +573,81 @@ const beforeDocker = "x-systemd.before=docker.service"
 
 var labelRe = regexp.MustCompile(`^[A-Za-z0-9_-]{0,12}$`)
 
-func (m *Manager) checkFormat(o Overview, r FormatRequest) (*Device, error) {
-	d := find(o.Disks, r.Device)
+// erasable checks that a disk is still what the user saw, and that nothing uses it.
+func erasable(o Overview, r DiskRef) (*Device, error) {
+	d := o.find(r.Device)
 	switch {
 	case d == nil:
 		return nil, fmt.Errorf("%s isn't connected", r.Device)
-	case r.Confirm != d.Name:
-		return nil, fmt.Errorf("type %s to confirm", d.Name)
 	case d.Size != r.Size || d.Serial != r.Serial || d.UUID != r.UUID:
 		return nil, fmt.Errorf("%s has changed since you opened this window; check it again", r.Device)
 	case d.Locked != "":
-		return nil, fmt.Errorf("%s can't be formatted: %s", d.Name, d.Locked)
-	case r.FSType != "ext4" && r.FSType != "xfs":
-		return nil, errors.New("choose ext4 or xfs")
-	case !labelRe.MatchString(r.Label):
-		return nil, errors.New("labels are up to 12 letters, numbers, - and _")
+		return nil, fmt.Errorf("%s can't be erased: %s", d.Name, d.Locked)
 	}
 	return d, nil
+}
+
+func checkFormat(o Overview, r FormatRequest) (*Device, error) {
+	d, err := erasable(o, r.DiskRef)
+	switch {
+	case err != nil:
+		return nil, err
+	case r.Confirm != d.Name:
+		return nil, fmt.Errorf("type %s to confirm", d.Name)
+	}
+	return d, checkFS(r.FSType, r.Label)
+}
+
+func checkFS(fstype, label string) error {
+	if fstype != "ext4" && fstype != "xfs" {
+		return errors.New("choose ext4 or xfs")
+	}
+	if !labelRe.MatchString(label) {
+		return errors.New("labels are up to 12 letters, numbers, - and _")
+	}
+	return nil
+}
+
+// wipe removes every trace of filesystems and partitions.
+func (m *Manager) wipe(ctx context.Context, w io.Writer, d *Device) error {
+	// Without --force, wipefs refuses if the kernel says the device is in use.
+	for _, c := range d.Children {
+		if err := m.Run.Stream(ctx, w, "", "wipefs", "--all", c.Path); err != nil {
+			return err
+		}
+	}
+	return m.Run.Stream(ctx, w, "", "wipefs", "--all", d.Path)
+}
+
+// partition gives an empty disk one partition and returns its path. line is
+// what sfdisk expects: start, size and type.
+func (m *Manager) partition(ctx context.Context, w io.Writer, d *Device, line string) (string, error) {
+	if err := m.Run.Stream(ctx, w, "label: gpt\n"+line+"\n", "sfdisk", d.Path); err != nil {
+		return "", err
+	}
+	m.Run.Stream(ctx, w, "", "udevadm", "settle")
+	now, err := m.Overview(ctx)
+	if err != nil {
+		return "", err
+	}
+	nd := now.find(d.Path)
+	if nd == nil || len(nd.Children) != 1 || nd.Children[0].Type != "part" {
+		return "", fmt.Errorf("the new partition on %s didn't appear", d.Path)
+	}
+	return nd.Children[0].Path, nil
+}
+
+func (m *Manager) mkfs(ctx context.Context, w io.Writer, fstype, label, device string) error {
+	args := []string{"mkfs.ext4", "-F", "-m", "1"}
+	if fstype == "xfs" {
+		args = []string{"mkfs.xfs", "-f"}
+	}
+	if label != "" {
+		args = append(args, "-L", label)
+	}
+	err := m.Run.Stream(ctx, w, "", args[0], append(args[1:], device)...)
+	m.Run.Stream(ctx, w, "", "udevadm", "settle")
+	return err
 }
 
 // Format erases a disk or partition and creates one filesystem on it.
@@ -467,7 +658,7 @@ func (m *Manager) Format(ctx context.Context, w io.Writer, r FormatRequest) erro
 	if err != nil {
 		return err
 	}
-	d, err := m.checkFormat(o, r)
+	d, err := checkFormat(o, r)
 	if err != nil {
 		return err
 	}
@@ -476,101 +667,17 @@ func (m *Manager) Format(ctx context.Context, w io.Writer, r FormatRequest) erro
 			return err
 		}
 	}
-	mkfs := []string{"mkfs.ext4", "-F", "-m", "1"}
-	if r.FSType == "xfs" {
-		mkfs = []string{"mkfs.xfs", "-f"}
-	}
-	if r.Label != "" {
-		mkfs = append(mkfs, "-L", r.Label)
+	if err := m.wipe(ctx, w, d); err != nil {
+		return err
 	}
 	target := d.Path
-	// Without --force, wipefs refuses if the kernel says the device is in use.
-	for _, c := range d.Children {
-		if err := m.Run.Stream(ctx, w, "", "wipefs", "--all", c.Path); err != nil {
-			return err
-		}
-	}
-	if err := m.Run.Stream(ctx, w, "", "wipefs", "--all", d.Path); err != nil {
-		return err
-	}
 	if d.Type == "disk" {
-		if err := m.Run.Stream(ctx, w, "label: gpt\n,,L\n", "sfdisk", d.Path); err != nil {
+		if target, err = m.partition(ctx, w, d, ",,L"); err != nil {
 			return err
 		}
-		m.Run.Stream(ctx, w, "", "udevadm", "settle")
-		now, err := m.Overview(ctx)
-		if err != nil {
-			return err
-		}
-		nd := find(now.Disks, d.Path)
-		if nd == nil || len(nd.Children) != 1 || nd.Children[0].Type != "part" {
-			return fmt.Errorf("the new partition on %s didn't appear", d.Path)
-		}
-		target = nd.Children[0].Path
 	}
-	if err := m.Run.Stream(ctx, w, "", mkfs[0], append(mkfs[1:], target)...); err != nil {
+	if err := m.mkfs(ctx, w, r.FSType, r.Label, target); err != nil || r.MountAt == "" {
 		return err
-	}
-	m.Run.Stream(ctx, w, "", "udevadm", "settle")
-	if r.MountAt == "" {
-		return nil
 	}
 	return m.mountDevice(ctx, w, target, r.MountAt)
-}
-
-// Health is a short SMART summary.
-type Health struct {
-	Passed  *bool  `json:"passed"`
-	Temp    int    `json:"temp"`
-	Hours   int    `json:"hours"`
-	Realloc int    `json:"reallocated"`
-	Pending int    `json:"pending"`
-	Message string `json:"message,omitempty"`
-}
-
-func (m *Manager) Health(ctx context.Context, device string) (Health, error) {
-	o, err := m.Overview(ctx)
-	if err != nil {
-		return Health{}, err
-	}
-	if d := find(o.Disks, device); d == nil || d.Type != "disk" {
-		return Health{}, fmt.Errorf("%s isn't a disk", device)
-	}
-	// smartctl's exit code is a set of flags, so only the output matters.
-	raw, _ := m.Run.Output(ctx, "smartctl", "--json", "--health", "--attributes", "--info", device)
-	return parseHealth(raw)
-}
-
-func parseHealth(raw []byte) (Health, error) {
-	var s struct {
-		Smartctl    struct{ Messages []struct{ String string } }
-		SmartStatus *struct{ Passed bool } `json:"smart_status"`
-		Temperature struct{ Current int }
-		PowerOnTime struct{ Hours int } `json:"power_on_time"`
-		Attrs       struct {
-			Table []struct {
-				ID  int
-				Raw struct{ Value int }
-			}
-		} `json:"ata_smart_attributes"`
-	}
-	if err := json.Unmarshal(raw, &s); err != nil {
-		return Health{}, errors.New("this disk didn't return any health information")
-	}
-	h := Health{Temp: s.Temperature.Current, Hours: s.PowerOnTime.Hours}
-	if s.SmartStatus != nil {
-		h.Passed = &s.SmartStatus.Passed
-	}
-	for _, a := range s.Attrs.Table {
-		switch a.ID {
-		case 5:
-			h.Realloc = a.Raw.Value
-		case 197:
-			h.Pending = a.Raw.Value
-		}
-	}
-	if h.Passed == nil && len(s.Smartctl.Messages) > 0 {
-		h.Message = s.Smartctl.Messages[0].String
-	}
-	return h, nil
 }

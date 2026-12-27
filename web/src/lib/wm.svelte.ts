@@ -5,6 +5,7 @@ import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, ty
 export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
   | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
+  | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts'
 
 export interface Win {
   id: number
@@ -39,8 +40,20 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   job: { title: 'Working...', icon: 'settings', w: 460, h: 300 },
   format: { title: 'Format', icon: 'disk', w: 360, h: 390, fixed: true },
   mount: { title: 'Mount Disk', icon: 'disk', w: 380, h: 250, fixed: true },
-  pool: { title: 'Storage Pool Wizard', icon: 'pool', w: 540, h: 430, fixed: true },
-  health: { title: 'Disk Health', icon: 'disk', w: 340, h: 300, fixed: true },
+  pool: { title: 'Merged Drive Wizard', icon: 'pool', w: 560, h: 450, fixed: true },
+  folder: { title: 'Browse for Folder', icon: 'folder', w: 360, h: 380, fixed: true },
+  sharing: { title: 'File Sharing', icon: 'share', w: 620, h: 420 },
+  share: { title: 'Share a Folder', icon: 'share', w: 420, h: 400, fixed: true },
+  backups: { title: 'Backups', icon: 'backup', w: 680, h: 440 },
+  backup: { title: 'New Backup', icon: 'backup', w: 480, h: 560, fixed: true },
+  restore: { title: 'Restore Files', icon: 'backup', w: 420, h: 360, fixed: true },
+  pc: { title: 'Add a Computer', icon: 'computer', w: 520, h: 480, fixed: true },
+  protect: { title: 'Disk Protection', icon: 'shield', w: 620, h: 500 },
+  raid: { title: 'New RAID Array', icon: 'shield', w: 480, h: 500, fixed: true },
+  replace: { title: 'Replace a Disk', icon: 'disk', w: 440, h: 340, fixed: true },
+  setup: { title: 'Storage Setup Wizard', icon: 'pool', w: 600, h: 480, fixed: true },
+  alerts: { title: 'Alerts', icon: 'warning', w: 540, h: 420 },
+  health: { title: 'Disk Health', icon: 'disk', w: 360, h: 300, fixed: true },
 }
 
 export const TASKBAR = 30

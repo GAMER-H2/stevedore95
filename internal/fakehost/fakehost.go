@@ -18,13 +18,18 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
+	"github.com/GAMER-H2/stevedore95/internal/parity"
+	"github.com/GAMER-H2/stevedore95/internal/shares"
+	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
 const (
@@ -62,12 +67,24 @@ type Host struct {
 	Fail map[string]error
 	// Delay slows operations down so progress windows can be seen.
 	Delay time.Duration
+	// Deleted is how many files SnapRAID says are gone.
+	Deleted int
 
 	mu         sync.Mutex
 	disks      []diskT
 	mounts     [][3]string // source, target, type
 	containers map[string]*container
+	arrays     []*array
+	active     map[string]bool   // systemd units
+	logins     map[string]string // Samba accounts and their passwords
 	Commands   []string
+}
+
+type array struct {
+	name, path, level, fstype, uuid string
+	size                            uint64
+	slots                           int
+	members                         []string // partitions; a failed one is ""
 }
 
 func New(root string) (*Host, error) {
@@ -75,7 +92,8 @@ func New(root string) (*Host, error) {
 	if err != nil {
 		return nil, err
 	}
-	h := &Host{Root: root, Socket: filepath.Join(root, "docker.sock"), Fail: map[string]error{}, containers: map[string]*container{}}
+	h := &Host{Root: root, Socket: filepath.Join(root, "docker.sock"), Fail: map[string]error{}, containers: map[string]*container{},
+		active: map[string]bool{}, logins: map[string]string{}}
 	h.disks = []diskT{
 		{path: "/dev/nvme0n1", model: "Samsung SSD 980 500GB", serial: "S64DNF0R", tran: "nvme", size: 500 * gb, parts: []part{
 			{"/dev/nvme0n1p1", "vfat", "", "AAAA-0001", gb, gb / 100}, {"/dev/nvme0n1p2", "ext4", "", "root-uuid", 499 * gb, 121 * gb}}},
@@ -105,7 +123,7 @@ UUID=sdb-uuid /mnt/disk2 xfs defaults,nofail 0 0
 }
 
 func (h *Host) Paths() disks.Paths {
-	return disks.Paths{Fstab: filepath.Join(h.Root, "etc/fstab"), MountInfo: filepath.Join(h.Root, "mountinfo"), Swaps: filepath.Join(h.Root, "swaps"), Prefix: h.Root}
+	return disks.Paths{Fstab: filepath.Join(h.Root, "etc/fstab"), MountInfo: filepath.Join(h.Root, "mountinfo"), Swaps: filepath.Join(h.Root, "swaps"), MDStat: filepath.Join(h.Root, "mdstat"), Prefix: h.Root}
 }
 
 func (h *Host) Disks() *disks.Manager {
@@ -148,6 +166,11 @@ func (h *Host) usage(path string) (total, used, free uint64) {
 			}
 		}
 	}
+	for _, a := range h.arrays {
+		if a.path == m[0] {
+			return a.size, a.size / 50, a.size - a.size/50
+		}
+	}
 	return
 }
 
@@ -163,7 +186,14 @@ func (h *Host) lsblk() ([]byte, error) {
 	for _, d := range h.disks {
 		kids := []obj{}
 		for _, p := range d.parts {
-			kids = append(kids, obj{"path": p.path, "name": filepath.Base(p.path), "type": "part", "size": p.size, "fstype": null(p.fstype), "label": null(p.label), "uuid": null(p.uuid), "rota": d.rota, "ro": false, "maj:min": "8:1"})
+			o := obj{"path": p.path, "name": filepath.Base(p.path), "type": "part", "size": p.size, "fstype": null(p.fstype), "label": null(p.label), "uuid": null(p.uuid), "rota": d.rota, "ro": false, "maj:min": "8:1"}
+			for _, a := range h.arrays {
+				if slices.Contains(a.members, p.path) {
+					o["fstype"], o["uuid"] = "linux_raid_member", "md-"+a.name
+					o["children"] = []obj{{"path": a.path, "name": filepath.Base(a.path), "type": a.level, "size": a.size, "fstype": null(a.fstype), "uuid": null(a.uuid), "rota": true, "ro": false, "maj:min": "9:127"}}
+				}
+			}
+			kids = append(kids, o)
 		}
 		o := obj{"path": d.path, "name": filepath.Base(d.path), "type": "disk", "size": d.size, "fstype": null(d.fstype), "model": d.model, "serial": d.serial, "tran": d.tran, "rota": d.rota, "ro": false, "maj:min": "8:0"}
 		if len(kids) > 0 {
@@ -185,9 +215,14 @@ func (h *Host) Output(ctx context.Context, name string, args ...string) ([]byte,
 	return []byte(b.String()), err
 }
 
-func (h *Host) Stream(ctx context.Context, w io.Writer, _ string, name string, args ...string) error {
+func (h *Host) Stream(ctx context.Context, w io.Writer, stdin string, name string, args ...string) error {
 	fmt.Fprintf(w, "> %s %s\n", name, strings.Join(args, " "))
 	time.Sleep(h.Delay)
+	if name == "smbpasswd" {
+		h.mu.Lock()
+		h.logins[args[len(args)-1]], _, _ = strings.Cut(stdin, "\n")
+		h.mu.Unlock()
+	}
 	return h.exec(ctx, w, name, args)
 }
 
@@ -195,7 +230,7 @@ func (h *Host) exec(ctx context.Context, w io.Writer, name string, args []string
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	line := name + " " + strings.Join(args, " ")
-	if name != "lsblk" {
+	if name != "lsblk" && name != "zpool" && (len(args) == 0 || args[0] != "--detail") {
 		h.Commands = append(h.Commands, line)
 	}
 	for prefix, err := range h.Fail {
@@ -217,15 +252,39 @@ func (h *Host) exec(ctx context.Context, w io.Writer, name string, args []string
 		io.WriteString(w, `{"smart_status":{"passed":true},"temperature":{"current":34},"power_on_time":{"hours":18211},"ata_smart_attributes":{"table":[{"id":5,"raw":{"value":0}},{"id":197,"raw":{"value":0}}]}}`)
 		return nil
 	case "systemctl":
-		if args[0] == "start" {
+		switch args[0] {
+		case "start":
 			return h.mount(last)
+		case "is-active":
+			if h.active[last] {
+				fmt.Fprintln(w, "active")
+			} else {
+				fmt.Fprintln(w, "inactive")
+				return errors.New("exit status 3")
+			}
+		case "enable", "disable":
+			if args[1] == "--now" {
+				h.active[last] = args[0] == "enable"
+			}
 		}
+	case "smbpasswd":
+		if slices.Contains(args, "-x") {
+			delete(h.logins, last)
+		}
+	case "pdbedit":
+		for name := range h.logins {
+			fmt.Fprintf(w, "%s:999:\n", name)
+		}
+	case "mdadm":
+		return h.mdadm(w, args)
+	case "snapraid":
+		return h.snapraid(w, args)
 	case "umount":
 		h.mounts = slices.DeleteFunc(h.mounts, func(m [3]string) bool { return m[1] == last })
 		return h.saveMounts()
 	case "wipefs", "sfdisk", "mkfs.ext4", "mkfs.xfs":
 		return h.format(name, last)
-	case "cp", "mv":
+	case "cp", "mv", "rm", "rsync":
 		out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
 		w.Write(out)
 		return err
@@ -252,13 +311,132 @@ func (h *Host) mount(target string) error {
 				}
 			}
 		}
+		for _, a := range h.arrays {
+			if "UUID="+a.uuid == src {
+				src = a.path
+			}
+		}
 		h.mounts = append(h.mounts, [3]string{src, target, f[2]})
 		return h.saveMounts()
 	}
 	return errors.New("not in fstab")
 }
 
+// Login returns the Samba password of an account.
+func (h *Host) Login(name string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.logins[name]
+}
+
+// Break makes a member of every array fail.
+func (h *Host) Break(member string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, a := range h.arrays {
+		if i := slices.Index(a.members, member); i >= 0 {
+			a.members[i] = ""
+		}
+	}
+	h.saveArrays()
+}
+
+func (a *array) working() (n int) {
+	for _, m := range a.members {
+		if m != "" {
+			n++
+		}
+	}
+	return min(n, a.slots)
+}
+
+func (h *Host) saveArrays() {
+	var b strings.Builder
+	b.WriteString("Personalities : [raid1]\n")
+	for _, a := range h.arrays {
+		fmt.Fprintf(&b, "%s : active %s\n      1000 blocks super 1.2 [%d/%d] [U_]\n\n", filepath.Base(a.path), a.level, a.slots, a.working())
+	}
+	os.WriteFile(h.Paths().MDStat, []byte(b.String()), 0o644)
+}
+
+func (h *Host) mdadm(w io.Writer, args []string) error {
+	defer h.saveArrays()
+	var a *array
+	for _, x := range h.arrays {
+		if slices.Contains(args, x.path) {
+			a = x
+		}
+	}
+	switch args[0] {
+	case "--create":
+		n := &array{name: filepath.Base(args[1]), path: "/dev/md" + strconv.Itoa(127-len(h.arrays)), members: args[7:]}
+		n.level, n.slots = strings.Replace(args[3], "--level=", "raid", 1), len(n.members)
+		for _, d := range h.disks {
+			for _, p := range d.parts {
+				if p.path == n.members[0] {
+					n.size = p.size * map[string]uint64{"raid1": 1, "raid5": uint64(n.slots - 1), "raid6": uint64(n.slots - 2), "raid10": uint64(n.slots / 2)}[n.level]
+				}
+			}
+		}
+		h.arrays = append(h.arrays, n)
+	case "--detail":
+		if a == nil {
+			return errors.New("no such array")
+		}
+		state := "clean"
+		if a.working() < a.slots {
+			state = "clean, degraded"
+		}
+		fmt.Fprintf(w, "%s:\n        Raid Level : %s\n      Raid Devices : %d\n             State : %s \n    Active Devices : %d\n              Name : homeserver:%s  (local to host homeserver)\n\n    Number   Major   Minor   RaidDevice State\n",
+			a.path, a.level, a.slots, state, a.working(), a.name)
+		for i, m := range a.members {
+			if m == "" {
+				fmt.Fprintf(w, "       -       0        0        %d      removed\n", i)
+			} else {
+				fmt.Fprintf(w, "       %d       8       65        %d      active sync   %s\n", i, i, m)
+			}
+		}
+	case "--manage":
+		switch args[2] {
+		case "--remove":
+			a.members = slices.DeleteFunc(a.members, func(m string) bool { return m == "" })
+		case "--add":
+			a.members = append(a.members, args[3])
+		case "--replace":
+			a.members = slices.DeleteFunc(a.members, func(m string) bool { return m == args[3] })
+		}
+	case "--stop":
+		h.arrays = slices.DeleteFunc(h.arrays, func(x *array) bool { return x == a })
+	}
+	return nil
+}
+
+// snapraid only imitates the output; the content file marks the first update.
+func (h *Host) snapraid(w io.Writer, args []string) error {
+	file := filepath.Join(filepath.Dir(args[1]), "snapraid.content")
+	switch args[len(args)-1] {
+	case "diff":
+		if _, err := os.Stat(file); err != nil {
+			fmt.Fprintln(w, "summary:added:812\nsummary:exit:diff")
+			return errors.New("exit status 2")
+		}
+		fmt.Fprintln(w, "summary:added:3\nsummary:removed:"+strconv.Itoa(h.Deleted)+"\nsummary:updated:1\nsummary:exit:diff")
+		return errors.New("exit status 2")
+	case "sync":
+		fmt.Fprintln(w, "msg:progress: Syncing...\nSyncing...\nsummary:error_file:0\nsummary:error_io:0\nsummary:error_data:0\nsummary:exit:ok")
+		return os.WriteFile(file, nil, 0o644)
+	case "fix":
+		fmt.Fprintln(w, "recovered films/one.mkv\nsummary:error_unrecoverable:0\nsummary:exit:recovered")
+	}
+	return nil
+}
+
 func (h *Host) format(tool, path string) error {
+	for _, a := range h.arrays {
+		if a.path == path && strings.HasPrefix(tool, "mkfs.") {
+			a.fstype, a.uuid = tool[5:], "fs-"+a.name
+		}
+	}
 	for i := range h.disks {
 		d := &h.disks[i]
 		if d.path == path {
@@ -478,4 +656,11 @@ func (h *Host) docker() http.Handler {
 		send(w, map[string]any{"Descriptor": map[string]string{"digest": d}})
 	})
 	return mux
+}
+
+// Storage builds the services for sharing, backups and protection on this host.
+func (h *Host) Storage(st *store.Store, d *disks.Manager) (*shares.Service, *backup.Service, *parity.Service) {
+	return &shares.Service{Run: h, Store: st, Has: func(p string) bool { return p != "ufw" }, Dir: filepath.Join(h.Root, "samba"), Units: filepath.Join(h.Root, "etc"),
+			FSType: func(path string) string { mt, _ := d.MountOf(path); return mt.FSType }},
+		&backup.Service{Run: h, Disks: d, SSH: filepath.Join(h.Root, "ssh")}, &parity.Service{Run: h, Disks: d, Dir: filepath.Join(h.Root, "snapraid")}
 }

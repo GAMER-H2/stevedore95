@@ -28,8 +28,10 @@
   const ram = $derived(percent(s?.memUsed ?? 0, s?.memTotal ?? 0))
   const disk = $derived(percent(s?.diskUsed ?? 0, s?.diskTotal ?? 0))
 
+  /** Programs in the submenu, so that the Start menu stays short. */
+  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'notepad', 'mines'])
   const entries = $derived<(Program | null)[]>([
-    ...programs().filter((p) => !['notepad', 'mines'].includes(p.id)),
+    ...programs().filter((p) => !inner.has(p.id)),
     null,
     { id: '', label: 'Search...', icon: 'search', run: () => (wm.search = '') },
     { id: '', label: `Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },
@@ -79,7 +81,7 @@
       </div>
       {#if more}
         <div class="programs panel">
-          {#each programs().filter((p) => ['notepad', 'mines'].includes(p.id)) as p (p.id)}
+          {#each programs().filter((p) => inner.has(p.id)) as p (p.id)}
             <button onclick={() => pick(p.run)} oncontextmenu={(e) => showMenu(e, [{ label: 'Open', bold: true, run: () => pick(p.run) }, null, pinItem(p.id)])}><Icon name={p.icon} />{p.label}</button>
           {/each}<hr />
           {#each server.containers.filter((c) => c.web) as c (c.id)}
@@ -109,6 +111,7 @@
       </button>
     {/each}
   </div>
+  {#if s?.alerts}<button class="tool alert" title="{s.alerts} {s.alerts === 1 ? 'thing needs' : 'things need'} attention" aria-label="Alerts" onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
   <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Task Manager', run: () => openOnce('tasks') }, { label: 'Show Desktop', run: showDesktop }])}
     title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s\n${day} (server time)` : ''}>
     {#if s}
@@ -135,6 +138,7 @@
   .num { min-width: 25px; text-align: left; }
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }
   .meter i { width: 100%; background: #00ff00; } .meter.hot i { background: #ff0000; }
+  .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }
   .clock { min-width: 30px; text-align: right; }
   .start { position: absolute; width: 208px; left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
   .side { width: 22px; background: linear-gradient(#000080, #1084d0); position: relative; }

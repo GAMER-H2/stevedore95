@@ -20,7 +20,7 @@ export interface Settings {
 export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
 export interface Stats extends Sample {
-  diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number
+  diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number; alerts: number
 }
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }
 export interface Folder { path: string; write: boolean }
@@ -28,7 +28,7 @@ export interface User { id: string; name: string; role: 'owner' | 'admin' | 'use
 export const roleNames = { owner: 'Owner', admin: 'Admin', user: 'Limited user' }
 export interface Usage { id: string; name: string; cpu: number; mem: number; procs: number; down: number; up: number; read: number; write: number; error?: string }
 export interface Process { pid: number; name: string; user: string; cpu: number; mem: number; command: string; container?: string; started: number; kernel: boolean }
-export interface JobView { id: string; title: string; status: 'running' | 'done' | 'failed'; error?: string; log: string; next: number }
+export interface JobView { id: string; title: string; status: 'running' | 'done' | 'failed'; error?: string; log: string; next: number; canStop: boolean }
 export interface Input { key: string; label: string; type: 'text' | 'password' | 'port' | 'path'; default: string; help?: string }
 export interface StoreApp {
   id: string; title: string; icon: string; category: string; tagline: string; description: string; website: string; notes?: string
@@ -39,12 +39,43 @@ export interface Listing { path: string; entries: FileEntry[]; total: number; fr
 export interface Device {
   path: string; name: string; type: string; size: number; fstype?: string; label?: string; uuid?: string; model?: string; serial?: string
   bus?: string; ssd: boolean; readOnly: boolean; mounts: string[]; total: number; used: number; free: number; atBoot: boolean
-  pool?: string; locked?: string; children: Device[]
+  pool?: string; locked?: string; array?: string; leftover: boolean; children: Device[]
 }
 export interface Branch { path: string; mode: string; total: number; free: number; mounted: boolean }
 export interface Pool {
   name: string; mountpoint: string; branches: Branch[]; policy: string; minFree: string; options: string
   mounted: boolean; atBoot: boolean; managed: boolean; total: number; used: number; free: number
 }
-export interface Overview { disks: Device[]; pools: Pool[]; hasMergerfs: boolean; hasSmart: boolean; canChange: boolean; warning?: string }
-export interface Health { passed: boolean | null; temp: number; hours: number; reallocated: number; pending: number; message?: string }
+export interface RaidArray {
+  name: string; level: string; device: Device; state: string; slots: number; active: number; disks: { path: string; state: string }[]; busy?: string; percent: number
+}
+export interface Zpool { name: string; size: number; used: number; free: number; health: string }
+export interface Overview {
+  disks: Device[]; pools: Pool[]; arrays: RaidArray[]; zfs: Zpool[]; parity: Parity | null
+  /** Folders that should have a disk mounted, but don't. */
+  missing: string[]
+  hasMergerfs: boolean; hasSmart: boolean; hasMdadm: boolean; hasSnapraid: boolean
+  /** The owner allowed operations that erase disks. */
+  erasing: boolean
+  warning?: string
+}
+export interface Schedule { every: 'hour' | 'day' | 'week' | 'month' | 'never'; hour: number; minute: number; weekday: number; day: number }
+export interface Run { started: string; finished: string; status: '' | 'running' | 'done' | 'partial' | 'failed' | 'waiting' | 'interrupted' | 'blocked'; message: string }
+export interface ParityDisk { name: string; path: string; was?: string }
+export interface Parity { data: ParityDisk[]; parity: ParityDisk[]; schedule: Schedule; maxGone: number; scrub: boolean; sync: Run; scrubbed: Run; success: string; damaged: boolean }
+export interface Changes { added: number; removed: number; updated: number; moved: number; copied: number; restored: number }
+export interface Share { name: string; path: string; readOnly: boolean; guest: '' | 'read' | 'write' }
+export interface ShareView extends Share { access: string; users: { name: string; access: string; ready: boolean }[] }
+export interface Sharing { shares: ShareView[]; ready: boolean; nameOK: boolean; installed?: boolean; running?: boolean; taken?: string; blocked?: boolean }
+export interface Pc {
+  id: string; name: string; system: 'mac' | 'windows' | 'linux'; path: string; limitGB: number; login: string; password: string; warnDays: number
+  added: string; used: number; last: string; share: string; connected: boolean; missing: boolean
+}
+export interface Backup {
+  id: string; name: string; sources: string[]; exclude: string[]; dest: string; remote?: { host: string; port: number; user: string }
+  versions: boolean; keep: number; schedule: Schedule; paused: boolean; eject: boolean; mount: string; last: Run; success: string; added: string; sameDisk: boolean; here: boolean
+}
+export interface Alert { id: string; level: 'warning' | 'error'; title: string; text: string; since: string; dismissed: boolean }
+export interface Notify { ntfy: string; smtpHost: string; smtpPort: number; smtpUser: string; smtpPassword: string; from: string; to: string; quiet: boolean }
+export interface Health { passed: boolean | null; temp: number; hours: number; reallocated: number; pending: number; nvme: boolean; worn: number; errors: number; message?: string; verdict: string; reason: string }
+export interface Clashes { files: number; same: number; examples: string[]; shared: string[]; partial: boolean }

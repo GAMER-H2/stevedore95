@@ -7,7 +7,11 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates.
 - **Internet Explorer:** an app store with 35 ready-made apps. You can also paste your own compose file.
 - **File Explorer:** browse, upload, download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
-- **My Computer:** format and mount disks, and join them into [mergerfs](https://github.com/trapexit/mergerfs) pools.
+- **My Computer:** disks and their health, [merged drives](#disks), RAID, formatting and mounting. A setup wizard suggests a layout for your disks and says what would be erased.
+- **File Sharing:** open folders of the server on Windows, Mac and Linux computers, on your network or over a VPN.
+- **Backups:** copy folders to another disk, a USB drive or another computer on a schedule, and give your other computers a place to back up to.
+- **Disk Protection:** [SnapRAID](https://www.snapraid.it), so that a failed disk doesn't mean lost files.
+- **Alerts:** failing or missing disks, failed backups and more, on the desktop and, if you like, on your phone or by email.
 - **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar.
 - **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
 - **Wallpapers and screen savers:** pictures, animated GIFs and MP4 or WebM videos, uploaded or picked from the server, with optional effects such as bouncing bubbles, a DVD logo and flying toasters on top. Each user has their own.
@@ -17,7 +21,9 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.
 
-> **Status: early.** Disks are view-only unless you turn changes on (see [Disks](#disks)). Formatting, mounting and pools have only been tested against a simulated server, so try them on a machine or VM without important data first.
+> **Warning: the disk features have only been tested on virtual disks.** That covers merged drives, RAID, SnapRAID, formatting, backups, restoring and file sharing. They were tested in virtual machines, including pulled disks and power cuts, but not on real drives. There is no guarantee that they work right or that you won't lose data. Keep a separate copy of anything you can't lose.
+>
+> Backups from a real Mac (Time Machine) and a real Windows computer haven't been tried either. The space they use was only tested from Linux.
 
 ## Install
 
@@ -33,7 +39,7 @@ Copy `release/stevedore95.tar.gz` to the server, then:
     cd stevedore95
     sudo ./install.sh
 
-Type the server's address into a browser, such as `http://192.168.0.10`, its Tailscale address or its Tailscale name, and enter the setup code to create the first account. No port is needed. Port 9595 works too, and is the way in if another program already has port 80. Change this with `-listen` in the service's `ExecStart`. Run the same steps with a newer build to update. `uninstall.sh` removes the program and leaves your apps, disks and settings alone.
+Type the server's address into a browser, such as `http://192.168.0.10`, its Tailscale address or its Tailscale name, and enter the setup code to create the first account. No port is needed. Port 9595 works too, and is the way in if another program already has port 80. Change this with `-listen` in the service's `ExecStart`. Run the same steps with a newer build to update. `uninstall.sh` removes the program and leaves your apps, files, disks and settings alone.
 
 Forgot a password? This prints a new one, and works while the service is running:
 
@@ -61,14 +67,41 @@ Every admin controls the whole server: the program runs as root. Keep it on your
 
 ## Disks
 
-You can browse every mounted disk. Formatting, mounting, unmounting and pools are refused until you add `-disk-changes` to `ExecStart` (`sudo systemctl edit --full stevedore95`) and restart the service. When they are on:
+Everything here is in **My Computer**. The programs it needs (mergerfs, mdadm, SnapRAID, Samba, rsync) are installed from Ubuntu when you first use them.
 
-- Mounts are written to `/etc/fstab`, marked `# Managed by Stevedore95`. Other lines are not changed. The original file is kept as `/etc/fstab.before-stevedore95`, and the last version as `/etc/fstab.bak`.
-- If a mount fails, `fstab` is put back.
+**Erasing is locked.** Formatting a disk and creating, repairing or removing a RAID array are refused until the server's owner allows them at the bottom of My Computer. After that, the name of each disk still has to be typed. Merging, mounting, sharing and backups never erase a disk, so they work straight away.
+
+Which layout suits you:
+
+| | Space | When a disk fails | Existing files | Good for |
+|---|---|---|---|---|
+| **Merged drive** ([mergerfs](https://github.com/trapexit/mergerfs)) | all of it | the files on that disk are lost, the rest stays | stay | using several disks as one folder |
+| **Merged drive with SnapRAID** | minus one or more disks | files are rebuilt, as they were at the last nightly update | stay, except on the protection disk | films, music, photos |
+| **RAID 1, 5, 6, 10** | minus one or more disks, smallest disk counts | everything keeps working | erased | documents, apps, databases |
+
+- New files on a merged drive go to the disk with the most free space. You can change that, and you can merge a folder of each disk instead of whole disks. If the same file is on several disks, you are told before merging.
+- SnapRAID's limits: files added since the last update aren't protected. It can only bring back as many failed disks as there are protection disks. If you delete files on several disks, some can't be brought back. An update stops if many files disappeared, so that a mistake isn't made permanent.
+- **None of these is a backup.** A deleted file is gone from RAID at once.
+- ZFS pools are shown, but not managed.
+
+How mounts are handled:
+
+- They are written to `/etc/fstab`, marked `# Managed by Stevedore95`. Other lines are not changed. The original file is kept as `/etc/fstab.before-stevedore95`, and the last version as `/etc/fstab.bak`. If a mount fails, `fstab` is put back.
 - A missing disk doesn't stop the server from starting. Docker waits for the disks at startup.
 - Empty mount folders are write-protected (`chattr +i`), so apps can't fill the system disk while a data disk is missing.
 - Disks that are mounted, in `fstab`, or part of ZFS, RAID, LVM or LUKS can't be formatted.
-- A mergerfs pool is not a backup.
+
+## File sharing
+
+Shared folders use SMB, which Windows, macOS, Linux, phones and TVs understand. Users log in with their Stevedore95 name and password, and limited users get the folders and rights they have on the desktop. A folder can also be opened to everyone without a password. Sharing the whole server is possible for admins, and read-only unless you change that.
+
+Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If another Samba server is already running, it asks before taking over. SMB belongs on your home network or a VPN: never forward port 445 to the internet.
+
+## Backups
+
+**Of this server:** pick folders, a destination and a schedule. A backup is either one plain copy or dated versions, where unchanged files take no extra space. Both are normal files that you can open without Stevedore95. A backup waits if its disk or computer isn't there, and refuses to run if the original disk is missing, so an empty folder never replaces a good copy.
+
+**Of your other computers:** each one gets a private space with its own login, an optional size limit and an alert if it hasn't backed up for a while. The computer starts its own backups, whenever it can reach the server. Stevedore95 shows the steps for Time Machine on a Mac, for File History, Kopia and Veeam Agent on Windows, and for Kopia on Linux. "Protected copies" keeps dated copies of such a space that the computer itself can't change.
 
 ## Development
 

@@ -79,7 +79,7 @@ func (s *Server) addUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	var made *publicUser
-	return made, s.Store.Update(func(c *store.Config) error {
+	err = s.Store.Update(func(c *store.Config) error {
 		name, err := c.FreeName(in.Name, "")
 		if err != nil {
 			return err
@@ -90,6 +90,11 @@ func (s *Server) addUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 		made = public(&u)
 		return nil
 	})
+	if err == nil {
+		s.sharingChanged()
+		s.learn(made.ID, in.Password)
+	}
+	return made, err
 }
 
 func (s *Server) saveUser(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -106,7 +111,7 @@ func (s *Server) saveUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	return nil, s.Store.Update(func(c *store.Config) error {
+	err = s.Store.Update(func(c *store.Config) error {
 		by, u := c.User(who(r).ID), c.User(r.PathValue("id"))
 		if by == nil || u == nil {
 			return apiError{http.StatusNotFound, "this account no longer exists"}
@@ -135,6 +140,13 @@ func (s *Server) saveUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 		}
 		return nil
 	})
+	if err == nil {
+		s.sharingChanged()
+		if in.Password != "" {
+			s.learn(r.PathValue("id"), in.Password)
+		}
+	}
+	return nil, err
 }
 
 func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -167,6 +179,7 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 	if gone != nil && gone.ID != "" {
 		os.RemoveAll(s.wallpaperDir(gone))
 	}
+	s.sharingChanged()
 	return nil, nil
 }
 

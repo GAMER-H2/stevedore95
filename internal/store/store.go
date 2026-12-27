@@ -38,6 +38,16 @@ type Config struct {
 	Logins    map[string]Login    `json:"logins"` // by sha256(token)
 	// Mines holds the best Minesweeper times in ms, by level and user ID.
 	Mines map[string]map[string]int `json:"mines,omitempty"`
+
+	// Erasing allows formatting disks and making arrays. Only the owner can change it.
+	Erasing   bool       `json:"erasing,omitempty"`
+	Shares    []Share    `json:"shares,omitempty"`
+	Computers []Computer `json:"computers,omitempty"`
+	Backups   []Backup   `json:"backups,omitempty"`
+	Parity    *Parity    `json:"parity,omitempty"`
+	Notify    Notify     `json:"notify,omitzero"`
+	// Known holds the current alerts by their ID.
+	Known map[string]Known `json:"known,omitempty"`
 }
 
 type Store struct {
@@ -170,5 +180,13 @@ func WriteFile(path string, data []byte, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	if err := os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	// Without this, a power cut could still bring the old file back.
+	if d, err := os.Open(filepath.Dir(path)); err == nil {
+		_ = d.Sync() // not every filesystem can do this
+		d.Close()
+	}
+	return nil
 }

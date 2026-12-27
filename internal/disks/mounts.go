@@ -21,11 +21,12 @@ type Paths struct {
 	Fstab     string
 	MountInfo string
 	Swaps     string
+	MDStat    string
 	// Prefix is put in front of mount points when touching the real filesystem.
 	Prefix string
 }
 
-var SystemPaths = Paths{Fstab: "/etc/fstab", MountInfo: "/proc/self/mountinfo", Swaps: "/proc/swaps"}
+var SystemPaths = Paths{Fstab: "/etc/fstab", MountInfo: "/proc/self/mountinfo", Swaps: "/proc/swaps", MDStat: "/proc/mdstat"}
 
 var unescaper = strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`)
 

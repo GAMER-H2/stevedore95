@@ -35,6 +35,8 @@ type client struct {
 	token string
 	host  *fakehost.Host
 	code  string
+	srv   *server.Server
+	store *store.Store
 }
 
 func setup(t *testing.T) *client {
@@ -65,21 +67,21 @@ func setup(t *testing.T) *client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
+	manager := h.Disks()
+	share, back, par := h.Storage(st, manager)
+	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
-		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", Sounds: h.Root + "/sounds", HashCost: bcrypt.MinCost, DiskChanges: !readOnlyDisks(t)}
+		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, Wallpapers: h.Root + "/wallpapers", Sounds: h.Root + "/sounds", HashCost: bcrypt.MinCost}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
-	return &client{t: t, url: ts.URL, host: h, code: code}
+	return &client{t: t, url: ts.URL, host: h, code: code, srv: srv, store: st}
 }
 
-func readOnlyDisks(t *testing.T) bool { return t.Name() == "TestDisksAreViewOnlyByDefault" }
-
-func TestDisksAreViewOnlyByDefault(t *testing.T) {
+func TestErasingIsLockedByDefault(t *testing.T) {
 	t.Parallel()
 	c := setup(t).login()
 	before, _ := os.ReadFile(c.host.Paths().Fstab)
-	for _, op := range []string{"mount", "unmount", "format", "pool-create", "pool-update", "pool-remove"} {
+	for _, op := range []string{"format", "raid-create", "raid-replace", "raid-remove", "raid-drop", "raid-forget"} {
 		if code, _ := c.call("POST", "/api/disks/"+op, map[string]string{"device": "/dev/sdd", "mountpoint": "/mnt/x"}); code != 403 {
 			t.Errorf("%s = %d", op, code)
 		}
@@ -87,7 +89,7 @@ func TestDisksAreViewOnlyByDefault(t *testing.T) {
 	if after, _ := os.ReadFile(c.host.Paths().Fstab); !bytes.Equal(before, after) {
 		t.Fatal("fstab changed")
 	}
-	if code, out := c.call("GET", "/api/disks", nil); code != 200 || out["canChange"] != false || len(out["disks"].([]any)) != 5 {
+	if code, out := c.call("GET", "/api/disks", nil); code != 200 || out["erasing"] != false || len(out["disks"].([]any)) != 5 {
 		t.Fatal(code, out)
 	}
 }
@@ -165,7 +167,10 @@ func TestEverythingNeedsLogin(t *testing.T) {
 	t.Parallel()
 	c := setup(t)
 	for _, r := range [][2]string{{"GET", "/api/apps"}, {"GET", "/api/files?path=/"}, {"PUT", "/api/files/text"}, {"POST", "/api/files/upload"}, {"GET", "/api/disks"}, {"POST", "/api/disks/format"},
-		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/users"}, {"GET", "/api/processes"}, {"GET", "/api/usage"}, {"GET", "/api/wallpapers"}, {"POST", "/api/wallpapers?name=a.png"}, {"POST", "/api/media"}, {"GET", "/api/sounds"}, {"GET", "/api/sounds/a.wav"}, {"POST", "/api/sounds?name=a.wav"}, {"POST", "/api/sounds/copy"}, {"DELETE", "/api/sounds/a.wav"}, {"GET", "/api/mines"}} {
+		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/users"}, {"GET", "/api/processes"}, {"GET", "/api/usage"}, {"GET", "/api/wallpapers"}, {"POST", "/api/wallpapers?name=a.png"}, {"POST", "/api/media"}, {"GET", "/api/sounds"}, {"GET", "/api/sounds/a.wav"}, {"POST", "/api/sounds?name=a.wav"}, {"POST", "/api/sounds/copy"}, {"DELETE", "/api/sounds/a.wav"}, {"GET", "/api/mines"},
+		{"GET", "/api/shares"}, {"PUT", "/api/shares"}, {"DELETE", "/api/shares/x"}, {"POST", "/api/shares/password"}, {"POST", "/api/shares/install"}, {"GET", "/api/computers"}, {"POST", "/api/computers"}, {"PUT", "/api/computers/x"}, {"DELETE", "/api/computers/x"},
+		{"GET", "/api/backups"}, {"PUT", "/api/backups"}, {"POST", "/api/backups/connect"}, {"DELETE", "/api/backups/x"}, {"GET", "/api/backups/x/versions"}, {"POST", "/api/backups/x/run"}, {"PUT", "/api/disks/erasing"}, {"POST", "/api/disks/forget"},
+		{"GET", "/api/parity"}, {"PUT", "/api/parity"}, {"DELETE", "/api/parity"}, {"GET", "/api/parity/changes"}, {"POST", "/api/parity/sync"}, {"GET", "/api/alerts"}, {"PUT", "/api/alerts/notify"}, {"POST", "/api/alerts/test"}, {"POST", "/api/jobs/x/stop"}} {
 		if code, _ := c.call(r[0], r[1], nil); code != 401 {
 			t.Errorf("%s %s = %d", r[0], r[1], code)
 		}

@@ -1,8 +1,13 @@
 <script lang="ts">
   import type { Task } from '../lib/jobs.svelte'
+  import { post } from '../lib/api'
+  import { confirm, showError } from '../lib/dialogs.svelte'
   import { close, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
   let { win, task }: { win: Win; task: Task } = $props()
+  async function stop() {
+    if (await confirm(`Stop this?\n\n${task.title}`, 'Stop', 'Stop', 'warning')) await post(`/jobs/${task.id}/stop`).catch(showError)
+  }
   let pre = $state<HTMLElement>()
   let stick = true
   $effect(() => {
@@ -26,7 +31,7 @@
   </div>
   <pre class="sunken grow selectable" bind:this={pre} onscroll={() => (stick = !!pre && pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30)}>{task.log}</pre>
   <div class="row end">
-    {#if task.status === 'running'}<span class="grow muted">You can close this window; the work carries on.</span>{/if}
+    {#if task.status === 'running'}<span class="grow muted">You can close this window; the work carries on.</span>{#if task.canStop}<button onclick={stop}>Stop</button>{/if}{/if}
     <button class="default" onclick={() => close(win)}>{task.status === 'running' ? 'Hide' : 'Close'}</button>
   </div>
 </div>

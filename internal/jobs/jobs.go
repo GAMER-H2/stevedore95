@@ -31,6 +31,7 @@ type Job struct {
 	status  string // running, done, failed
 	err     string
 	started time.Time
+	stop    context.CancelFunc // only for jobs that can be stopped safely
 }
 
 type View struct {
@@ -41,6 +42,7 @@ type View struct {
 	Started time.Time `json:"started"`
 	Log     string    `json:"log"`
 	Next    int       `json:"next"`
+	CanStop bool      `json:"canStop"`
 }
 
 func (j *Job) Write(p []byte) (int, error) {
@@ -60,7 +62,7 @@ func (j *Job) View(from int) View {
 	defer j.mu.Unlock()
 	start := min(max(from-j.dropped, 0), len(j.log))
 	return View{ID: j.id, Title: j.title, Status: j.status, Error: j.err, Started: j.started,
-		Log: string(j.log[start:]), Next: j.dropped + len(j.log)}
+		Log: string(j.log[start:]), Next: j.dropped + len(j.log), CanStop: j.stop != nil && j.status == "running"}
 }
 
 type Manager struct {
@@ -72,6 +74,25 @@ func New() *Manager { return &Manager{jobs: map[string]*Job{}} }
 
 // Start runs fn in the background. Only one job per key runs at a time.
 func (m *Manager) Start(title, key string, fn func(context.Context, io.Writer) error) (View, error) {
+	return m.start(title, key, timeout, false, fn)
+}
+
+// StartLong is for jobs that can take days on big disks. They can be stopped.
+func (m *Manager) StartLong(title, key string, fn func(context.Context, io.Writer) error) (View, error) {
+	return m.start(title, key, 14*24*time.Hour, true, fn)
+}
+
+// Stop ends a job early, if it is one that can be stopped.
+func (m *Manager) Stop(id string) error {
+	j := m.Get(id)
+	if j == nil || j.stop == nil {
+		return errors.New("this can't be stopped")
+	}
+	j.stop()
+	return nil
+}
+
+func (m *Manager) start(title, key string, limit time.Duration, stops bool, fn func(context.Context, io.Writer) error) (View, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, j := range m.jobs {
@@ -83,9 +104,12 @@ func (m *Manager) Start(title, key string, fn func(context.Context, io.Writer) e
 	b := make([]byte, 8)
 	rand.Read(b)
 	j := &Job{id: hex.EncodeToString(b), title: title, key: key, status: "running", started: time.Now()}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	if stops {
+		j.stop = cancel
+	}
 	m.jobs[j.id] = j
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		err := safely(func() error { return fn(ctx, j) })
 		j.mu.Lock()
@@ -105,6 +129,18 @@ func safely(fn func() error) (err error) {
 		}
 	}()
 	return fn()
+}
+
+// Busy reports whether a job with this key is running.
+func (m *Manager) Busy(key string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, j := range m.jobs {
+		if j.key == key && j.View(0).Status == "running" {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *Manager) Get(id string) *Job {

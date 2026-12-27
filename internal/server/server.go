@@ -23,14 +23,17 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/procs"
 	"github.com/GAMER-H2/stevedore95/internal/run"
+	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/term"
@@ -38,9 +41,6 @@ import (
 )
 
 type Server struct {
-	// DiskChanges allows formatting, mounting and pools. Off, disks are view-only.
-	DiskChanges bool
-
 	Store   *store.Store
 	Docker  *docker.Service
 	Disks   *disks.Manager
@@ -55,6 +55,9 @@ type Server struct {
 	Wallpapers string
 	// Sounds is the folder of system sounds, shared by all users.
 	Sounds  string
+	Shares  *shares.Service
+	Backups *backup.Service
+	Parity  *parity.Service
 	Version string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
 	HashCost int
@@ -65,6 +68,7 @@ type Server struct {
 	started  int64
 	lastSeen atomic.Int64
 	leaving  atomic.Pointer[power.State]
+	watch    watch
 }
 
 type apiError struct {
@@ -123,6 +127,7 @@ func body[T any](r *http.Request) (T, error) {
 func (s *Server) Handler() http.Handler {
 	s.auth = newAuth(s.Store, s.HashCost)
 	s.started = time.Now().UnixMilli()
+	s.Disks.Needed = s.needed
 	mux := http.NewServeMux()
 	open := func(p string, h handler) { mux.HandleFunc(p, wrap(h)) }
 	// anyone is every logged-in user; api is admins only, so a new route is
@@ -208,6 +213,7 @@ func (s *Server) Handler() http.Handler {
 
 	api("GET /api/jobs", func(http.ResponseWriter, *http.Request) (any, error) { return s.Jobs.List(), nil })
 	anyone("GET /api/jobs/{id}", s.job)
+	api("POST /api/jobs/{id}/stop", func(_ http.ResponseWriter, r *http.Request) (any, error) { return nil, s.Jobs.Stop(r.PathValue("id")) })
 
 	anyone("GET /api/files", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		if err := allow(who(r), r.FormValue("path"), read); err != nil {
@@ -241,18 +247,43 @@ func (s *Server) Handler() http.Handler {
 	anyone("POST /api/files/{op}", s.fileOp)
 	mux.HandleFunc("GET /api/files/download", s.download)
 
-	api("GET /api/disks", func(_ http.ResponseWriter, r *http.Request) (any, error) {
-		o, err := s.Disks.Overview(r.Context())
-		return struct {
-			disks.Overview
-			CanChange bool `json:"canChange"`
-		}{o, s.DiskChanges}, err
-	})
+	api("GET /api/disks", s.disks)
+	api("PUT /api/disks/erasing", s.setErasing)
 	api("GET /api/disks/health", func(_ http.ResponseWriter, r *http.Request) (any, error) {
-		return s.Disks.Health(r.Context(), r.FormValue("device"))
+		return s.Disks.Health(r.Context(), r.FormValue("device"), false)
 	})
 	api("POST /api/disks/{op}", s.diskOp)
 	api("POST /api/tools/{name}", s.installTool)
+
+	anyone("GET /api/shares", s.shares)
+	api("PUT /api/shares", s.saveShare)
+	api("DELETE /api/shares/{name}", s.deleteShare)
+	anyone("POST /api/shares/password", s.sharePassword)
+	api("POST /api/shares/{op}", s.shareOp)
+
+	api("GET /api/computers", s.computers)
+	api("POST /api/computers", s.addComputer)
+	api("PUT /api/computers/{id}", s.saveComputer)
+	api("DELETE /api/computers/{id}", s.deleteComputer)
+
+	api("GET /api/backups", s.backups)
+	api("PUT /api/backups", s.saveBackup)
+	api("POST /api/backups/connect", s.connect)
+	api("DELETE /api/backups/{id}", s.deleteBackup)
+	api("GET /api/backups/{id}/versions", s.versions)
+	api("POST /api/backups/{id}/{op}", s.backupOp)
+
+	api("GET /api/parity", func(http.ResponseWriter, *http.Request) (any, error) {
+		return map[string]any{"parity": s.Store.Get().Parity, "installed": s.Disks.Has("snapraid")}, nil
+	})
+	api("PUT /api/parity", s.saveParity)
+	api("DELETE /api/parity", s.deleteParity)
+	api("GET /api/parity/changes", s.parityChanges)
+	api("POST /api/parity/{op}", s.parityOp)
+
+	api("GET /api/alerts", s.alerts)
+	api("PUT /api/alerts/notify", s.saveNotify)
+	api("POST /api/alerts/{op}", s.alertOp)
 
 	mux.HandleFunc("GET /api/terminal", s.terminal)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
@@ -319,11 +350,24 @@ func (s *Server) setup(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) login(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return s.attempt(r, func(c credentials) (string, error) { return s.auth.login(c.Name, c.Password) })
+	return s.attempt(r, func(c credentials) (string, error) {
+		token, err := s.auth.login(c.Name, c.Password)
+		if u := s.auth.user(token); err == nil && u != nil {
+			s.sharingChanged() // the first login after an update can give the owner a name
+			s.learn(u.ID, c.Password)
+		}
+		return token, err
+	})
 }
 
 func (s *Server) password(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return s.attempt(r, func(c credentials) (string, error) { return s.auth.changePassword(who(r).ID, c.Old, c.Password) })
+	return s.attempt(r, func(c credentials) (string, error) {
+		token, err := s.auth.changePassword(who(r).ID, c.Old, c.Password)
+		if err == nil {
+			s.learn(who(r).ID, c.Password)
+		}
+		return token, err
+	})
 }
 
 // --- settings and system
@@ -434,6 +478,7 @@ type nowReply struct {
 	stats.Now
 	Power   power.State `json:"power"`
 	Started int64       `json:"started"` // changes when Stevedore95 restarts
+	Alerts  int         `json:"alerts"`  // that an admin hasn't dismissed
 }
 
 func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -442,7 +487,11 @@ func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if p := s.leaving.Load(); p != nil {
 		state = *p
 	}
-	return nowReply{s.Stats.Now(r.Context()), state, s.started}, nil
+	alerts := 0
+	if who(r).IsAdmin() {
+		alerts = int(s.watch.open.Load())
+	}
+	return nowReply{s.Stats.Now(r.Context()), state, s.started, alerts}, nil
 }
 
 // Leave tells open desktops why the server is going away, and waits long
@@ -850,64 +899,6 @@ func (s *Server) download(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	http.Error(w, err.Error(), http.StatusUnprocessableEntity)
-}
-
-// --- disks
-
-func (s *Server) diskOp(_ http.ResponseWriter, r *http.Request) (any, error) {
-	if !s.DiskChanges {
-		return nil, apiError{http.StatusForbidden, "changing disks is turned off on this server"}
-	}
-	op := r.PathValue("op")
-	job := func(title string, fn func(context.Context, io.Writer) error) (any, error) {
-		return s.Jobs.Start(title, "disks", fn)
-	}
-	switch op {
-	case "mount", "unmount":
-		in, err := body[struct{ Device, Target string }](r)
-		if err != nil {
-			return nil, err
-		}
-		if op == "mount" {
-			return job("Mounting "+in.Device, func(ctx context.Context, w io.Writer) error {
-				return s.Disks.MountDevice(ctx, w, in.Device, in.Target)
-			})
-		}
-		return job("Unmounting "+in.Device, func(ctx context.Context, w io.Writer) error { return s.Disks.Unmount(ctx, w, in.Device) })
-	case "format":
-		in, err := body[disks.FormatRequest](r)
-		if err != nil {
-			return nil, err
-		}
-		log.Printf("format %s requested from %s", in.Device, r.RemoteAddr)
-		return job("Formatting "+in.Device, func(ctx context.Context, w io.Writer) error { return s.Disks.Format(ctx, w, in) })
-	case "pool-create", "pool-update", "pool-remove":
-		in, err := body[disks.PoolRequest](r)
-		if err != nil {
-			return nil, err
-		}
-		switch op {
-		case "pool-create":
-			return job("Creating pool "+in.Mountpoint, func(ctx context.Context, w io.Writer) error { return s.Disks.CreatePool(ctx, w, in) })
-		case "pool-update":
-			return job("Changing pool "+in.Mountpoint, func(ctx context.Context, w io.Writer) error { return s.Disks.UpdatePool(ctx, w, in) })
-		}
-		return job("Removing pool "+in.Mountpoint, func(ctx context.Context, w io.Writer) error { return s.Disks.RemovePool(ctx, w, in.Mountpoint) })
-	}
-	return nil, bad("unknown operation")
-}
-
-func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error) {
-	name := r.PathValue("name")
-	if name != "mergerfs" && name != "smartmontools" {
-		return nil, bad("unknown tool")
-	}
-	return s.Jobs.Start("Installing "+name, "apt", func(ctx context.Context, w io.Writer) error {
-		if err := s.Run.Stream(ctx, w, "", "apt-get", "update"); err != nil {
-			return err
-		}
-		return s.Run.Stream(ctx, w, "", "apt-get", "install", "-y", name)
-	})
 }
 
 // --- terminal

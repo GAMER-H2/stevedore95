@@ -20,14 +20,17 @@ import (
 	"github.com/shirou/gopsutil/v4/host"
 
 	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/server"
+	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/web"
@@ -49,7 +52,7 @@ func start() error {
 	stacks := flag.String("stacks", "/opt/stacks", "apps folder used on first run")
 	account := flag.String("user", "", "terminal account used on first run")
 	socket := flag.String("docker", "/var/run/docker.sock", "Docker socket")
-	diskChanges := flag.Bool("disk-changes", false, "allow formatting and mounting disks, and changing pools")
+	flag.Bool("disk-changes", false, "no longer used: the owner can allow erasing disks in My Computer")
 	cert := flag.String("tls-cert", "", "certificate file; turns on HTTPS together with -tls-key")
 	key := flag.String("tls-key", "", "private key file")
 	flag.StringVar(&paths.Fstab, "fstab", paths.Fstab, "fstab file (for development)")
@@ -117,10 +120,11 @@ func start() error {
 	go sampler.Run(ctx)
 
 	runner := run.Exec{}
+	manager := &disks.Manager{Run: runner, Paths: paths, Kernel: kernel, Has: run.Has, Usage: disks.Statfs}
 	srv := &server.Server{
 		Store:   st,
 		Docker:  &docker.Service{Engine: docker.NewEngine(*socket), Run: runner, Store: st},
-		Disks:   &disks.Manager{Run: runner, Paths: paths, Kernel: kernel, Has: run.Has, Usage: disks.Statfs},
+		Disks:   manager,
 		Files:   &files.Browser{Run: runner, MountInfo: paths.MountInfo},
 		Jobs:    jobs.New(),
 		Stats:   sampler,
@@ -129,13 +133,17 @@ func start() error {
 		Assets:  assets,
 		Icons:   &server.IconCache{Dir: filepath.Join(*data, "icons")},
 		Version: version,
+		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Dir: filepath.Join(*data, "samba"), Units: "/etc/systemd/system",
+			FSType: func(path string) string { mt, _ := manager.MountOf(path); return mt.FSType }},
+		Backups: &backup.Service{Run: runner, Disks: manager, SSH: filepath.Join(*data, "ssh")},
+		Parity:  &parity.Service{Run: runner, Disks: manager, Dir: filepath.Join(*data, "snapraid")},
 
 		Wallpapers: filepath.Join(*data, "wallpapers"),
 		Sounds:     sounds,
-
-		DiskChanges: *diskChanges,
 	}
-	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	handler := srv.Handler()
+	go srv.Background(ctx)
+	hs := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()
 		srv.Leave(power.Stopping(context.Background(), runner))

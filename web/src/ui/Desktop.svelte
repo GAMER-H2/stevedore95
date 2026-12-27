@@ -1,9 +1,13 @@
 <script lang="ts">
   import { untrack, type Component } from 'svelte'
   import Account from '../apps/Account.svelte'
+  import Alerts from '../apps/Alerts.svelte'
+  import Backup from '../apps/Backup.svelte'
+  import Backups from '../apps/Backups.svelte'
   import Browser from '../apps/Browser.svelte'
   import Compose from '../apps/Compose.svelte'
   import Explorer from '../apps/Explorer.svelte'
+  import Folder from '../apps/Folder.svelte'
   import Format from '../apps/Format.svelte'
   import Health from '../apps/Health.svelte'
   import Job from '../apps/Job.svelte'
@@ -11,10 +15,18 @@
   import Monitor from '../apps/Monitor.svelte'
   import Mount from '../apps/Mount.svelte'
   import Notepad from '../apps/Notepad.svelte'
+  import Pc from '../apps/Pc.svelte'
   import Picker from '../apps/Picker.svelte'
   import Pool from '../apps/Pool.svelte'
   import Properties from '../apps/Properties.svelte'
+  import Protect from '../apps/Protect.svelte'
+  import Raid from '../apps/Raid.svelte'
+  import Replace from '../apps/Replace.svelte'
+  import Restore from '../apps/Restore.svelte'
   import Settings from '../apps/Settings.svelte'
+  import Setup from '../apps/Setup.svelte'
+  import Share from '../apps/Share.svelte'
+  import Sharing from '../apps/Sharing.svelte'
   import Tasks from '../apps/Tasks.svelte'
   import Viewer from '../apps/Viewer.svelte'
   import { containerMenu, launch } from '../lib/desktop'
@@ -38,6 +50,7 @@
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
+    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
@@ -124,6 +137,12 @@
   $effect(() => {
     const on = !!server.settings?.tiling
     untrack(() => setTiling(on))
+  })
+  let alerts = 0
+  $effect(() => {
+    const n = server.stats?.alerts ?? 0
+    if (n > alerts) play('warning')
+    alerts = n
   })
   $effect(() => preload(server.settings?.sounds ?? null))
   $effect(() => {
