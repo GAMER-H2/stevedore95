@@ -43,7 +43,7 @@
 
   const wanted = $derived<Record<Page, boolean>>({
     start: true, end: true, online: !online, basics: todo.length > 0, address: !!main?.change, disks: free.length > 0,
-    tailscale: !!tail && tail.state !== 'on', updates: online && !!updates?.command && (unknown || packages > 0),
+    tailscale: online && !!tail && tail.state !== 'on', updates: online && !!updates?.command && (unknown || packages > 0),
   })
   const pages = $derived(order.filter((p) => wanted[p] || seen.includes(p)))
   const at = $derived(pages.indexOf(page))
@@ -79,7 +79,8 @@
     if (!seen.includes(page)) seen.push(page)
     if (page === 'end') {
       void look()
-      if (!hide) (hide = true), saveHide() // done once is enough, unless the box is cleared again
+      // Done once is enough, unless the box is cleared again. Without internet, most of it is still to come.
+      if (!hide && online) (hide = true), saveHide()
     }
   }
   $effect(() => {

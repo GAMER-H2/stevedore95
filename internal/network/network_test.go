@@ -14,6 +14,7 @@ import (
 
 	"github.com/GAMER-H2/stevedore95/internal/fakehost"
 	"github.com/GAMER-H2/stevedore95/internal/network"
+	"github.com/GAMER-H2/stevedore95/internal/run"
 )
 
 var ctx = context.Background()
@@ -266,5 +267,24 @@ func TestNetworkManager(t *testing.T) {
 		if m.values[k] != v {
 			t.Errorf("%s = %q", k, m.values[k])
 		}
+	}
+}
+
+// noRoute is a router that gives addresses, but isn't connected to the internet itself.
+type noRoute struct{ run.Runner }
+
+func (n noRoute) Output(ctx context.Context, name string, args ...string) ([]byte, error) {
+	if name == "ip" && slices.Contains(args, "route") {
+		return []byte("[]"), nil
+	}
+	return n.Runner.Output(ctx, name, args...)
+}
+
+func TestRouterOffline(t *testing.T) {
+	_, s, _ := setup(t)
+	s.Run = noRoute{s.Run}
+	s.Reach = func(context.Context) (bool, bool) { return false, false }
+	if st := status(t, s); st.Problem != "internet" {
+		t.Fatalf("%+v", st)
 	}
 }

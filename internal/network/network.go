@@ -115,12 +115,13 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 			break
 		}
 	}
-	main := func(l Link) bool { return l.Main }
+	// An address without a way to the internet comes from a router that has none itself.
+	home := func(l Link) bool { return l.Main || l.Connected && l.Address != "" }
 	switch {
 	case names:
 	case addresses:
 		out.Problem = "dns"
-	case slices.ContainsFunc(links, main):
+	case slices.ContainsFunc(links, home):
 		out.Problem = "internet"
 	case slices.ContainsFunc(links, func(l Link) bool { return l.Connected }):
 		out.Problem = "address"
