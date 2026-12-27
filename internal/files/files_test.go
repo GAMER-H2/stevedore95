@@ -118,3 +118,14 @@ func TestUploadAndZip(t *testing.T) {
 		t.Fatalf("%v %d", err, len(z.File))
 	}
 }
+
+func TestMkdirKeep(t *testing.T) {
+	b, dir := &files.Browser{}, t.TempDir()
+	os.WriteFile(filepath.Join(dir, "file"), nil, 0o644)
+	if err := b.Mkdir(dir, "a", true); err != nil {
+		t.Fatal(err)
+	}
+	if b.Mkdir(dir, "a", true) != nil || b.Mkdir(dir, "a", false) == nil || b.Mkdir(dir, "file", true) == nil {
+		t.Fatal("only an existing folder may be kept, and only when asked")
+	}
+}

@@ -143,7 +143,8 @@ func adopt(path string) {
 	}
 }
 
-func (b *Browser) Mkdir(dir, name string) error {
+// Mkdir makes a folder. With keep, a folder that is already there is fine.
+func (b *Browser) Mkdir(dir, name string, keep bool) error {
 	dir, err := Clean(dir)
 	if err == nil {
 		err = checkName(name)
@@ -153,6 +154,9 @@ func (b *Browser) Mkdir(dir, name string) error {
 	}
 	p := filepath.Join(dir, name)
 	if err := os.Mkdir(p, 0o775); err != nil {
+		if st, serr := os.Stat(p); keep && serr == nil && st.IsDir() {
+			return nil
+		}
 		return err
 	}
 	adopt(p)

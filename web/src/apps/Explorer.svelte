@@ -11,6 +11,7 @@
   import type { FileEntry, JobView, Listing, Overview, Shelved } from '../lib/types'
   import { volumes } from '../lib/storage'
   import { open, wm, type Win } from '../lib/wm.svelte'
+  import { dropped, foldersOf, picked, type Upload } from '../lib/upload'
   import Icon from '../ui/Icon.svelte'
   import type { IconName } from '../ui/icons'
   import { showMenu } from '../ui/menu.svelte'
@@ -35,6 +36,7 @@
   let sort = $state<{ by: 'name' | 'size' | 'modTime'; desc: boolean }>({ by: 'name', desc: false })
   let dropping = $state(false)
   let picker = $state<HTMLInputElement>()
+  let folderPicker = $state<HTMLInputElement>()
   let request = 0
 
   const entries = $derived(
@@ -189,32 +191,40 @@
     await job(cut ? 'move' : 'copy', body)
   }
 
-  async function upload(files: File[]) {
-    if (!files.length || atHome) return
+  async function upload(found: Upload[] | Promise<Upload[]>) {
+    if (atHome) return
     const dest = path
-    const task = newTask(`Uploading ${files.length} ${files.length === 1 ? 'file' : 'files'}`)
-    const total = files.reduce((n, f) => n + f.size, 0) || 1
+    const files = await found
+    if (!files.length) return
+    const real = files.filter((f) => f.file)
+    const folders = foldersOf(files)
+    const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+    const task = newTask(`Uploading ${real.length || !folders.length ? count(real.length, 'file') : count(folders.length, 'folder')}`)
+    const total = real.reduce((n, f) => n + f.file!.size, 0) || 1
     let sent = 0
     let failed = 0
-    for (const f of files) {
-      task.log += f.name + '\n'
-      const err = await sendFile(`/files/upload?dir=${q(dest)}&name=${q(f.name)}`, f, (n) => (task.progress = ((sent + n) / total) * 100)).then(() => '', (e: Error) => e.message)
-      sent += f.size
-      if (err) {
-        failed++
-        task.log += `  Failed: ${err}\n`
-      }
+    const step = async (what: Promise<unknown>) => {
+      const err = await what.then(() => '', (e: Error) => e.message)
+      if (!err) return
+      failed++
+      task.log += `  Failed: ${err}\n`
     }
-    finish(task, failed ? `${failed} of ${files.length} could not be uploaded.` : undefined)
+    for (const f of folders) {
+      task.log += f + '/\n'
+      await step(post('/files/mkdir', { path: parent(join(dest, f)), name: basename(f), keep: true }))
+    }
+    for (const { path: name, file } of real) {
+      task.log += name + '\n'
+      await step(sendFile(`/files/upload?dir=${q(parent(join(dest, name)))}&name=${q(basename(name))}`, file!, (n) => (task.progress = ((sent + n) / total) * 100)))
+      sent += file!.size
+    }
+    finish(task, failed ? `${failed} of ${real.length + folders.length} could not be uploaded.` : undefined)
     await load()
   }
   function drop(e: DragEvent) {
     e.preventDefault()
     dropping = false
-    if (atHome) return
-    const items = [...(e.dataTransfer?.items ?? [])]
-    if (items.some((i) => i.webkitGetAsEntry?.()?.isDirectory)) return void alert('Folders can\'t be uploaded yet. Zip the folder, or drop the files inside it.', 'Upload', 'warning')
-    upload([...(e.dataTransfer?.files ?? [])])
+    if (!atHome && e.dataTransfer) upload(dropped(e.dataTransfer)).catch((e) => showError(e, 'Upload'))
   }
 
   async function setWallpaper(name: string) {
@@ -254,6 +264,7 @@
     null,
     { label: 'Paste', disabled: !canWrite || !clipboard.paths.length, run: () => paste() },
     { label: 'Upload files...', disabled: !canWrite, run: () => picker?.click() },
+    { label: 'Upload folder...', disabled: !canWrite, run: () => folderPicker?.click() },
     null,
     { label: 'New folder...', disabled: !canWrite, run: newFolder },
     { label: 'New text file...', disabled: !canWrite, run: () => open('notepad', { dir: path }) },
@@ -293,7 +304,8 @@
       <button class="tool" disabled={!chosen.length || !canWrite} onclick={remove}>Delete</button>
       <div class="sep"></div>
       <button class="tool" disabled={!list || !canWrite} onclick={newFolder}>New folder</button>
-      <button class="tool" disabled={!list || !canWrite} onclick={() => picker?.click()}>Upload</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={() => picker?.click()}>Upload files</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={() => folderPicker?.click()}>Upload folder</button>
       <div class="sep"></div>
       <button class={['tool', { on: view === 'icons' }]} onclick={() => (view = 'icons')}>Icons</button>
       <button class={['tool', { on: view === 'details' }]} onclick={() => (view = 'details')}>Details</button>
@@ -353,7 +365,8 @@
     {:else}<span class="grow">{chosen.length ? `${chosen.length} selected` : `${entries.length} item(s)`}{chosen.some((e) => !e.dir) ? `, ${bytes(chosen.reduce((n, e) => n + (e.dir ? 0 : e.size), 0))}` : ''}</span>
       <span>{list ? `${bytes(list.free)} free of ${bytes(list.total)}` : basename(path)}</span>{/if}
   </div>
-  <input type="file" multiple hidden bind:this={picker} onchange={() => (upload([...(picker!.files ?? [])]), (picker!.value = ''))} />
+  <input type="file" multiple hidden bind:this={picker} onchange={() => (upload(picked(picker!)), (picker!.value = ''))} />
+  <input type="file" webkitdirectory hidden bind:this={folderPicker} onchange={() => (upload(picked(folderPicker!)), (folderPicker!.value = ''))} />
 </div>
 
 <style>

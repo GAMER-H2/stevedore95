@@ -6,7 +6,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 
 - **Desktop:** every container is a shortcut. Double-click to open its web page in a new tab; right-click for start, stop, log, terminal, compose file and updates.
 - **Internet Explorer:** an app store with 35 ready-made apps. You can also paste your own compose file.
-- **File Explorer:** browse, upload, download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
+- **File Explorer:** browse, upload (also whole folders, by dragging them in), download, edit, copy and move files anywhere on the server. Notepad colours most programming and markup languages, and Preview shows pictures, videos and PDFs and plays audio.
 - **My Computer:** disks and their health, [merged drives](#disks), RAID, formatting and mounting. A setup wizard suggests a layout for your disks and says what would be erased.
 - **File Sharing:** open folders of the server on Windows, Mac and Linux computers, on your network or over a VPN.
 - **Backups:** copy folders to another disk, a USB drive or another computer on a schedule, and give your other computers a place to back up to.

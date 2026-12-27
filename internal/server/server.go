@@ -810,6 +810,7 @@ func (s *Server) fileOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	in, err := body[struct {
 		Path, Name, Dest string
 		Paths            []string
+		Keep             bool // mkdir: the folder may exist
 	}](r)
 	if err != nil {
 		return nil, err
@@ -833,7 +834,7 @@ func (s *Server) fileOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	switch op {
 	case "mkdir":
-		return nil, s.Files.Mkdir(in.Path, in.Name)
+		return nil, s.Files.Mkdir(in.Path, in.Name, in.Keep)
 	case "rename":
 		return nil, s.Files.Rename(in.Path, in.Name)
 	case "delete":
