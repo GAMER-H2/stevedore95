@@ -49,6 +49,16 @@ type alert struct {
 // Background runs schedules and checks until ctx ends.
 func (s *Server) Background(ctx context.Context) {
 	s.recover()
+	go func() {
+		for { // soon after starting, when the network is there
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(30 * time.Second):
+				s.CheckDue(ctx, time.Now())
+			}
+		}
+	}()
 	t := time.NewTimer(2 * time.Minute) // disks and services settle first
 	defer t.Stop()
 	for {

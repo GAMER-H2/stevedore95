@@ -50,7 +50,7 @@ Forgot a password? This prints a new one, and works while the service is running
 
 ## Updates
 
-Open **Updater** in the Start menu. It looks for updates when you open it, and installs nothing by itself.
+Open **Updater** in the Start menu. It looks for updates after the server starts and every 4 hours, or as often as you like, and installs nothing by itself. Symbols next to the clock show what has updates: Stevedore95, an app, the system, or a shield if there are security updates.
 
 - **Stevedore95** comes from the [releases on GitHub](https://github.com/GAMER-H2/stevedore95/releases). The desktop is gone for a few seconds; your apps keep running. If the new version doesn't keep running, the old one is put back. Running `install.sh` of a newer release works too.
 - **Apps** get their newest Docker images.

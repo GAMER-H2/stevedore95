@@ -21,6 +21,7 @@ export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
 export interface Stats extends Sample {
   diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number; alerts: number
+  updates: { checked: boolean; release: string; packages: number; security: number; reboot: boolean } | null
 }
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }
 export interface Folder { path: string; write: boolean }
@@ -83,5 +84,5 @@ export interface Release { version: string; notes: string; page: string; publish
 export interface SystemPackage { name: string; from?: string; to: string; security: boolean }
 export interface Updates {
   version: string; package: string; failed: string; release: Release | null; releaseAt: string;
-  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; reboot: boolean; upgrading: boolean
+  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; reboot: boolean; upgrading: boolean; appsAt: string; every: number
 }

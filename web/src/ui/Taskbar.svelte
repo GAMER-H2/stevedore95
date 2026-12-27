@@ -6,6 +6,7 @@
   import { isAdmin, session } from '../lib/session.svelte'
   import { setTilingPref } from '../lib/shortcuts.svelte'
   import { server } from '../lib/state.svelte'
+  import { check, symbols } from '../lib/updates'
   import { close, focus, minimise, openOnce, showDesktop, wm, type Win } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
@@ -27,6 +28,8 @@
   const cpu = $derived(Math.round(s?.cpu ?? 0))
   const ram = $derived(percent(s?.memUsed ?? 0, s?.memTotal ?? 0))
   const disk = $derived(percent(s?.diskUsed ?? 0, s?.diskTotal ?? 0))
+
+  const updates = $derived(s?.updates && symbols(s.updates, server.stacks.filter((a) => a.update).length))
 
   /** Programs in the submenu, so that the Start menu stays short. */
   const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'mines'])
@@ -112,6 +115,8 @@
     {/each}
   </div>
   {#if s?.alerts}<button class="tool alert" title="{s.alerts} {s.alerts === 1 ? 'thing needs' : 'things need'} attention" aria-label="Alerts" onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
+  <div class="notify">
+  {#if updates}<button class="updates" title={updates.text} aria-label="Updates" onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: 'Open Updater', bold: true, run: () => openOnce('updater') }, { label: 'Check for Updates Now', run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button>{/if}
   <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Task Manager', run: () => openOnce('tasks') }, { label: 'Show Desktop', run: showDesktop }])}
     title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s\n${day} (server time)` : ''}>
     {#if s}
@@ -122,6 +127,7 @@
     {/if}
     <span class="clock">{clock}</span>
   </button>
+  </div>
 </footer>
 
 <style>
@@ -133,7 +139,9 @@
   .task { flex: 0 1 160px; min-width: 24px; justify-content: flex-start; padding: 2px 5px; height: 22px; overflow: hidden; }
   .task.on { font-weight: 700; padding: 3px 4px 1px 6px; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
   .task span { overflow: hidden; text-overflow: ellipsis; }
-  .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px; gap: 9px; box-shadow: var(--thin); }
+  .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px; gap: 9px; box-shadow: none; }
+  .notify { display: flex; flex: none; height: 22px; box-shadow: var(--thin); }
+  .updates, .updates:not(:disabled):active { min-width: 0; height: 22px; min-height: 0; padding: 0 0 0 6px; gap: 3px; box-shadow: none; }
   .stat { display: flex; align-items: center; gap: 3px; }
   .num { min-width: 25px; text-align: left; }
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }

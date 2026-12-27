@@ -54,6 +54,7 @@ type Config struct {
 // Updater is how updates are found and installed.
 type Updater struct {
 	Manager string `json:"manager,omitempty"` // package manager for the system
+	Every   int    `json:"every,omitempty"`   // hours between checks; 0 is the default, -1 only on request
 }
 
 type Store struct {

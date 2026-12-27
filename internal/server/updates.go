@@ -1,14 +1,17 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
 )
@@ -18,6 +21,8 @@ type updates struct {
 	checking sync.Mutex // one check of the system at a time
 	mu       sync.Mutex
 	view     updateView
+	auto     time.Time // the last check that started by itself
+	failures int       // checks in a row that couldn't reach everything
 }
 
 type updateView struct {
@@ -33,6 +38,8 @@ type updateView struct {
 	PackagesAt time.Time         `json:"packagesAt"`
 	Reboot     bool              `json:"reboot"`
 	Upgrading  bool              `json:"upgrading"`
+	AppsAt     time.Time         `json:"appsAt"`
+	Every      int               `json:"every"` // hours between checks, or -1
 }
 
 func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -43,6 +50,7 @@ func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
 	v.Version, v.Package, v.Failed = s.Version, s.Updater.Package(r.Context()), s.Updater.Failed()
 	v.Managers, v.Manager = s.Updater.Managers(), s.Updater.Pick(c.Manager)
 	v.Command, v.Reboot, v.Upgrading = updater.Command(v.Manager), updater.RebootNeeded(), s.Updater.Upgrading()
+	v.Every = every(c)
 	if v.Packages == nil {
 		v.Packages = []updater.Package{}
 	}
@@ -50,48 +58,129 @@ func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) saveUpdater(_ http.ResponseWriter, r *http.Request) (any, error) {
-	in, err := body[struct{ Manager string }](r)
+	in, err := body[struct { // what is left out stays
+		Manager string
+		Every   int
+	}](r)
 	if err != nil {
 		return nil, err
 	}
-	if !slices.Contains(s.Updater.Managers(), in.Manager) {
+	if in.Every < -1 || in.Every > 24*30 {
+		return nil, bad("check at least once a month, or only on request")
+	}
+	if in.Manager != "" && !slices.Contains(s.Updater.Managers(), in.Manager) {
 		return nil, bad("this package manager isn't installed")
 	}
-	return nil, s.Store.Update(func(c *store.Config) error { c.Updater.Manager = in.Manager; return nil })
+	return nil, s.Store.Update(func(c *store.Config) error {
+		c.Updater.Manager = cmp.Or(in.Manager, c.Updater.Manager)
+		c.Updater.Every = cmp.Or(in.Every, c.Updater.Every)
+		return nil
+	})
 }
 
 func (s *Server) updaterOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	switch r.PathValue("op") {
 	case "release":
-		rel, err := s.Updater.Latest(r.Context())
-		if err != nil {
-			return nil, err
-		}
-		s.updates.mu.Lock()
-		s.updates.view.Release, s.updates.view.ReleaseAt = rel, time.Now()
-		s.updates.mu.Unlock()
-		return nil, nil
+		return nil, s.checkRelease(r.Context())
 	case "packages":
-		if !s.updates.checking.TryLock() {
-			return nil, errors.New("a check is already running")
-		}
-		defer s.updates.checking.Unlock()
-		if s.Updater.Upgrading() || s.busy("apt") {
-			return nil, errors.New("packages are being installed right now; check again afterwards")
-		}
-		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
-		defer cancel()
-		list, err := s.Updater.Packages(ctx)
-		if err == nil || len(list) > 0 {
-			s.updates.mu.Lock()
-			s.updates.view.Packages, s.updates.view.PackagesAt = list, time.Now()
-			s.updates.mu.Unlock()
-		}
-		return nil, err
+		return nil, s.checkPackages(r.Context())
 	case "install":
 		return s.installUpdate(r)
 	}
 	return nil, bad("unknown operation")
+}
+
+func (s *Server) checkRelease(ctx context.Context) error {
+	rel, err := s.Updater.Latest(ctx)
+	if err != nil {
+		return err
+	}
+	s.updates.mu.Lock()
+	defer s.updates.mu.Unlock()
+	s.updates.view.Release, s.updates.view.ReleaseAt = rel, time.Now()
+	return nil
+}
+
+func (s *Server) checkPackages(ctx context.Context) error {
+	if !s.updates.checking.TryLock() {
+		return errors.New("a check is already running")
+	}
+	defer s.updates.checking.Unlock()
+	if s.Updater.Upgrading() || s.busy("apt") {
+		return errors.New("packages are being installed right now; check again afterwards")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	list, err := s.Updater.Packages(ctx)
+	if err == nil || len(list) > 0 {
+		s.updates.mu.Lock()
+		s.updates.view.Packages, s.updates.view.PackagesAt = list, time.Now()
+		s.updates.mu.Unlock()
+	}
+	return err
+}
+
+func (s *Server) checkApps(ctx context.Context) ([]docker.UpdateStatus, error) {
+	list, err := s.Docker.CheckUpdates(ctx)
+	if err == nil {
+		s.updates.mu.Lock()
+		s.updates.view.AppsAt = time.Now()
+		s.updates.mu.Unlock()
+	}
+	return list, err
+}
+
+func every(c store.Updater) int { return cmp.Or(c.Every, 4) }
+
+// CheckDue looks for updates if it is time: after a start, then every few hours,
+// and sooner if something couldn't be reached.
+func (s *Server) CheckDue(ctx context.Context, now time.Time) {
+	wait := time.Duration(every(s.Store.Get().Updater)) * time.Hour
+	s.updates.mu.Lock()
+	if n := s.updates.failures; n > 0 {
+		wait = min(wait, 15*time.Minute<<min(n-1, 10))
+	}
+	if wait < 0 || now.Sub(s.updates.auto) < wait {
+		s.updates.mu.Unlock()
+		return
+	}
+	s.updates.auto = now
+	s.updates.mu.Unlock()
+	_, apps := s.checkApps(ctx)
+	err := errors.Join(apps, s.checkRelease(ctx), s.checkPackages(ctx))
+	if err != nil {
+		log.Printf("looking for updates: %v", err)
+	}
+	s.updates.mu.Lock()
+	if s.updates.failures++; err == nil {
+		s.updates.failures = 0
+	}
+	s.updates.mu.Unlock()
+}
+
+// found is what the taskbar shows. The apps' updates come with the apps.
+type found struct {
+	Checked  bool   `json:"checked"`
+	Release  string `json:"release"` // a newer version
+	Packages int    `json:"packages"`
+	Security int    `json:"security"` // of those packages
+	Reboot   bool   `json:"reboot"`
+}
+
+func (s *Server) found() *found {
+	s.updates.mu.Lock()
+	defer s.updates.mu.Unlock()
+	v := &s.updates.view
+	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Packages: len(v.Packages), Reboot: updater.RebootNeeded()}
+	if v.Release != nil && v.Release.Newer {
+		f.Release = v.Release.Version
+	}
+	for _, p := range v.Packages {
+		if p.Security {
+			f.Security++
+		}
+	}
+	return f
 }
 
 func (s *Server) installUpdate(r *http.Request) (any, error) {

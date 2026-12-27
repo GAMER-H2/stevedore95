@@ -81,3 +81,43 @@ func TestUpgradeSurvivesClosedWindow(t *testing.T) {
 		t.Fatal("still running")
 	}
 }
+
+func TestChecksForUpdatesByItself(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	checks := func() int { return strings.Count(strings.Join(c.host.Commands, "\n"), "apt-get update") }
+	now := time.Now()
+	for _, step := range []struct {
+		after time.Duration
+		every int // changed first, unless 0
+		want  int
+	}{
+		{0, 0, 1},                // after starting
+		{10 * time.Minute, 0, 1}, // GitHub couldn't be reached, but not again at once
+		{16 * time.Minute, 0, 2}, // sooner than usual
+		{40 * time.Minute, 0, 2}, // but less often each time
+		{time.Hour, -1, 2},       // turned off
+		{40 * time.Hour, 0, 2},   // still off
+		{40 * time.Hour, 24, 3},  // on again
+	} {
+		if step.every != 0 {
+			if code, out := c.call("PUT", "/api/updater", map[string]int{"every": step.every}); code != 200 {
+				t.Fatal(code, out)
+			}
+		}
+		c.srv.CheckDue(t.Context(), now.Add(step.after))
+		if got := checks(); got != step.want {
+			t.Fatalf("after %v: %d checks, not %d", step.after, got, step.want)
+		}
+	}
+	if code, _ := c.call("PUT", "/api/updater", map[string]int{"every": -5}); code != 400 {
+		t.Fatal(code)
+	}
+	_, out := c.call("GET", "/api/stats", nil)
+	if u := out["updates"].(map[string]any); u["checked"] != true || u["packages"] != 3.0 || u["security"] != 1.0 || u["release"] != "" {
+		t.Fatal(u)
+	}
+	if _, out := c.call("GET", "/api/updater", nil); out["every"] != 24.0 || out["manager"] != "apt" {
+		t.Fatal(out)
+	}
+}

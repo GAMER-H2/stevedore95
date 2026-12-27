@@ -195,7 +195,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/updater", s.updater)
 	api("PUT /api/updater", s.saveUpdater)
 	api("POST /api/updater/{op}", s.updaterOp)
-	api("POST /api/updates", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Docker.CheckUpdates(r.Context()) })
+	api("POST /api/updates", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.checkApps(r.Context()) })
 	api("POST /api/stacks", s.createStack)
 	api("GET /api/stacks/{name}", s.stackSource)
 	api("PUT /api/stacks/{name}", s.saveStack)
@@ -485,6 +485,7 @@ type nowReply struct {
 	Power   power.State `json:"power"`
 	Started int64       `json:"started"` // changes when Stevedore95 restarts
 	Alerts  int         `json:"alerts"`  // that an admin hasn't dismissed
+	Updates *found      `json:"updates"` // for admins
 }
 
 func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -493,11 +494,11 @@ func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if p := s.leaving.Load(); p != nil {
 		state = *p
 	}
-	alerts := 0
+	out := nowReply{Now: s.Stats.Now(r.Context()), Power: state, Started: s.started}
 	if who(r).IsAdmin() {
-		alerts = int(s.watch.open.Load())
+		out.Alerts, out.Updates = int(s.watch.open.Load()), s.found()
 	}
-	return nowReply{s.Stats.Now(r.Context()), state, s.started, alerts}, nil
+	return out, nil
 }
 
 // Leave tells open desktops why the server is going away, and waits long

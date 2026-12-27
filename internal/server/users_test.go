@@ -59,6 +59,9 @@ func TestLimitedUserIsKeptOut(t *testing.T) {
 	for _, p := range []string{"/api/apps", "/api/stats", "/api/usage", "/api/settings", "/api/system"} {
 		u.want(200, "GET", p, nil)
 	}
+	if _, out := u.call("GET", "/api/stats", nil); out["updates"] != nil {
+		t.Error("sees the server's updates")
+	}
 	_, out := u.call("POST", "/api/ticket", nil)
 	if code, _ := u.call("GET", "/api/terminal?kind=host&ticket="+out["ticket"].(string), nil); code != 403 {
 		t.Error("terminal opened", code)
