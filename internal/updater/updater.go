@@ -43,6 +43,7 @@ type Service struct {
 	Exe     string // the installed program
 	Unit    string // its systemd service file
 	Data    string // the settings folder
+	Socket  string // where a running upgrade of the system is reached
 	Demo    string // runs instead of an upgrade on the simulated server
 }
 

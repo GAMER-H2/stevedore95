@@ -951,12 +951,13 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	go s.whileAdmin(ctx, cancel, u.ID)
 	size := term.Size{Cols: uint16(cols), Rows: uint16(rows)}
 	if r.FormValue("kind") == "upgrade" {
-		t, err := s.upgradeSession(size)
-		if err != nil {
-			ws.Close(websocket.StatusInternalError, err.Error())
-			return
+		socket, err := s.upgrade()
+		if err == nil {
+			err = term.Join(ctx, ws, socket, size)
 		}
-		t.Attach(ctx, ws, size)
+		if err != nil {
+			ws.Close(websocket.StatusInternalError, err.Error()[:min(len(err.Error()), 120)]) // the most a close can carry
+		}
 		return
 	}
 	if err := term.Serve(ctx, ws, cmd, size); err != nil {

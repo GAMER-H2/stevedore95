@@ -63,10 +63,16 @@ func start() error {
 	listUsers := flag.Bool("list-users", false, "print the user accounts")
 	addSounds := flag.String("sounds", "", "copy the system sounds in this folder and exit")
 	initOnly := flag.Bool("init", false, "create the settings, print the setup code and exit")
+	holdUpgrade := flag.String("hold-upgrade", "", "used by the Updater: upgrade the system with this package manager")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
 		return nil
+	}
+
+	const upgradeSocket = "/run/stevedore95-upgrade.sock"
+	if *holdUpgrade != "" {
+		return (&updater.Service{Socket: upgradeSocket}).Hold(*holdUpgrade)
 	}
 
 	name, _ := os.Hostname()
@@ -138,7 +144,7 @@ func start() error {
 		Assets:  assets,
 		Icons:   &server.IconCache{Dir: filepath.Join(*data, "icons")},
 		Version: version,
-		Updater: &updater.Service{Run: runner, Has: run.Has, API: updater.Repo, Version: version, Exe: exe, Unit: "/etc/systemd/system/stevedore95.service", Data: *data},
+		Updater: &updater.Service{Run: runner, Has: run.Has, API: updater.Repo, Version: version, Exe: exe, Unit: "/etc/systemd/system/stevedore95.service", Data: *data, Socket: upgradeSocket},
 		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Dir: filepath.Join(*data, "samba"), Units: "/etc/systemd/system",
 			FSType: func(path string) string { mt, _ := manager.MountOf(path); return mt.FSType }},
 		Backups: &backup.Service{Run: runner, Disks: manager, SSH: filepath.Join(*data, "ssh")},

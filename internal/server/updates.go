@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/store"
-	"github.com/GAMER-H2/stevedore95/internal/term"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
 )
 
@@ -19,7 +18,6 @@ type updates struct {
 	checking sync.Mutex // one check of the system at a time
 	mu       sync.Mutex
 	view     updateView
-	session  *term.Session // the upgrade of the system, also after its window was closed
 }
 
 type updateView struct {
@@ -44,15 +42,12 @@ func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
 	v := s.updates.view
 	v.Version, v.Package, v.Failed = s.Version, s.Updater.Package(r.Context()), s.Updater.Failed()
 	v.Managers, v.Manager = s.Updater.Managers(), s.Updater.Pick(c.Manager)
-	v.Command, v.Reboot, v.Upgrading = updater.Command(v.Manager), updater.RebootNeeded(), s.upgrading()
+	v.Command, v.Reboot, v.Upgrading = updater.Command(v.Manager), updater.RebootNeeded(), s.Updater.Upgrading()
 	if v.Packages == nil {
 		v.Packages = []updater.Package{}
 	}
 	return v, nil
 }
-
-// upgrading must be called with updates.mu held.
-func (s *Server) upgrading() bool { return s.updates.session != nil && s.updates.session.Running() }
 
 func (s *Server) saveUpdater(_ http.ResponseWriter, r *http.Request) (any, error) {
 	in, err := body[struct{ Manager string }](r)
@@ -81,10 +76,7 @@ func (s *Server) updaterOp(_ http.ResponseWriter, r *http.Request) (any, error) 
 			return nil, errors.New("a check is already running")
 		}
 		defer s.updates.checking.Unlock()
-		s.updates.mu.Lock()
-		running := s.upgrading()
-		s.updates.mu.Unlock()
-		if running || s.busy("apt") {
+		if s.Updater.Upgrading() || s.busy("apt") {
 			return nil, errors.New("packages are being installed right now; check again afterwards")
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
@@ -107,15 +99,15 @@ func (s *Server) installUpdate(r *http.Request) (any, error) {
 		return nil, bad("Stevedore95 was installed as the package " + p + ", so it is updated together with the system")
 	}
 	s.updates.mu.Lock()
-	rel, busy := s.updates.view.Release, s.upgrading()
+	rel := s.updates.view.Release
 	s.updates.mu.Unlock()
 	if rel == nil || !rel.Newer {
 		return nil, bad("there is no newer version; check for updates first")
 	}
-	// The restart would cut these off.
-	if busy {
+	if s.Updater.Upgrading() {
 		return nil, errors.New("the system is being upgraded; wait for that to finish")
 	}
+	// The restart would cut these off.
 	for _, j := range s.Jobs.List() {
 		if j.Status == "running" {
 			return nil, errors.New("wait for this to finish first: " + j.Title)
@@ -124,21 +116,16 @@ func (s *Server) installUpdate(r *http.Request) (any, error) {
 	return s.Jobs.Start("Updating Stevedore95 to "+rel.Version, "apt", func(ctx context.Context, w io.Writer) error { return s.Updater.Install(ctx, w, rel) })
 }
 
-// upgradeSession returns the running upgrade, or starts one.
-func (s *Server) upgradeSession(size term.Size) (*term.Session, error) {
+// upgrade returns the socket of the running upgrade, or starts one.
+func (s *Server) upgrade() (string, error) {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
-	if s.upgrading() {
-		return s.updates.session, nil
-	}
-	if s.busy("apt") {
-		return nil, errors.New("packages are already being installed; wait for that to finish")
+	if !s.Updater.Upgrading() && s.busy("apt") {
+		return "", errors.New("packages are already being installed; wait for that to finish")
 	}
 	m := s.Updater.Pick(s.Store.Get().Updater.Manager)
 	if m == "" {
-		return nil, errors.New("no supported package manager was found")
+		return "", errors.New("no supported package manager was found")
 	}
-	t, err := term.Start(s.Updater.Upgrade(m), size)
-	s.updates.session = t
-	return t, err
+	return s.Updater.Upgrade(m)
 }

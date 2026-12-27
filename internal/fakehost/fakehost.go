@@ -669,7 +669,7 @@ func (h *Host) docker() http.Handler {
 // Updater looks for updates of this host.
 func (h *Host) Updater(version string) *updater.Service {
 	return &updater.Service{Run: h, Has: func(p string) bool { return p != "aptitude" }, API: updater.Repo, Version: version,
-		Exe: filepath.Join(h.Root, "bin/stevedore95"), Unit: filepath.Join(h.Root, "etc/stevedore95.service"), Data: filepath.Join(h.Root, "data")}
+		Exe: filepath.Join(h.Root, "bin/stevedore95"), Unit: filepath.Join(h.Root, "etc/stevedore95.service"), Data: filepath.Join(h.Root, "data"), Socket: filepath.Join(h.Root, "upgrade.sock")}
 }
 
 // Storage builds the services for sharing, backups and protection on this host.
