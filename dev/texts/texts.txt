@@ -44,7 +44,29 @@
 - Test alert
 - Alerts from this server will look like this.
 - Protection is set up. The first update runs separately.
-- default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+- default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+- only programs with a "window" can be for all users
+- "users" must be "admin" or "all"
+- "service" needs a "command"
+- "{0}" isn't the name of a package
+- "{0}" must be a file in the program's folder, without ./ in front
+- the window can't be larger than 4000 pixels
+- "window" needs a "page"
+- it needs exactly one of "window", "terminal" and "graphical"
+- "website" must start with https://
+- "author", "words" or "description" is too long
+- "version" must have 1 to 30 characters
+- "name" must have 1 to 40 characters
+- "id" must have 2 to 30 lower-case letters, digits or dashes
+- {0} can't be read: {1}
+- there is no such file in this program
+- only the program's service can do that
+- the program's service doesn't answer: {0}
+- This window is out of date. Close it and open the program again.
+- sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads allow-pointer-lock; frame-ancestors 'self'; object-src 'none'
+- a program can save up to 1 MB for each user
+- The program's uninstall script failed:
+- the script {0} is too long to show it
 - no such API
 - bad process number
 - bad container

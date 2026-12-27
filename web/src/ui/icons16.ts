@@ -40,6 +40,9 @@ const newer = (base: string[]) => over(base, rows('....K.... ...KEK... ..KEEEK..
 const monitor = (glyph: string, bg: string) => screen(glyph.replaceAll('.', bg))
 
 const art: Record<string, string[]> = {
+  installer: rows(`
+    ..........KKK... ..........KYK... ..........KYK... ........KKKYKKK. .KKKKKKK.KYYYK.. .KWWWWWWWKYK.K.. .KWGGGGGGGKGDK.. .KWNNNNNNGGGDK..
+    .KWNNNNNNNNGDK.. .KWGGGGGGGGGDK.. .KWGDDDDDDGGDK.. .KWGGGGGGGGGDK.. .KWGDDDDGGGGDK.. .KWGGGGGGGGGDK.. .KDDDDDDDDDDDK.. .KKKKKKKKKKKKK..`),
   computer: rows(`
     ..KKKKKKKKKKKK.. ..KWWWWWWWWWGK.. ..KWKKKKKKKKGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK..
     ..KWWWWWWWWWGK.. ..KGGGGGGGGGGK.. .KKKKKKKKKKKKKK. KWWWWWWWWWWWWWDK KGEGGGGGKKKKKGDK KGGGGGGGGGGGGGDK KDDDDDDDDDDDDDDK KKKKKKKKKKKKKKKK`),

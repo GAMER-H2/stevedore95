@@ -94,6 +94,11 @@ func fetchIcon(ctx context.Context, src string) ([]byte, error) {
 }
 
 func (s *Server) icon(_ http.ResponseWriter, r *http.Request) (any, error) {
+	if id, ok := strings.CutPrefix(r.FormValue("src"), "program:"); ok { // followed by @ and its version
+		id, _, _ = strings.Cut(id, "@")
+		raw, err := s.Programs.Icon(id)
+		return map[string]any{"data": raw}, err
+	}
 	raw, err := s.Icons.get(r.Context(), r.FormValue("src"))
 	if err != nil {
 		return nil, err

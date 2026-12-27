@@ -30,6 +30,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
+	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/server"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
@@ -174,11 +175,14 @@ func start() error {
 		Backups: &backup.Service{Run: runner, Disks: manager, SSH: filepath.Join(*data, "ssh")},
 		Parity:  &parity.Service{Run: runner, Disks: manager, Dir: filepath.Join(*data, "snapraid")},
 
+		Programs: &programs.Service{Store: st, Run: runner, Has: run.Has, Dir: "/opt/stevedore95/programs", Private: filepath.Join(*data, "programs"), Version: version},
+
 		Wallpapers: filepath.Join(*data, "wallpapers"),
 		Sounds:     sounds,
 	}
 	handler := srv.Handler()
 	go srv.Background(ctx)
+	srv.Programs.Start(ctx)
 	hs := &http.Server{Handler: handler, ConnContext: server.ConnContext, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()

@@ -8,7 +8,7 @@
   import { scale } from '../lib/scale.svelte'
   import { Bar } from '../lib/scrollbars'
   import { close, wm, type Win } from '../lib/wm.svelte'
-  let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade'; id?: string; done?: () => void } = $props()
+  let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade' | 'program'; id?: string; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
   let term: Terminal

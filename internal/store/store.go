@@ -47,6 +47,8 @@ type Config struct {
 	Parity    *Parity    `json:"parity,omitempty"`
 	Notify    Notify     `json:"notify,omitzero"`
 	Updater   Updater    `json:"updater,omitzero"`
+	// Programs were added with the Program Installer, by ID.
+	Programs map[string]Program `json:"programs,omitempty"`
 	// Known holds the current alerts by their ID.
 	Known map[string]Known `json:"known,omitempty"`
 }

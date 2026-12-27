@@ -9,6 +9,18 @@ export interface Stack {
   name: string; title: string; icon?: string; dir: string; files: string[]; managed: boolean; inStacks: boolean
   state: 'running' | 'partial' | 'stopped' | 'down'; update: boolean; containers: Container[]
 }
+export interface Manifest {
+  id: string; name: string; version: string; author?: string; description?: string; website?: string; icon?: string; words?: string
+  translations?: Record<string, { name?: string; description?: string }>
+  window?: { page: string; width?: number; height?: number; fixed?: boolean }; terminal?: string; graphical?: string
+  packages?: string[]; install?: string; uninstall?: string; service?: { command: string; port?: boolean }; root?: boolean; users?: 'admin' | 'all'
+}
+export interface InstalledProgram extends Manifest { source: string; installed: string; /** Of its service. */ state: string }
+export interface ProgramLook {
+  token: string; manifest: Manifest; source: string; scripts: { name: 'install' | 'uninstall'; text: string }[]; account: string
+  /** The installed version, and where it came from if that is another address. */
+  current: string; other: string
+}
 export interface Settings {
   serverName: string; stacksDir: string; mediaDir: string; terminalUser: string; hideNonWeb: boolean
   background: string; pattern: string; clock24: boolean; clockSeconds: boolean; clockDate: string; otherZone: string

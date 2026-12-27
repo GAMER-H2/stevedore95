@@ -32,6 +32,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/procs"
+	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
@@ -55,12 +56,13 @@ type Server struct {
 	// Wallpapers holds a folder of pictures and videos for each user.
 	Wallpapers string
 	// Sounds is the folder of system sounds, shared by all users.
-	Sounds  string
-	Shares  *shares.Service
-	Backups *backup.Service
-	Parity  *parity.Service
-	Updater *updater.Service
-	Version string
+	Sounds   string
+	Shares   *shares.Service
+	Backups  *backup.Service
+	Parity   *parity.Service
+	Updater  *updater.Service
+	Programs *programs.Service
+	Version  string
 	// Listening are the addresses of the desktop, such as ":80".
 	Listening []string
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
@@ -74,6 +76,7 @@ type Server struct {
 	leaving  atomic.Pointer[power.State]
 	watch    watch
 	updates  updates
+	pages    pagePasses
 }
 
 type apiError struct {
@@ -293,6 +296,16 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/alerts/notify", s.saveNotify)
 	api("POST /api/alerts/{op}", s.alertOp)
 
+	anyone("GET /api/programs", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.programViews(who(r)), nil })
+	api("POST /api/programs/look", s.lookProgram)
+	api("POST /api/programs/install", s.installProgram)
+	api("DELETE /api/programs/{id}", s.removeProgram)
+	api("GET /api/programs/{id}/log", s.programLog)
+	anyone("POST /api/programs/{id}/open", s.openProgram)
+	anyone("GET /api/programs/{id}/saved", s.programSaved)
+	anyone("PUT /api/programs/{id}/saved", s.saveProgram)
+	mux.HandleFunc("/program/{token}/{path...}", s.programPage)
+
 	mux.HandleFunc("GET /api/terminal", s.terminal)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusNotFound, map[string]string{"error": "no such API"})
@@ -304,7 +317,7 @@ func (s *Server) Handler() http.Handler {
 func headers(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; "+
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; "+
 			"img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
@@ -317,6 +330,7 @@ func (s *Server) static() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/assets/") { // names contain a content hash
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			w.Header().Set("Access-Control-Allow-Origin", "*") // the fonts, for programs in a frame
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
@@ -558,7 +572,7 @@ func (s *Server) apps(_ http.ResponseWriter, r *http.Request) (any, error) {
 			stacks[i].Dir, stacks[i].Files, stacks[i].Managed, stacks[i].InStacks = "", []string{}, false, false
 		}
 	}
-	out := map[string]any{"stacks": stacks, "containers": containers}
+	out := map[string]any{"stacks": stacks, "containers": containers, "programs": s.programViews(who(r))}
 	if err != nil {
 		out["error"] = err.Error()
 	}
@@ -931,6 +945,14 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	case kind == "upgrade":
 	case kind == "host":
 		cmd, err = term.HostShell(s.Store.Get().Settings.TerminalUser)
+	case kind == "program":
+		var p store.Program
+		if p, err = s.programTerminal(u, id); err == nil {
+			if cmd, err = s.Programs.Shell(context.Background(), p, p.Terminal); err == nil {
+				cmd.SysProcAttr.Setpgid = false // it gets a session of its own
+				cmd.Env = append(cmd.Env, "TERM=xterm-256color")
+			}
+		}
 	case !containerID.MatchString(id):
 		err = errors.New("bad container")
 	case kind == "exec":

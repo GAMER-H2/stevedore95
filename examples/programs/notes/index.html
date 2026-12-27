@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script src="/stevedore95.js"></script>
+<style>
+  body { height: 100%; display: flex; flex-direction: column; }
+  textarea { flex: 1; background: #ffffc0; }
+</style>
+<textarea aria-label="Note"></textarea>
+<div class="status"><span id="count"></span></div>
+<script>
+  const note = document.querySelector('textarea'), count = document.querySelector('#count')
+  const show = (saved) => (count.textContent = `${note.value.length} / 5000${saved ? '' : ' *'}`)
+  let timer
+  const save = () => stevedore95.save('note', note.value).then(() => show(true), (e) => stevedore95.alert(e.message))
+
+  // What a user saves is theirs alone, and is there again on any computer.
+  stevedore95.load('note').then((text) => ((note.value = text ?? ''), show(true), note.focus()))
+  note.maxLength = 5000
+  note.oninput = () => {
+    show(false)
+    clearTimeout(timer)
+    timer = setTimeout(save, 500)
+  }
+  stevedore95.beforeClose = async () => (clearTimeout(timer), await save(), true)
+</script>

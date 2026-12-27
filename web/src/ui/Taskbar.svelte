@@ -5,7 +5,7 @@
   import { serverTime } from '../lib/time.svelte'
   import { bytes, percent } from '../lib/format'
   import { logoff, shutdown } from '../lib/power'
-  import { openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
+  import { isAdded, openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
   import { isAdmin, session } from '../lib/session.svelte'
   import { setTilingPref } from '../lib/shortcuts.svelte'
   import { scale } from '../lib/scale.svelte'
@@ -31,9 +31,10 @@
   const updates = $derived(s?.updates && symbols(s.updates, server.stacks.filter((a) => a.update).length))
 
   /** Programs in the submenu, so that the Start menu stays short. */
-  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'calendar', 'mines'])
+  const inner = new Set(['sharing', 'backups', 'protect', 'setup', 'alerts', 'updater', 'notepad', 'calendar', 'installer', 'mines'])
+  const within = (p: Program) => inner.has(p.id) || isAdded(p)
   const entries = $derived<(Program | null)[]>([
-    ...programs().filter((p) => !inner.has(p.id)),
+    ...programs().filter((p) => !within(p)),
     null,
     { id: '', label: t`Search...`, icon: 'search', run: () => (wm.search = '') },
     { id: '', label: t`Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },
@@ -64,9 +65,13 @@
     wm.search = e.key
   }
   /** The program a window belongs to, if it can be pinned. */
-  const programOf = (w: Win) => (w.app === 'terminal' ? (w.props.kind === 'host' ? 'terminal' : '') : w.app === 'explorer' ? 'computer' : w.app === 'browser' ? 'ie' : w.app)
+  const programOf = (w: Win) => (w.app === 'program' || w.props.kind === 'program' ? 'p:' + w.props.id : w.app === 'terminal' ? (w.props.kind === 'host' ? 'terminal' : '') : w.app === 'explorer' ? 'computer' : w.app === 'browser' ? 'ie' : w.app)
   /** The Start menu has large icons, if there is room. */
   const big = $derived(scale.h / scale.k > 450 ? 32 : 16)
+  /** A long list grows upwards, or its end would be below the screen. */
+  function rise(el: HTMLElement) {
+    if (el.offsetHeight > el.parentElement!.offsetHeight) Object.assign(el.style, { top: 'auto', bottom: '0' })
+  }
   const pinTask = (w: Win) => (programs().some((p) => p.id === programOf(w)) ? [pinItem(programOf(w))] : [])
   const start = () => {
     wm.search = null
@@ -90,9 +95,9 @@
         {/each}
       </div>
       {#if more}
-        <div class="programs panel">
-          {#each programs().filter((p) => inner.has(p.id)) as p (p.id)}
-            <button onclick={() => pick(p.run)} oncontextmenu={(e) => showMenu(e, [{ label: t`Open`, bold: true, run: () => pick(p.run) }, null, pinItem(p.id)])}><Icon name={p.icon} />{p.label}</button>
+        <div class="programs panel" {@attach rise}>
+          {#each programs().filter(within) as p (p.id)}
+            <button onclick={() => pick(p.run)} oncontextmenu={(e) => showMenu(e, [{ label: t`Open`, bold: true, run: () => pick(p.run) }, null, pinItem(p.id)])}>{#if p.image}<AppIcon src={p.image} size={16} />{:else}<Icon name={p.icon} />{/if}{p.label}</button>
           {/each}<hr />
           {#each server.containers.filter((c) => c.web) as c (c.id)}
             <button class={{ dim: c.state !== 'running' }} onclick={() => pick(() => launch(c))}><AppIcon src={c.icon} size={16} />{c.title}</button>
@@ -108,7 +113,7 @@
   <div class="sep"></div>
   {#if pins().length}
     <div class="pins" role="toolbar" aria-label={t`Pinned programs`}>
-      {#each pins() as p (p.id)}<button class="tool" title={p.label} aria-label={p.label} onclick={p.run} oncontextmenu={(e) => showMenu(e, pinMenu(p))}><Icon name={p.icon} /></button>{/each}
+      {#each pins() as p (p.id)}<button class="tool" title={p.label} aria-label={p.label} onclick={p.run} oncontextmenu={(e) => showMenu(e, pinMenu(p))}>{#if p.image}<AppIcon src={p.image} size={16} />{:else}<Icon name={p.icon} />{/if}</button>{/each}
     </div>
     <div class="sep"></div>
   {/if}
@@ -117,7 +122,7 @@
     {#each wm.windows as w (w.id)}
       <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} onclick={() => task(w)}
         oncontextmenu={(e) => showMenu(e, [{ label: w.min ? t`Restore` : t`Minimise`, run: () => (w.min ? focus(w) : minimise(w)) }, ...pinTask(w), null, { label: t`Close`, bold: true, run: () => close(w) }])}>
-        <Icon name={w.icon} /><span>{w.title}</span>
+        {#if w.image}<AppIcon src={w.image} size={16} />{:else}<Icon name={w.icon} />{/if}<span>{w.title}</span>
       </button>
     {/each}
   </div>
@@ -171,7 +176,6 @@ ${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ labe
   .programs button { min-height: 22px; padding: 3px 18px 3px 6px; }
   .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: #fff; }
   .programs { position: absolute; left: calc(100% - 4px); top: 0; min-width: 160px; padding: 3px; box-shadow: var(--window); max-height: calc(var(--vh) - 60px); overflow-y: auto; }
-  :global(.h700) .programs { top: auto; bottom: 0; }
   :global(.w760) .name, :global(.w760) .num, :global(.w760) .temp, :global(.w760) .date { display: none; } :global(.w760) .tray { gap: 5px; } :global(.w760) .task span { display: none; } :global(.w760) .task { flex-basis: 26px; }
   :global(.w420) .programs { left: 60px; }
 </style>

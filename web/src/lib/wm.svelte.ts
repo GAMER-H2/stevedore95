@@ -8,12 +8,15 @@ export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
   | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
   | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts' | 'updater' | 'calendar'
+  | 'installer' | 'program'
 
 export interface Win {
   id: number
   app: AppName
   title: string
   icon: IconName
+  /** A picture instead of the icon (AppIcon.svelte). */
+  image?: string
   props: Record<string, any>
   x: number; y: number; w: number; h: number; z: number
   min: boolean; max: boolean; fixed: boolean
@@ -61,6 +64,8 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   updater: { title: t`Updater`, icon: 'update', w: 560, h: 560 },
   calendar: { title: t`Calendar`, icon: 'calendar', w: 372, h: 392, fixed: true },
   alerts: { title: t`Alerts`, icon: 'warning', w: 540, h: 420 },
+  installer: { title: t`Program Installer`, icon: 'installer', w: 420, h: 164, fixed: true },
+  program: { title: t`Program`, icon: 'programs', w: 480, h: 360 },
   health: { title: t`Disk Health`, icon: 'disk', w: 360, h: 300, fixed: true },
 }
 
@@ -84,13 +89,16 @@ export const rectOf = (w: Win): Rect => (w.max ? wm.area : (tiles.get(w.id) ?? {
 let nextId = 1
 let topZ = 1
 
-export function open(app: AppName, props: Record<string, any> = {}, over: Partial<Pick<Win, 'title' | 'icon'>> = {}): Win {
-  const d = defaults[app]
+/** What differs from the program's usual window. */
+type Over = Partial<Pick<Win, 'title' | 'icon' | 'image' | 'w' | 'h' | 'fixed'>>
+
+export function open(app: AppName, props: Record<string, any> = {}, over: Over = {}): Win {
+  const d = { ...defaults[app], ...over }
   const { w: vw, h: vh } = wm.area
   const w = Math.min(px(d.w), vw), h = Math.min(px(d.h), vh)
   const step = (wm.windows.length % 8) * px(24)
   wm.windows.push({
-    id: nextId++, app, title: over.title ?? d.title, icon: over.icon ?? d.icon, props, w, h, z: 0, min: false,
+    id: nextId++, app, title: d.title, icon: d.icon, image: d.image, props, w, h, z: 0, min: false,
     max: vw < px(700) && !d.fixed, fixed: !!d.fixed, float: !!d.fixed || app === 'job',
     x: Math.max(0, Math.min((vw - w) / 2 - 60 + step, vw - w)), y: Math.max(0, Math.min((vh - h) / 2 - 70 + step, vh - h)),
   })
@@ -100,7 +108,7 @@ export function open(app: AppName, props: Record<string, any> = {}, over: Partia
 }
 
 /** Opens the app, or brings it forward if a window for the same thing is already open. */
-export function openOnce(app: AppName, props: Record<string, any> = {}, over: Partial<Pick<Win, 'title' | 'icon'>> = {}, key?: string): Win {
+export function openOnce(app: AppName, props: Record<string, any> = {}, over: Over = {}, key?: string): Win {
   const found = wm.windows.find((w) => w.app === app && (!key || w.props[key] === props[key]))
   if (found) {
     focus(found)
@@ -149,7 +157,7 @@ export function keepInside(grow?: number) {
 }
 
 /** What can be opened again after the page was loaded again. Other windows are dialogs in the middle of something. */
-const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'monitor', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar'])
+const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'monitor', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar', 'program'])
 export function snapshot() {
   const windows = wm.windows.filter((w) => lasting.has(w.app) && w.props.kind !== 'upgrade')
   return {

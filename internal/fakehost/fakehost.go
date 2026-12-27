@@ -28,6 +28,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
+	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
@@ -677,4 +678,9 @@ func (h *Host) Storage(st *store.Store, d *disks.Manager) (*shares.Service, *bac
 	return &shares.Service{Run: h, Store: st, Has: func(p string) bool { return p != "ufw" }, Dir: filepath.Join(h.Root, "samba"), Units: filepath.Join(h.Root, "etc"),
 			FSType: func(path string) string { mt, _ := d.MountOf(path); return mt.FSType }},
 		&backup.Service{Run: h, Disks: d, SSH: filepath.Join(h.Root, "ssh")}, &parity.Service{Run: h, Disks: d, Dir: filepath.Join(h.Root, "snapraid")}
+}
+
+// Programs are real ones, in the simulated server's folder.
+func (h *Host) Programs(st *store.Store, version string) *programs.Service {
+	return &programs.Service{Store: st, Run: h, Has: func(string) bool { return true }, Dir: filepath.Join(h.Root, "opt/programs"), Private: filepath.Join(h.Root, "programs"), Version: version}
 }

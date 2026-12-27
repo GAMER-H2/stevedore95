@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script src="/stevedore95.js"></script>
+<style>
+  body { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+  .sunken { flex: 1; overflow: auto; }
+  td .bar { width: 100px; }
+  tr { cursor: default; }
+</style>
+<form class="row"><label for="path">Folder:</label><input id="path" type="text" class="grow" value="/var"><button class="default">Measure</button></form>
+<div class="sunken"><table class="list"><thead><tr><th>Folder</th><th>Size</th><th></th></tr></thead><tbody></tbody></table></div>
+<script>
+  const input = document.querySelector('#path'), body = document.querySelector('tbody'), button = document.querySelector('button')
+  const size = (n) => (n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.round(n / 1e6) + ' MB')
+  async function measure() {
+    button.disabled = true
+    try {
+      const res = await stevedore95.fetch('/sizes?path=' + encodeURIComponent(input.value))
+      const answer = await res.json().catch(() => ({ error: 'The service sent something else.' }))
+      if (!res.ok) throw new Error(answer.error)
+      const most = answer.folders[0]?.size || 1
+      body.replaceChildren(...answer.folders.map((f) => {
+        const row = document.createElement('tr')
+        row.insertCell().textContent = f.path.split('/').pop()
+        row.insertCell().textContent = size(f.size)
+        const bar = Object.assign(document.createElement('div'), { className: 'bar' })
+        bar.append(document.createElement('i'))
+        bar.firstChild.style.width = (100 * f.size) / most + '%'
+        row.insertCell().append(bar)
+        row.ondblclick = () => ((input.value = f.path), measure())
+        row.oncontextmenu = () => stevedore95.open(f.path)
+        return row
+      }))
+    } catch (e) {
+      stevedore95.alert(e.message)
+    }
+    button.disabled = false
+  }
+  document.querySelector('form').onsubmit = (e) => (e.preventDefault(), measure())
+</script>

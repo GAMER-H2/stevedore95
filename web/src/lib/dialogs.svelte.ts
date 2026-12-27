@@ -49,7 +49,7 @@ export const confirmCheck = (message: string, title: string, ok: string, check: 
   show({ title, message, icon, buttons: [ok, t`Cancel`], check: { label: check, value: false } }).then((r) => ({ ok: r.button === ok, checked: r.checked }))
 
 export const password = (message: string, title: string) =>
-  show({ title, message, icon: 'question', buttons: [t`OK`, t`Cancel`], input: { value: '', password: true } }).then((r) => (r.button === 'OK' ? r.value : null))
+  show({ title, message, icon: 'question', buttons: [t`OK`, t`Cancel`], input: { value: '', password: true } }).then((r) => (r.button === t`OK` ? r.value : null))
 
 export const prompt = (message: string, title: string, value = '') =>
-  show({ title, message, icon: 'question', buttons: [t`OK`, t`Cancel`], input: { value } }).then((r) => (r.button === 'OK' ? r.value : null))
+  show({ title, message, icon: 'question', buttons: [t`OK`, t`Cancel`], input: { value } }).then((r) => (r.button === t`OK` ? r.value : null))

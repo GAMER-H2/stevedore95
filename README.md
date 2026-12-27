@@ -21,6 +21,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Start search:** open the Start menu and type, or press Alt+Shift+Space, to find programs, apps, settings and actions, or to work out a sum. Right-click a program to pin it to the taskbar.
 - **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
 - **Calendar:** click the clock for the month or the whole year, with the time in another time zone next to the server's.
+- **Programs from others:** give Program Installer the address of a program and it is added to the Start menu. [Making one](docs/programs.md) takes a folder with a page or a command, and a small file that describes it.
 - **Minesweeper**, with best times shared between users.
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.
@@ -68,6 +69,7 @@ Open **Updater** in the Start menu. It looks for updates after the server starts
     stevedore95 containers             # every Docker container and the app it belongs to
     sudo stevedore95 update            # installs a new version; "update check" only looks
     sudo stevedore95 restart           # also start and stop; apps keep running
+    stevedore95 programs               # also: programs install|update|remove, and new to make one
     stevedore95 logs -f
     sudo stevedore95 doctor            # looks for common problems
 
@@ -146,6 +148,7 @@ Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If 
 | `internal/fakehost` | the simulated server used by tests and the demo |
 | `web` | the desktop (Svelte) |
 | `catalog` | store apps, one compose file each |
+| `docs/programs.md`, `examples/programs` | how others can add programs to the desktop |
 
 The pixel fonts in `web/src/ui/fonts` are made by `scripts/fonts/make.py` and `more.py`; the top of those files says how to run them.
 

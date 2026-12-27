@@ -1,0 +1,9 @@
+{
+  "id": "htop",
+  "name": "htop",
+  "version": "1.0",
+  "description": "The process viewer, in a terminal window. An example of a program without any files of its own.",
+  "words": "processes top cpu memory",
+  "packages": ["htop"],
+  "terminal": "htop"
+}

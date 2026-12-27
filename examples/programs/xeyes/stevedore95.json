@@ -1,0 +1,9 @@
+{
+  "id": "xeyes",
+  "name": "Eyes",
+  "version": "1.0",
+  "description": "Eyes that follow the mouse. An example of a graphical Linux program, shown by the Viewer.",
+  "words": "xeyes eyes mouse",
+  "packages": ["x11-apps"],
+  "graphical": "xeyes"
+}

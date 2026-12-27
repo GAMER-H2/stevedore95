@@ -5,6 +5,7 @@
   import { server } from '../lib/state.svelte'
   import { layout, moveEdge, type Rect } from '../lib/tiling'
   import { close, focus, minimise, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
+  import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
 
   let { win, content: Content }: { win: Win; content: Component<any> } = $props()
@@ -132,7 +133,7 @@
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class={['title', { active }]} onpointerdown={drag} ondblclick={(e) => !win.fixed && !(e.target as HTMLElement).closest('button') && (win.max = !win.max)}>
-    <Icon name={win.icon} />
+    {#if win.image}<AppIcon src={win.image} size={16} />{:else}<Icon name={win.icon} />{/if}
     <span>{win.title}</span>
     <button aria-label={t`Minimise`} onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
     {#if !win.fixed}

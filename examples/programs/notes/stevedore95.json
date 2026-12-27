@@ -1,0 +1,18 @@
+{
+  "id": "notes",
+  "name": "Sticky Notes",
+  "version": "1.0",
+  "description": "A few lines to remember. An example of a program that is just a page.",
+  "icon": "icon.svg",
+  "words": "sticky notes remember memo",
+  "users": "all",
+  "window": { "page": "index.html", "width": 260, "height": 240 },
+  "translations": {
+    "de": { "name": "Haftnotizen", "description": "Ein paar Zeilen als Gedächtnisstütze. Ein Beispiel für ein Programm, das nur aus einer Seite besteht." },
+    "es": { "name": "Notas adhesivas", "description": "Unas líneas para recordar. Un ejemplo de programa que es solo una página." },
+    "fr": { "name": "Pense-bête", "description": "Quelques lignes à retenir. Un exemple de programme qui n'est qu'une page." },
+    "ja": { "name": "付箋", "description": "覚えておきたいことを数行書けます。ページだけのプログラムの例です。" },
+    "ko": { "name": "메모지", "description": "기억할 내용을 몇 줄 적습니다. 페이지만으로 된 프로그램의 예입니다." },
+    "zh": { "name": "便笺", "description": "记下几行备忘。这是一个只有页面的示例程序。" }
+  }
+}

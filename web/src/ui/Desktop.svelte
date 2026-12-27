@@ -12,6 +12,7 @@
   import Folder from '../apps/Folder.svelte'
   import Format from '../apps/Format.svelte'
   import Health from '../apps/Health.svelte'
+  import Installer from '../apps/Installer.svelte'
   import Job from '../apps/Job.svelte'
   import Mines from '../apps/Mines.svelte'
   import Monitor from '../apps/Monitor.svelte'
@@ -20,6 +21,7 @@
   import Pc from '../apps/Pc.svelte'
   import Picker from '../apps/Picker.svelte'
   import Pool from '../apps/Pool.svelte'
+  import Program from '../apps/Program.svelte'
   import Properties from '../apps/Properties.svelte'
   import Protect from '../apps/Protect.svelte'
   import Raid from '../apps/Raid.svelte'
@@ -55,7 +57,7 @@
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
     compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
-    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater, calendar: Calendar,
+    folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, alerts: Alerts, updater: Updater, calendar: Calendar, installer: Installer, program: Program,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')

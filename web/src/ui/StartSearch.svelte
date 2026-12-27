@@ -16,7 +16,7 @@
   import type { IconName } from './icons'
   import { menu, showMenu } from './menu.svelte'
 
-  interface Found extends Item { kind: string; icon?: IconName; app?: Container; run: () => unknown; pin?: boolean }
+  interface Found extends Item { kind: string; icon?: IconName; image?: string; app?: Container; run: () => unknown; pin?: boolean }
 
   // svelte-ignore state_referenced_locally
   let query = $state(wm.search ?? '')
@@ -124,7 +124,7 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div id="s95-f{i}" role="option" tabindex="-1" aria-selected={i === at} class={['hit', { sel: i === at, big: i === 0 && query.trim() }]} onpointermove={() => (at = i)} onclick={() => choose(f)}
         oncontextmenu={(e) => (f.pin ? showMenu(e, [{ label: t`Open`, bold: true, run: () => choose(f) }, null, pinItem(f.id)]) : e.preventDefault())}>
-        {#if f.app}<AppIcon src={f.app.icon} size={i === 0 && query.trim() ? 32 : 16} />{:else}<Icon name={f.icon!} size={i === 0 && query.trim() ? 32 : 16} />{/if}
+        {#if f.app}<AppIcon src={f.app.icon} size={i === 0 && query.trim() ? 32 : 16} />{:else if f.image}<AppIcon src={f.image} size={i === 0 && query.trim() ? 32 : 16} />{:else}<Icon name={f.icon!} size={i === 0 && query.trim() ? 32 : 16} />{/if}
         <span class="grow name">{f.label}</span><span class="kind">{f.kind}</span>
       </div>
     {:else}<p class="none">{t`Nothing found for "${query.trim()}".`}</p>{/each}

@@ -1,0 +1,13 @@
+{
+  "id": "folder-sizes",
+  "name": "Folder Sizes",
+  "version": "1.0",
+  "description": "Shows what takes up the space in a folder. An example with an install script and a service.",
+  "icon": "icon.svg",
+  "words": "folder sizes disk space usage du",
+  "packages": ["python3"],
+  "window": { "page": "page/index.html", "width": 400, "height": 320 },
+  "install": "install.sh",
+  "uninstall": "uninstall.sh",
+  "service": "python3 service.py"
+}

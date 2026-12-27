@@ -47,7 +47,7 @@ func ListenControl(path string) (net.Listener, error) {
 }
 
 // These show no passwords, unlike most of what an admin can read.
-var forTerminal = []string{"GET /api/system", "GET /api/stats", "GET /api/apps", "GET /api/updater", "GET /api/alerts", "GET /api/jobs"}
+var forTerminal = []string{"GET /api/system", "GET /api/stats", "GET /api/apps", "GET /api/updater", "GET /api/alerts", "GET /api/jobs", "GET /api/programs"}
 
 // caller is who a request comes from: a logged-in user, or an account on the server.
 func (s *Server) caller(r *http.Request) (*store.User, error) {

@@ -52,6 +52,7 @@ func init() { // here, because help lists them all
 		{"status", "", "Shows how the server and Stevedore95 are doing", "", (*Tool).status},
 		{"apps", "[COMMAND NAME]", "Lists the apps, or controls one", appsHelp, (*Tool).apps},
 		{"containers", "", "Lists every Docker container, and which app it belongs to", "", (*Tool).containers},
+		{"programs", "[COMMAND NAME]", "Lists the programs that others made, or adds and removes them", programsHelp, (*Tool).programs},
 		{"backups", "[run NAME]", "Lists the backups, or starts one", "", (*Tool).backups},
 		{"alerts", "[check]", "Lists what needs attention, or looks again now", "", (*Tool).alerts},
 		{"jobs", "[ID]", "Lists what Stevedore95 is doing, or shows the output of one job", "", (*Tool).jobs},

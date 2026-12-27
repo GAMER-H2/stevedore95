@@ -8,11 +8,12 @@
   import { bytes } from '../lib/format'
   import { follow } from '../lib/jobs.svelte'
   import { setSize, scale as page } from '../lib/scale.svelte'
+  import { imageOf, nameOf, programLog, removeProgram, startProgram } from '../lib/programs'
   import { reload } from '../lib/reload'
   import { SIZES } from '../lib/scale'
   import { isAdmin, session } from '../lib/session.svelte'
   import { refreshApps, saveSettings, server } from '../lib/state.svelte'
-  import { roleNames, type JobView, type Settings, type Stack } from '../lib/types'
+  import { roleNames, type InstalledProgram, type JobView, type Settings, type Stack } from '../lib/types'
   import { close, open, openOnce, wm, type Win } from '../lib/wm.svelte'
   import Accounts from './Accounts.svelte'
   import Wallpapers from './Wallpapers.svelte'
@@ -52,6 +53,15 @@
   const today = new Date(Date.now() + server.skew + (server.stats?.offset ?? 0) * 1000)
   const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
   const patterns = [['none', t`(None)`], ['dots', t`Dots`], ['tiles', t`Tiles`], ['bricks', t`Bricks`]]
+
+  const programMenu = (p: InstalledProgram) => [
+    { label: t`Open`, bold: true, run: () => startProgram(p) },
+    null,
+    { label: t`Look for a New Version`, run: () => open('installer', { source: p.source, now: true }) },
+    ...(p.service ? [{ label: t`View log`, run: () => programLog(p) }] : []),
+    null,
+    { label: t`Remove...`, run: () => removeProgram(p) },
+  ]
 
   interface Sys { system: Record<string, string | number>; version: string; root: boolean; docker?: Record<string, string | number>; dockerError?: string }
   let sys = $state<Sys | null>(null)
@@ -188,7 +198,7 @@
         <label for="m{win.id}">{t`Media:`}</label><input id="m{win.id}" type="text" bind:value={form.mediaDir} />
         <span class="help">{t`Suggested to apps from the store. Set it to your mergerfs pool.`}</span></div></fieldset>
     {:else if tab === t`Apps`}
-      <div class="row" style="margin-bottom: 8px"><button onclick={() => openOnce('browser')}><Icon name="ie" />{t`Add new app...`}</button><span class="grow"></span>
+      <div class="row" style="margin-bottom: 8px"><button onclick={() => openOnce('browser')}><Icon name="ie" />{t`Add new app...`}</button><button onclick={() => openOnce('installer')}><Icon name="installer" />{t`Add program...`}</button><span class="grow"></span>
         <button disabled={checking} onclick={check}>{checking ? t`Checking...` : t`Check for updates`}</button><button disabled={!server.stacks.some((s) => s.update && s.managed)} onclick={updateAll}>{t`Update all`}</button></div>
       <div class="sunken applist">
         <table class="list"><thead><tr><th>{t`App`}</th><th>{t`Status`}</th><th></th></tr></thead><tbody>
@@ -197,6 +207,11 @@
               <td>{states[s.state]}{s.update ? t`, update available` : ''}{s.managed ? '' : t` (file not readable)`}</td>
               <td style="text-align: right"><button class="mini" onclick={(e) => showMenu(e, appMenu(s))}>{t`Actions`}</button></td></tr>
           {:else}<tr><td colspan="3">{t`No compose apps yet.`}</td></tr>{/each}
+          {#each server.programs as p (p.id)}
+            <tr oncontextmenu={(e) => showMenu(e, programMenu(p))}><td title={p.source}><AppIcon src={imageOf(p)} size={16} />&nbsp; {nameOf(p)}</td>
+              <td>{p.state && p.state !== 'running' ? t`Program ${p.version}, its service isn't running` : t`Program ${p.version}`}</td>
+              <td style="text-align: right"><button class="mini" onclick={(e) => showMenu(e, programMenu(p))}>{t`Actions`}</button></td></tr>
+          {/each}
         </tbody></table>
       </div>
     {:else if tab === t`Docker`}

@@ -76,6 +76,8 @@ func setup(t *testing.T) *client {
 	srv.Updater = h.Updater(srv.Version)
 	srv.Updater.API = "http://127.0.0.1:1"
 	srv.Updater.Demo = `echo ready; read x; echo "got $x"`
+	srv.Programs = h.Programs(st, srv.Version)
+	srv.Programs.Start(ctx)
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &client{t: t, url: ts.URL, host: h, code: code, srv: srv, store: st}

@@ -1,13 +1,15 @@
 import { get, put } from './api'
 import { session } from './session.svelte'
 import type { Cell } from './format'
-import type { Container, Settings, Stack, Stats } from './types'
+import type { Container, InstalledProgram, Settings, Stack, Stats } from './types'
 
 export const server = $state({
   settings: null as Settings | null,
   positions: {} as Record<string, Cell>,
   containers: [] as Container[],
   stacks: [] as Stack[],
+  /** Added with the Program Installer. */
+  programs: [] as InstalledProgram[],
   appsError: '',
   stats: null as Stats | null,
   /** Server clock minus browser clock, in ms. */
@@ -15,7 +17,8 @@ export const server = $state({
 })
 
 export async function refreshApps() {
-  const r = await get<{ stacks: Stack[]; containers: Container[]; error?: string }>('/apps')
+  const r = await get<{ stacks: Stack[]; containers: Container[]; programs: InstalledProgram[]; error?: string }>('/apps')
+  server.programs = r.programs
   server.appsError = r.error ?? ''
   if (r.error && server.containers.length) return // keep the icons through a brief Docker restart
   server.stacks = r.stacks
