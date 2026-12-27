@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -52,7 +53,7 @@ func setup(t *testing.T) *client {
 	if err := h.ServeDocker(ctx); err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(filepath.Join(h.Root, "data"), store.Settings{ServerName: "test", StacksDir: h.Root + "/opt/stacks", MediaDir: h.Root + "/srv/media", Background: "#008080"})
+	st, err := store.Open(filepath.Join(h.Root, "data"), store.Settings{ServerName: "test", StacksDir: h.Root + "/opt/stacks", MediaDir: h.Root + "/srv/media"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,10 +67,44 @@ func setup(t *testing.T) *client {
 	}
 	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
-		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, HashCost: bcrypt.MinCost}
+		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Icons: &server.IconCache{Dir: h.Root + "/icons"}, HashCost: bcrypt.MinCost, DiskChanges: !readOnlyDisks(t)}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)
 	return &client{t: t, url: ts.URL, host: h, code: code}
+}
+
+func readOnlyDisks(t *testing.T) bool { return t.Name() == "TestDisksAreViewOnlyByDefault" }
+
+func TestDisksAreViewOnlyByDefault(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	before, _ := os.ReadFile(c.host.Paths().Fstab)
+	for _, op := range []string{"mount", "unmount", "format", "pool-create", "pool-update", "pool-remove"} {
+		if code, _ := c.call("POST", "/api/disks/"+op, map[string]string{"device": "/dev/sdd", "mountpoint": "/mnt/x"}); code != 403 {
+			t.Errorf("%s = %d", op, code)
+		}
+	}
+	if after, _ := os.ReadFile(c.host.Paths().Fstab); !bytes.Equal(before, after) {
+		t.Fatal("fstab changed")
+	}
+	if code, out := c.call("GET", "/api/disks", nil); code != 200 || out["canChange"] != false || len(out["disks"].([]any)) != 5 {
+		t.Fatal(code, out)
+	}
+}
+
+func TestInstallRefusesPortUsedOutsideDocker(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	l, err := net.Listen("tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	_, port, _ := net.SplitHostPort(l.Addr().String())
+	code, out := c.call("POST", "/api/catalog/navidrome", map[string]any{"values": map[string]string{"WEB_PORT": port}})
+	if code == 200 || !strings.Contains(out["error"].(string), "another program") {
+		t.Fatal(code, out)
+	}
 }
 
 func (c *client) call(method, path string, in any) (int, map[string]any) {
@@ -89,7 +124,7 @@ func (c *client) call(method, path string, in any) (int, map[string]any) {
 
 func (c *client) login() *client {
 	c.t.Helper()
-	code, out := c.call("POST", "/api/setup", map[string]string{"code": c.code, "password": "correct horse"})
+	code, out := c.call("POST", "/api/setup", map[string]string{"code": c.code, "name": "Olive", "password": "correct horse"})
 	if code != 200 {
 		c.t.Fatal(code, out)
 	}
@@ -117,11 +152,11 @@ func (c *client) job(method, path string, in any) map[string]any {
 func TestSetupNeedsCode(t *testing.T) {
 	t.Parallel()
 	c := setup(t)
-	if code, _ := c.call("POST", "/api/setup", map[string]string{"code": "WRONG", "password": "correct horse"}); code == 200 {
+	if code, _ := c.call("POST", "/api/setup", map[string]string{"code": "WRONG", "name": "a", "password": "correct horse"}); code == 200 {
 		t.Fatal("setup without the code")
 	}
 	c.login()
-	if code, _ := c.call("POST", "/api/setup", map[string]string{"code": c.code, "password": "another one"}); code == 200 {
+	if code, _ := c.call("POST", "/api/setup", map[string]string{"code": c.code, "name": "b", "password": "another one"}); code == 200 {
 		t.Fatal("setup ran twice")
 	}
 }
@@ -130,7 +165,7 @@ func TestEverythingNeedsLogin(t *testing.T) {
 	t.Parallel()
 	c := setup(t)
 	for _, r := range [][2]string{{"GET", "/api/apps"}, {"GET", "/api/files?path=/"}, {"PUT", "/api/files/text"}, {"POST", "/api/files/upload"}, {"GET", "/api/disks"}, {"POST", "/api/disks/format"},
-		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}} {
+		{"POST", "/api/power"}, {"POST", "/api/stacks"}, {"POST", "/api/catalog/jellyfin"}, {"POST", "/api/ticket"}, {"PUT", "/api/settings"}, {"GET", "/api/jobs"}, {"GET", "/api/icon?src=x"}, {"POST", "/api/tools/mergerfs"}, {"GET", "/api/users"}, {"GET", "/api/processes"}, {"GET", "/api/usage"}} {
 		if code, _ := c.call(r[0], r[1], nil); code != 401 {
 			t.Errorf("%s %s = %d", r[0], r[1], code)
 		}
@@ -146,9 +181,9 @@ func TestLoginThrottle(t *testing.T) {
 	t.Parallel()
 	c := setup(t).login()
 	for range 8 {
-		c.call("POST", "/api/login", map[string]string{"password": "guess"})
+		c.call("POST", "/api/login", map[string]string{"name": "olive", "password": "guess"})
 	}
-	if code, _ := c.call("POST", "/api/login", map[string]string{"password": "correct horse"}); code != 429 {
+	if code, _ := c.call("POST", "/api/login", map[string]string{"name": "olive", "password": "correct horse"}); code != 429 {
 		t.Fatal(code)
 	}
 }
@@ -164,6 +199,25 @@ func TestPasswordChangeEndsOtherSessions(t *testing.T) {
 	c.token = out["token"].(string)
 	if code, _ := c.call("GET", "/api/apps", nil); code != 200 || c.token == old {
 		t.Fatal("new session doesn't work")
+	}
+}
+
+func TestAnyPasswordIsAllowed(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	old := "correct horse"
+	for _, p := range []string{"1", strings.Repeat("long ", 40)} {
+		code, out := c.call("POST", "/api/password", map[string]string{"old": old, "password": p})
+		if code != 200 {
+			t.Fatal(code, out)
+		}
+		c.token, old = out["token"].(string), p
+		if code, _ := c.call("POST", "/api/login", map[string]string{"name": "olive", "password": p}); code != 200 {
+			t.Fatalf("can't log in with %d characters", len(p))
+		}
+		if code, _ := c.call("POST", "/api/login", map[string]string{"name": "olive", "password": p + "x"}); code == 200 {
+			t.Fatal("wrong password accepted")
+		}
 	}
 }
 

@@ -1,8 +1,16 @@
 package docker
 
-import "testing"
+import (
+	"context"
+	"encoding/json"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"testing"
 
-import "github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/internal/store"
+)
 
 func TestGuessWeb(t *testing.T) {
 	for _, c := range []struct {
@@ -51,5 +59,55 @@ func TestCasaOSMetadata(t *testing.T) {
 func TestProjectName(t *testing.T) {
 	if got := ProjectName("_My App.v2"); got != "myappv2" {
 		t.Fatal(got)
+	}
+}
+
+// Apps moved from CasaOS to the apps folder keep labels naming the old file.
+func TestAppsFolderWinsOverStaleLabels(t *testing.T) {
+	root, err := os.MkdirTemp("/tmp", "s95d-") // short, for the socket path
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(root) })
+	const compose = "name: crafty\nservices: {crafty: {image: x}}\n"
+	old, current, other := root+"/casaos/crafty", root+"/stacks/crafty", root+"/dockge"
+	for _, d := range []string{old, current, other} {
+		os.MkdirAll(d, 0o755)
+		os.WriteFile(d+"/compose.yaml", []byte(compose), 0o644)
+	}
+	l, err := net.Listen("unix", root+"/d.sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close() })
+	label := func(name, dir string) engineContainer {
+		return engineContainer{ID: name, Names: []string{"/" + name}, State: "running",
+			Labels: map[string]string{labelProject: name, labelDir: dir, labelFiles: dir + "/compose.yaml"}}
+	}
+	go http.Serve(l, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		json.NewEncoder(w).Encode([]engineContainer{label("crafty", old), label("dockge", other)})
+	}))
+	st, err := store.Open(filepath.Join(root, "data"), store.Settings{StacksDir: root + "/stacks"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Service{Engine: NewEngine(root + "/d.sock"), Store: st}
+	for name, want := range map[string]string{"crafty": current, "dockge": other} {
+		got, err := s.Stack(context.Background(), name)
+		if err != nil || got.Dir != want || got.Files[0] != want+"/compose.yaml" || len(got.Containers) != 1 || !got.Managed {
+			t.Errorf("%s: %+v %v", name, got, err)
+		}
+	}
+}
+
+func TestLinksFollowTheListeningAddress(t *testing.T) {
+	tail := engineContainer{Ports: []Port{{"100.64.0.1", 8080, 8085, "tcp"}}}
+	if w := view(tail, nil, store.Shortcut{}).Web; w == nil || w.Host != "100.64.0.1" || w.Port != 8085 {
+		t.Fatalf("one address: %+v", w)
+	}
+	all := engineContainer{Ports: []Port{{"0.0.0.0", 5000, 5000, "tcp"}, {"::", 5000, 5000, "tcp"}}}
+	blank := &Meta{Web: Web{Published: true}} // CasaOS with an empty port_map
+	if w := view(all, blank, store.Shortcut{}).Web; w == nil || w.Host != "" || w.Port != 5000 {
+		t.Fatalf("blank CasaOS port: %+v", w)
 	}
 }

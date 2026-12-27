@@ -1,4 +1,5 @@
 import { get, put } from './api'
+import { session } from './session.svelte'
 import type { Cell } from './format'
 import type { Container, Settings, Stack, Stats } from './types'
 
@@ -26,6 +27,8 @@ export async function refreshStats() {
   const s = await get<Stats>('/stats')
   server.skew = s.time - (before + Date.now()) / 2
   server.stats = s
+  const p = s.power.action
+  if (!s.power.at && (p === 'reboot' || p === 'poweroff')) session.leaving = p
 }
 
 export async function loadDesktop() {

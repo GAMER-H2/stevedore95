@@ -9,10 +9,11 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **File Explorer:** browse, upload, download, edit, copy and move files anywhere on the server.
 - **My Computer:** format and mount disks, and join them into [mergerfs](https://github.com/trapexit/mergerfs) pools.
 - **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar.
+- **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.
 
-> **Status: first draft.** The disk, boot and installer features have only been tested against a simulated server, not on real Linux. Try them on a machine or VM without important data first.
+> **Status: early.** Disks are view-only unless you turn changes on (see [Disks](#disks)). Formatting, mounting and pools have only been tested against a simulated server, so try them on a machine or VM without important data first.
 
 ## Install
 
@@ -28,19 +29,35 @@ Copy `release/stevedore95.tar.gz` to the server, then:
     cd stevedore95
     sudo ./install.sh
 
-Open the address it prints and enter the setup code. Run the same steps with a newer build to update. `uninstall.sh` removes the program and leaves your apps, disks and settings alone.
+Type the server's address into a browser, such as `http://192.168.0.10`, its Tailscale address or its Tailscale name, and enter the setup code to create the first account. No port is needed. Port 9595 works too, and is the way in if another program already has port 80. Change this with `-listen` in the service's `ExecStart`. Run the same steps with a newer build to update. `uninstall.sh` removes the program and leaves your apps, disks and settings alone.
 
-Forgot the password?
+Forgot a password? This prints a new one, and works while the service is running:
 
-    sudo systemctl stop stevedore95
-    sudo stevedore95 -reset-password
-    sudo systemctl start stevedore95
+    sudo stevedore95 -list-users
+    sudo stevedore95 -reset-password NAME
+
+## Accounts
+
+The first account is the **owner**. Everyone else starts as a limited user, unless the owner makes them an admin.
+
+| | Limited user | Admin | Owner |
+|---|---|---|---|
+| Open apps, see the server's load, own desktop settings and password | yes | yes | yes |
+| Start, stop and restart apps | if allowed | yes | yes |
+| Files | only folders they were given, read-only or read and write | all | all |
+| Install, change and remove apps; logs; terminal; disks; processes; power; server settings | no | yes | yes |
+| Add, change and delete limited users | no | yes | yes |
+| Make or remove admins, hand over the owner role | no | no | yes |
+
+There is always exactly one owner. The role can only be handed to an admin. Admins have a terminal on the server, so only make people admins if you trust them with the whole machine.
 
 ## Security
 
-Whoever logs in controls the whole server: the program runs as root. Keep it on your home network or a VPN, and don't forward its port to the internet. Traffic is plain HTTP unless you add `-tls-cert` and `-tls-key` to `ExecStart` or put it behind an HTTPS proxy.
+Every admin controls the whole server: the program runs as root. Keep it on your home network or a VPN, and don't forward its port to the internet. Traffic is plain HTTP unless you add `-tls-cert` and `-tls-key` to `ExecStart` or put it behind an HTTPS proxy.
 
 ## Disks
+
+You can browse every mounted disk. Formatting, mounting, unmounting and pools are refused until you add `-disk-changes` to `ExecStart` (`sudo systemctl edit --full stevedore95`) and restart the service. When they are on:
 
 - Mounts are written to `/etc/fstab`, marked `# Managed by Stevedore95`. Other lines are not changed. The original file is kept as `/etc/fstab.before-stevedore95`, and the last version as `/etc/fstab.bak`.
 - If a mount fails, `fstab` is put back.
@@ -51,7 +68,7 @@ Whoever logs in controls the whole server: the program runs as root. Keep it on 
 
 ## Development
 
-    make demo    # the desktop with simulated disks and Docker; password: password
+    make demo    # the desktop with simulated disks and Docker; log in as admin / password
     make test
 
 `make demo` works on a Mac. Its Terminal is a real shell on your own machine.

@@ -3,7 +3,8 @@
   import { launch } from '../lib/actions'
   import { choose, showError } from '../lib/dialogs.svelte'
   import { bytes, percent } from '../lib/format'
-  import { session } from '../lib/session.svelte'
+  import { isAdmin, session } from '../lib/session.svelte'
+  import { setTilingPref } from '../lib/shortcuts.svelte'
   import { server } from '../lib/state.svelte'
   import { close, focus, minimise, open, openOnce, showDesktop, wm, type Win } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
@@ -27,17 +28,20 @@
   const ram = $derived(percent(s?.memUsed ?? 0, s?.memTotal ?? 0))
   const disk = $derived(percent(s?.diskUsed ?? 0, s?.diskTotal ?? 0))
 
-  const entries: ({ label: string; icon: IconName; run: () => unknown } | null)[] = [
-    { label: 'Internet Explorer', icon: 'ie', run: () => openOnce('browser') },
-    { label: 'File Explorer', icon: 'folder', run: () => open('explorer', { path: '/' }, { title: '/', icon: 'folder' }) },
+  const entries = $derived<({ label: string; icon: IconName; run: () => unknown } | null)[]>([
+    ...(isAdmin() ? [
+      { label: 'Internet Explorer', icon: 'ie' as const, run: () => openOnce('browser') },
+      { label: 'File Explorer', icon: 'folder' as const, run: () => open('explorer', { path: '/' }, { title: '/', icon: 'folder' }) },
+    ] : []),
     { label: 'My Computer', icon: 'computer', run: () => open('explorer') },
-    { label: 'Terminal', icon: 'terminal', run: () => open('terminal', { kind: 'host' }) },
+    ...(isAdmin() ? [{ label: 'Terminal', icon: 'terminal' as const, run: () => open('terminal', { kind: 'host' }) }] : []),
+    { label: 'Task Manager', icon: 'tasks', run: () => openOnce('tasks') },
     { label: 'System Monitor', icon: 'monitor', run: () => openOnce('monitor') },
     { label: 'Settings', icon: 'settings', run: () => openOnce('settings') },
     null,
-    { label: 'Log Off...', icon: 'logoff', run: logoff },
-    { label: 'Shut Down...', icon: 'shutdown', run: shutdown },
-  ]
+    { label: `Log Off ${session.user?.name ?? ''}...`, icon: 'logoff', run: logoff },
+    ...(isAdmin() ? [{ label: 'Shut Down...', icon: 'shutdown' as const, run: shutdown }] : []),
+  ])
   function pick(run: () => unknown) {
     wm.start = programs = false
     run()
@@ -46,11 +50,16 @@
     await post('/logout').catch(() => {})
     setToken('')
     wm.windows = []
+    wm.tree = null
+    server.settings = null
     session.loggedIn = false
+    session.user = null
   }
   async function shutdown() {
     const b = await choose('This affects the whole server, and every app running on it.', 'Shut Down Server', ['Restart', 'Shut down', 'Cancel'], 'shutdown')
-    if (b === 'Restart' || b === 'Shut down') await post('/power', { action: b === 'Restart' ? 'reboot' : 'poweroff' }).catch(showError)
+    if (b !== 'Restart' && b !== 'Shut down') return
+    const action = b === 'Restart' ? 'reboot' : 'poweroff'
+    await post('/power', { action }).then(() => (session.leaving = action), showError)
   }
   const task = (w: Win) => (wm.active === w.id && !w.min ? minimise(w) : focus(w))
   const outside = (e: PointerEvent) => wm.start && !bar?.contains(e.target as Node) && (wm.start = programs = false)
@@ -75,15 +84,16 @@
           {#each server.containers.filter((c) => c.web) as c (c.id)}
             <button class={{ dim: c.state !== 'running' }} onclick={() => pick(() => launch(c))}><AppIcon src={c.icon} size={16} />{c.title}</button>
           {:else}<button disabled>(Empty)</button>{/each}
-          <hr />
-          <button onclick={() => pick(() => openOnce('settings', { tab: 'Apps' }))}><Icon name="programs" />Add/Remove Programs</button>
+          {#if isAdmin()}<hr />
+          <button onclick={() => pick(() => openOnce('settings', { tab: 'Apps' }))}><Icon name="programs" />Add/Remove Programs</button>{/if}
         </div>
       {/if}
     </nav>
   {/if}
   <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={() => ((wm.start = !wm.start), (programs = false))}><img src="/icon.svg" width="18" height="18" alt="" /><b>Start</b></button>
   <div class="sep"></div>
-  <div class="tasks">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="tasks" oncontextmenu={(e) => e.target === e.currentTarget && showMenu(e, [{ label: 'Show Desktop', run: showDesktop }, { label: server.settings?.tiling ? 'Turn Off Auto Tiling' : 'Tile Windows Automatically', run: () => setTilingPref(!server.settings?.tiling) }, null, { label: 'Task Manager', run: () => openOnce('tasks') }])}>
     {#each wm.windows as w (w.id)}
       <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} onclick={() => task(w)}
         oncontextmenu={(e) => showMenu(e, [{ label: w.min ? 'Restore' : 'Minimise', run: () => (w.min ? focus(w) : minimise(w)) }, null, { label: 'Close', bold: true, run: () => close(w) }])}>
@@ -91,7 +101,7 @@
       </button>
     {/each}
   </div>
-  <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Show Desktop', run: showDesktop }])}
+  <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: 'System Monitor', bold: true, run: () => openOnce('monitor') }, { label: 'Task Manager', run: () => openOnce('tasks') }, { label: 'Show Desktop', run: showDesktop }])}
     title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s\n${day} (server time)` : ''}>
     {#if s}
       {#each [['CPU', cpu], ['RAM', ram], ['HDD', disk]] as [name, value] (name)}
@@ -107,7 +117,7 @@
   footer { position: fixed; inset: auto 0 0; height: var(--taskbar); z-index: 80000; display: flex; align-items: center; gap: 3px; padding: 4px 3px 2px; background: var(--face); box-shadow: inset 0 1px var(--light), inset 0 2px var(--hi); }
   .startbtn { min-width: 0; padding: 2px 6px 2px 4px; height: 22px; }
   .startbtn.on { padding: 3px 5px 1px 5px; }
-  .tasks { flex: 1; min-width: 0; display: flex; gap: 3px; }
+  .tasks { align-self: stretch; align-items: center; flex: 1; min-width: 0; display: flex; gap: 3px; }
   .task { flex: 0 1 160px; min-width: 24px; justify-content: flex-start; padding: 2px 5px; height: 22px; overflow: hidden; }
   .task.on { font-weight: 700; padding: 3px 4px 1px 6px; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
   .task span { overflow: hidden; text-overflow: ellipsis; }
@@ -121,6 +131,7 @@
   .side { width: 22px; background: linear-gradient(#000080, #1084d0); position: relative; }
   .side span { position: absolute; left: 2px; bottom: 6px; writing-mode: vertical-rl; rotate: 180deg; color: #fff; font: 17px Arial, sans-serif; letter-spacing: -.5px; }
   .entries { flex: 1; min-width: 0; }
+  .entries button { overflow: hidden; }
   .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; box-shadow: none; outline: 0; min-height: 32px; padding: 3px 10px 3px 6px; gap: 9px; }
   .programs button { min-height: 22px; padding: 3px 18px 3px 6px; }
   .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: #fff; }

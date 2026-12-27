@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -29,12 +30,17 @@ const (
 	failWindow  = 5 * time.Minute
 )
 
+type pass struct {
+	user    string
+	expires time.Time
+}
+
 type auth struct {
 	store *store.Store
 	cost  int
 
 	mu       sync.Mutex
-	tickets  map[string]time.Time
+	tickets  map[string]pass
 	failures map[string][]time.Time
 	hashing  sync.Mutex // bcrypt is slow on purpose; run one at a time
 }
@@ -43,7 +49,7 @@ func newAuth(s *store.Store, cost int) *auth {
 	if cost == 0 {
 		cost = 12
 	}
-	return &auth{store: s, cost: cost, tickets: map[string]time.Time{}, failures: map[string][]time.Time{}}
+	return &auth{store: s, cost: cost, tickets: map[string]pass{}, failures: map[string][]time.Time{}}
 }
 
 func digest(s string) string {
@@ -51,12 +57,18 @@ func digest(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-func (a *auth) valid(token string) bool {
+// user finds who a session token belongs to. Roles are read fresh every time,
+// so taking away admin works at once.
+func (a *auth) user(token string) *store.User {
 	if token == "" {
-		return false
+		return nil
 	}
-	exp, ok := a.store.Get().Sessions[digest(token)]
-	return ok && time.Now().Before(exp)
+	c := a.store.Get()
+	l, ok := c.Logins[digest(token)]
+	if !ok || time.Now().After(l.Expires) {
+		return nil
+	}
+	return c.User(l.User)
 }
 
 func bearer(r *http.Request) string {
@@ -66,6 +78,15 @@ func bearer(r *http.Request) string {
 	}
 	return t
 }
+
+type userKey struct{}
+
+func withUser(r *http.Request, u *store.User) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), userKey{}, u))
+}
+
+// who returns the logged-in user of a request that passed the login check.
+func who(r *http.Request) *store.User { return r.Context().Value(userKey{}).(*store.User) }
 
 func (a *auth) blocked(r *http.Request) bool {
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -92,73 +113,111 @@ func (a *auth) failed(r *http.Request) {
 	a.failures[ip] = append(a.failures[ip], time.Now())
 }
 
-func newSession(c *store.Config) string {
-	for k, exp := range c.Sessions {
-		if time.Now().After(exp) {
-			delete(c.Sessions, k)
+func newSession(c *store.Config, user string) string {
+	for k, l := range c.Logins {
+		if time.Now().After(l.Expires) {
+			delete(c.Logins, k)
 		}
 	}
 	token := rand.Text() + rand.Text()
-	c.Sessions[digest(token)] = time.Now().Add(sessionLife)
+	c.Logins[digest(token)] = store.Login{User: user, Expires: time.Now().Add(sessionLife)}
 	return token
 }
 
-func (a *auth) checkPassword(password string) bool {
+// bcryptInput shortens passwords over bcrypt's 72-byte limit, so any length works.
+func bcryptInput(password string) []byte {
+	if len(password) > 72 {
+		return []byte(digest(password))
+	}
+	return []byte(password)
+}
+
+func (a *auth) matches(u *store.User, password string) bool {
 	a.hashing.Lock()
 	defer a.hashing.Unlock()
-	return bcrypt.CompareHashAndPassword([]byte(a.store.Get().PasswordHash), []byte(password)) == nil
+	return bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), bcryptInput(password)) == nil
 }
 
 func (a *auth) hash(password string) (string, error) {
-	if len(password) < 8 {
-		return "", errors.New("use at least 8 characters")
-	}
-	if len(password) > 72 {
-		return "", errors.New("use at most 72 characters")
-	}
 	a.hashing.Lock()
 	defer a.hashing.Unlock()
-	h, err := bcrypt.GenerateFromPassword([]byte(password), a.cost)
+	return hashPassword(password, a.cost)
+}
+
+func hashPassword(password string, cost int) (string, error) {
+	if password == "" {
+		return "", errors.New("the password can't be blank")
+	}
+	h, err := bcrypt.GenerateFromPassword(bcryptInput(password), cost)
 	return string(h), err
 }
 
-func (a *auth) setup(code, password string) (token string, err error) {
+func (a *auth) setup(code, name, password string) (token string, err error) {
 	h, err := a.hash(password)
 	if err != nil {
 		return "", err
 	}
 	err = a.store.Update(func(c *store.Config) error {
-		if c.PasswordHash != "" {
+		if len(c.Users) > 0 {
 			return errors.New("setup is already finished; log in instead")
 		}
 		want := c.SetupCode
 		if want == "" || subtle.ConstantTimeCompare([]byte(want), []byte(strings.ToUpper(strings.TrimSpace(code)))) != 1 {
-			return errBadCode
+			return errors.New("that setup code isn't right")
 		}
-		c.PasswordHash, c.SetupCode = h, ""
-		token = newSession(c)
+		if name, err = c.FreeName(name, ""); err != nil {
+			return err
+		}
+		u := store.NewUser(name, store.Owner, h)
+		c.Users, c.SetupCode = []store.User{u}, ""
+		token = newSession(c, u.ID)
 		return nil
 	})
 	return token, err
 }
 
-var errBadCode = errors.New("that setup code isn't right")
+var errBadLogin = errors.New("wrong user name or password")
 
-func (a *auth) login(password string) (token string, err error) {
-	if !a.checkPassword(password) {
-		return "", errors.New("wrong password")
+func (a *auth) login(name, password string) (token string, err error) {
+	c := a.store.Get()
+	u := c.UserNamed(name)
+	naming := c.Unnamed()
+	if naming != nil { // set up before there were user names: pick one now
+		u = naming
 	}
-	err = a.store.Update(func(c *store.Config) error { token = newSession(c); return nil })
+	if u == nil || !a.matches(u, password) {
+		if naming != nil {
+			return "", errors.New("wrong password")
+		}
+		return "", errBadLogin
+	}
+	err = a.store.Update(func(c *store.Config) error {
+		now := c.User(u.ID)
+		if now == nil || now.PasswordHash != u.PasswordHash {
+			return errBadLogin
+		}
+		if now.Name == "" {
+			free, err := c.FreeName(name, now.ID)
+			if err != nil {
+				return err
+			}
+			now.Name = free
+		}
+		token = newSession(c, now.ID)
+		return nil
+	})
 	return token, err
 }
 
 func (a *auth) logout(token string) error {
-	return a.store.Update(func(c *store.Config) error { delete(c.Sessions, digest(token)); return nil })
+	return a.store.Update(func(c *store.Config) error { delete(c.Logins, digest(token)); return nil })
 }
 
-// changePassword also logs out every other browser.
-func (a *auth) changePassword(old, password string) (token string, err error) {
-	if !a.checkPassword(old) {
+// changePassword also logs out the user's other browsers.
+func (a *auth) changePassword(id, old, password string) (token string, err error) {
+	c := a.store.Get()
+	u := c.User(id)
+	if u == nil || !a.matches(u, old) {
 		return "", errors.New("the current password is wrong")
 	}
 	h, err := a.hash(password)
@@ -166,9 +225,13 @@ func (a *auth) changePassword(old, password string) (token string, err error) {
 		return "", err
 	}
 	err = a.store.Update(func(c *store.Config) error {
-		c.PasswordHash = h
-		clear(c.Sessions)
-		token = newSession(c)
+		u := c.User(id)
+		if u == nil {
+			return errors.New("this account no longer exists")
+		}
+		u.PasswordHash = h
+		c.EndSessions(id)
+		token = newSession(c, id)
 		return nil
 	})
 	return token, err
@@ -176,34 +239,37 @@ func (a *auth) changePassword(old, password string) (token string, err error) {
 
 // ticket makes a single-use pass for requests that can't carry a header:
 // WebSockets and downloads.
-func (a *auth) ticket() string {
+func (a *auth) ticket(user string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	for k, exp := range a.tickets {
-		if time.Now().After(exp) {
+	for k, p := range a.tickets {
+		if time.Now().After(p.expires) {
 			delete(a.tickets, k)
 		}
 	}
 	t := rand.Text()
-	a.tickets[t] = time.Now().Add(ticketLife)
+	a.tickets[t] = pass{user, time.Now().Add(ticketLife)}
 	return t
 }
 
-func (a *auth) redeem(t string) bool {
+func (a *auth) redeem(t string) *store.User {
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	exp, ok := a.tickets[t]
+	p, ok := a.tickets[t]
 	delete(a.tickets, t)
-	return ok && time.Now().Before(exp)
+	a.mu.Unlock()
+	if !ok || time.Now().After(p.expires) {
+		return nil
+	}
+	c := a.store.Get()
+	return c.User(p.user)
 }
 
-// EnsureSetupCode returns the code needed to choose the first password, or ""
-// if a password is already set. Without it, anyone on the network could claim
-// a fresh install.
+// EnsureSetupCode returns the code needed to create the first account, or "" if
+// there already is one. Without it, anyone on the network could claim a fresh install.
 func EnsureSetupCode(s *store.Store) (string, error) {
 	var code string
 	err := s.Update(func(c *store.Config) error {
-		if c.PasswordHash != "" {
+		if len(c.Users) > 0 {
 			return nil
 		}
 		if c.SetupCode == "" {
@@ -213,4 +279,25 @@ func EnsureSetupCode(s *store.Store) (string, error) {
 		return nil
 	})
 	return code, err
+}
+
+// ResetPassword gives an account a new random password, for the recovery command.
+func ResetPassword(s *store.Store, name string) (string, error) {
+	password := strings.ToLower(rand.Text()[:10])
+	h, err := hashPassword(password, bcrypt.DefaultCost)
+	if err != nil {
+		return "", err
+	}
+	return password, s.Update(func(c *store.Config) error {
+		u := c.UserNamed(name)
+		if u == nil && strings.EqualFold(name, store.Owner) {
+			u = c.TheOwner()
+		}
+		if u == nil {
+			return errors.New("there is no user called " + name + "; -list-users shows them all")
+		}
+		u.PasswordHash = h
+		c.EndSessions(u.ID)
+		return nil
+	})
 }

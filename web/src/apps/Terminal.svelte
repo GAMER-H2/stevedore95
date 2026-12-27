@@ -3,16 +3,18 @@
   import { Terminal } from '@xterm/xterm'
   import '@xterm/xterm/css/xterm.css'
   import { q, ticket } from '../lib/api'
-  import { wm, type Win } from '../lib/wm.svelte'
+  import { close, wm, type Win } from '../lib/wm.svelte'
   let { win, kind = 'host', id = '' }: { win: Win; kind?: 'host' | 'exec' | 'logs'; id?: string } = $props()
   let el: HTMLElement
   let ended = $state(false)
   let term: Terminal
   let ws: WebSocket | undefined
   let gone = false
+  let typed = false // since connecting
 
   async function connect() {
     ended = false
+    typed = false
     try {
       const t = await ticket()
       if (gone) return
@@ -23,6 +25,8 @@
       sock.onmessage = (e) => term.write(new Uint8Array(e.data as ArrayBuffer))
       sock.onclose = (e) => {
         if (gone) return
+        // Left with exit, logout or Ctrl+D. A session that ends by itself stays open to show why.
+        if (typed && e.reason === 'ended' && kind !== 'logs') return void close(win)
         term.write(`\r\n\x1b[90m[${e.reason && e.reason !== 'ended' ? e.reason : 'Session ended'}]\x1b[0m\r\n`)
         ended = true
       }
@@ -43,7 +47,12 @@
     term.open(el)
     fit.fit()
     const enc = new TextEncoder()
-    term.onData((d) => kind !== 'logs' && ws?.readyState === WebSocket.OPEN && ws.send(enc.encode(d)))
+    term.onData((d) => {
+      if (kind === 'logs' || ws?.readyState !== WebSocket.OPEN) return
+      // xterm also answers questions from programs here; those start with Escape.
+      if (!d.startsWith('\x1b')) typed = true
+      ws.send(enc.encode(d))
+    })
     term.onResize(({ cols, rows }) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ cols, rows })))
     const ro = new ResizeObserver(() => el.offsetWidth && fit.fit())
     ro.observe(el)

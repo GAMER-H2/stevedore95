@@ -1,23 +1,31 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { editStack, removeStack, stackAction } from '../lib/actions'
   import { get, post, setToken } from '../lib/api'
   import { alert, confirm, showError } from '../lib/dialogs.svelte'
   import { bytes } from '../lib/format'
   import { follow } from '../lib/jobs.svelte'
-  import { session } from '../lib/session.svelte'
+  import { isAdmin, session } from '../lib/session.svelte'
   import { refreshApps, saveSettings, server } from '../lib/state.svelte'
-  import type { JobView, Stack } from '../lib/types'
+  import { roleNames, type JobView, type Stack } from '../lib/types'
   import { close, open, openOnce, type Win } from '../lib/wm.svelte'
+  import Accounts from './Accounts.svelte'
+  import Shortcuts from './Shortcuts.svelte'
   import AppIcon from '../ui/AppIcon.svelte'
   import Icon from '../ui/Icon.svelte'
   import { showMenu } from '../ui/menu.svelte'
 
   let { win, tab: first = 'Display' }: { win: Win; tab?: string } = $props()
-  const tabs = ['Display', 'General', 'Apps', 'Docker', 'Password', 'About']
+  const tabs = isAdmin() ? ['Display', 'Windows', 'Keyboard', 'General', 'Apps', 'Docker', 'Accounts', 'Password', 'About'] : ['Display', 'Windows', 'Keyboard', 'Password', 'About']
   // svelte-ignore state_referenced_locally
   let tab = $state(first)
   // svelte-ignore state_referenced_locally
   let form = $state({ ...server.settings! })
+  // Auto-tiling can also be switched from the taskbar or keyboard.
+  $effect(() => {
+    const on = server.settings?.tiling ?? false
+    untrack(() => (form.tiling = on))
+  })
   const dirty = $derived(JSON.stringify(form) !== JSON.stringify(server.settings))
   const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
   const patterns = [['none', '(None)'], ['dots', 'Dots'], ['tiles', 'Tiles'], ['bricks', 'Bricks']]
@@ -68,7 +76,7 @@
   const states = { running: 'Running', partial: 'Partly running', stopped: 'Stopped', down: 'Not started' }
 
   async function prune() {
-    if (!(await confirm('Delete every image that no container uses?\n\nThey are downloaded again if you need them later. Your app data is not touched.', 'Clean Up', 'Clean up'))) return
+    if (!(await confirm('Delete old image versions left behind by updates?\n\nImages that still have a name are kept, even if no container uses them. Your app data is not touched.', 'Clean Up', 'Clean up'))) return
     await post<JobView>('/prune').then(follow, showError)
   }
 
@@ -100,6 +108,14 @@
         <div class="form"><label for="p{win.id}">Pattern:</label><select id="p{win.id}" bind:value={form.pattern}>{#each patterns as [v, n] (v)}<option value={v}>{n}</option>{/each}</select></div>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />24-hour clock</label>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.hideNonWeb} />Only show containers that have a web page</label></fieldset>
+    {:else if tab === 'Windows'}
+      <fieldset><legend>Moving and resizing</legend>
+        <label class="check"><input type="radio" name="d{win.id}" value="outline" bind:group={form.windowDrag} />Show only an outline, like Windows 95</label>
+        <label class="check" style="margin-top: 8px"><input type="radio" name="d{win.id}" value="full" bind:group={form.windowDrag} />Show the window's contents</label></fieldset>
+      <fieldset><legend>Auto tiling</legend>
+        <label class="check"><input type="checkbox" bind:checked={form.tiling} />Tile windows automatically</label>
+        <p class="muted" style="margin: 8px 0 0">Windows fill the screen without overlapping. A new window takes half of the one you are using. Drag a title bar onto another window to swap the two, and drag an edge to resize them. Small dialogs still float.</p></fieldset>
+    {:else if tab === 'Keyboard'}<Shortcuts bind:keys={form.keys} />
     {:else if tab === 'General'}
       <fieldset><legend>Server</legend><div class="form">
         <label for="n{win.id}">Name:</label><input id="n{win.id}" type="text" bind:value={form.serverName} />
@@ -127,16 +143,17 @@
         <fieldset><legend>Docker Engine</legend><div class="form selectable">
           <span>Version:</span><span>{sys.docker.ServerVersion}</span><span>Containers:</span><span>{sys.docker.ContainersRunning} running, {sys.docker.Containers} in total</span>
           <span>Images:</span><span>{sys.docker.Images}</span><span>Data folder:</span><span>{sys.docker.DockerRootDir} ({sys.docker.Driver})</span></div></fieldset>
-        <fieldset><legend>Clean up</legend><div class="row"><span class="grow">Old images are left behind after updates.</span><button onclick={prune}>Delete unused images...</button></div></fieldset>
+        <fieldset><legend>Clean up</legend><div class="row"><span class="grow">Old images are left behind after updates.</span><button onclick={prune}>Delete old versions...</button></div></fieldset>
       {:else}<p><Icon name="warning" /> {sys?.dockerError ?? 'Loading...'}</p>{/if}
+    {:else if tab === 'Accounts'}<Accounts />
     {:else if tab === 'Password'}
       <form onsubmit={changePassword}><fieldset><legend>Change password</legend><div class="form">
         <label for="o{win.id}">Current:</label><input id="o{win.id}" type="password" bind:value={pw.old} autocomplete="current-password" required />
-        <label for="w{win.id}">New:</label><input id="w{win.id}" type="password" bind:value={pw.password} autocomplete="new-password" minlength="8" required />
+        <label for="w{win.id}">New:</label><input id="w{win.id}" type="password" bind:value={pw.password} autocomplete="new-password" required />
         <label for="g{win.id}">Confirm new:</label><input id="g{win.id}" type="password" bind:value={pw.again} autocomplete="new-password" required />
         <span></span><span><button>Change password</button></span></div></fieldset></form>
     {:else}
-      <div class="row about"><img src="/icon.svg" width="64" height="64" alt="" /><div class="selectable"><b>Stevedore95</b><br />Version {sys?.version}<br /><br />{sys?.system.hostname}<br />{sys?.system.os} ({sys?.system.arch})<br />Kernel {sys?.system.kernel}<br />{sys?.system.cpu || 'Unknown processor'}, {sys?.system.cores} threads<br />{bytes(server.stats?.memTotal ?? 0)} memory</div></div>
+      <div class="row about"><img src="/icon.svg" width="64" height="64" alt="" /><div class="selectable"><b>Stevedore95</b><br />Version {sys?.version}<br />Logged on as {session.user?.name} ({roleNames[session.user?.role ?? 'user']})<br /><br />{sys?.system.hostname}<br />{sys?.system.os} ({sys?.system.arch})<br />Kernel {sys?.system.kernel}<br />{sys?.system.cpu || 'Unknown processor'}, {sys?.system.cores} threads<br />{bytes(server.stats?.memTotal ?? 0)} memory</div></div>
       {#if sys && !sys.root}<p class="note"><Icon name="warning" /> Not running as root, so disk, power and some file features won't work.</p>{/if}
       <hr /><p class="muted">Interface font from 98.css, based on "MS Sans Serif" by lou (CC BY-SA 3.0). App icons from Dashboard Icons. Not affiliated with Microsoft.</p>
     {/if}
@@ -146,9 +163,6 @@
 
 <style>
   .settings { flex: 1; padding: 8px; }
-  .tabs { display: flex; position: relative; z-index: 1; padding-left: 2px; }
-  .tabs button { min-width: 0; min-height: 21px; padding: 3px 8px; margin-top: 2px; box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 var(--shadow); border-radius: 3px 3px 0 0; }
-  .tabs button.sel { margin: 0 -2px -2px; padding: 4px 10px 6px; }
   .sheet { flex: 1; min-height: 0; overflow: auto; padding: 14px 12px; display: flex; flex-direction: column; }
   .preview { display: grid; place-items: center; margin-bottom: 10px; }
   .crt { padding: 10px 10px 14px; background: var(--face); box-shadow: var(--raised); } .scr { width: 150px; height: 104px; box-shadow: var(--sunken); }

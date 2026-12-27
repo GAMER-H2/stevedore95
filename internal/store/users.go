@@ -1,0 +1,131 @@
+package store
+
+import (
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+)
+
+// Roles. There is always exactly one owner: the first account, until it hands over.
+const (
+	Owner   = "owner"
+	Admin   = "admin"
+	Limited = "user"
+)
+
+// Prefs are personal to each user.
+type Prefs struct {
+	HideNonWeb bool   `json:"hideNonWeb"`
+	Background string `json:"background"`
+	Pattern    string `json:"pattern"`
+	Clock24    bool   `json:"clock24"`
+	WindowDrag string `json:"windowDrag"` // outline or full
+	Tiling     bool   `json:"tiling"`
+	// Keys holds changed keyboard shortcuts by action; "" turns one off.
+	Keys map[string]string `json:"keys"`
+}
+
+var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "outline"}
+
+// Folder is a place a limited user may open.
+type Folder struct {
+	Path  string `json:"path"`
+	Write bool   `json:"write"`
+}
+
+type User struct {
+	ID           string            `json:"id"`
+	Name         string            `json:"name"`
+	Role         string            `json:"role"`
+	PasswordHash string            `json:"passwordHash"`
+	Folders      []Folder          `json:"folders"` // limited users only
+	RunApps      bool              `json:"runApps"` // limited users only: start, stop and restart
+	Prefs        Prefs             `json:"prefs"`
+	Positions    map[string][2]int `json:"positions"`
+}
+
+// Fill adds values for preferences newer than the user's last save.
+func (p Prefs) Fill() Prefs {
+	if p.WindowDrag == "" {
+		p.WindowDrag = "outline"
+	}
+	if p.Keys == nil {
+		p.Keys = map[string]string{}
+	}
+	return p
+}
+
+// Check refuses values the desktop couldn't use.
+func (p Prefs) Check() error {
+	if p.WindowDrag != "outline" && p.WindowDrag != "full" {
+		return errors.New("unknown way of moving windows")
+	}
+	if len(p.Keys) > 100 {
+		return errors.New("too many keyboard shortcuts")
+	}
+	for k, v := range p.Keys {
+		if len(k) > 40 || len(v) > 60 {
+			return errors.New("that keyboard shortcut is too long")
+		}
+	}
+	return nil
+}
+
+func (u *User) IsAdmin() bool { return u.Role == Owner || u.Role == Admin }
+
+type Login struct {
+	User    string    `json:"user"`
+	Expires time.Time `json:"expires"`
+}
+
+func NewUser(name, role, hash string) User {
+	return User{ID: rand.Text()[:12], Name: name, Role: role, PasswordHash: hash, Folders: []Folder{}, Prefs: DefaultPrefs, Positions: map[string][2]int{}}
+}
+
+func (c *Config) find(ok func(User) bool) *User {
+	if i := slices.IndexFunc(c.Users, ok); i >= 0 {
+		return &c.Users[i]
+	}
+	return nil
+}
+
+func (c *Config) User(id string) *User { return c.find(func(u User) bool { return u.ID == id }) }
+
+func (c *Config) TheOwner() *User { return c.find(func(u User) bool { return u.Role == Owner }) }
+
+// UserNamed ignores upper and lower case.
+func (c *Config) UserNamed(name string) *User {
+	name = strings.TrimSpace(name)
+	return c.find(func(u User) bool { return name != "" && strings.EqualFold(u.Name, name) })
+}
+
+// Unnamed is the account of a server set up before there were user names.
+func (c *Config) Unnamed() *User { return c.find(func(u User) bool { return u.Name == "" }) }
+
+// FreeName checks a new user name. except is the account being renamed.
+func (c *Config) FreeName(name, except string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", errors.New("enter a user name")
+	}
+	if utf8.RuneCountInString(name) > 32 || strings.ContainsFunc(name, unicode.IsControl) {
+		return "", errors.New("user names can have up to 32 characters")
+	}
+	if u := c.UserNamed(name); u != nil && u.ID != except {
+		return "", fmt.Errorf("there already is a user called %s", u.Name)
+	}
+	return name, nil
+}
+
+func (c *Config) EndSessions(id string) {
+	for k, l := range c.Logins {
+		if l.User == id {
+			delete(c.Logins, k)
+		}
+	}
+}

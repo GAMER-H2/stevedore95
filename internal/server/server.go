@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -18,12 +19,17 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/power"
+	"github.com/GAMER-H2/stevedore95/internal/procs"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -32,6 +38,9 @@ import (
 )
 
 type Server struct {
+	// DiskChanges allows formatting, mounting and pools. Off, disks are view-only.
+	DiskChanges bool
+
 	Store   *store.Store
 	Docker  *docker.Service
 	Disks   *disks.Manager
@@ -46,7 +55,11 @@ type Server struct {
 	// HashCost is the bcrypt cost; 0 means the secure default. Tests lower it.
 	HashCost int
 
-	auth *auth
+	auth     *auth
+	procs    procs.Lister
+	started  int64
+	lastSeen atomic.Int64
+	leaving  atomic.Pointer[power.State]
 }
 
 type apiError struct {
@@ -104,39 +117,53 @@ func body[T any](r *http.Request) (T, error) {
 
 func (s *Server) Handler() http.Handler {
 	s.auth = newAuth(s.Store, s.HashCost)
+	s.started = time.Now().UnixMilli()
 	mux := http.NewServeMux()
 	open := func(p string, h handler) { mux.HandleFunc(p, wrap(h)) }
-	api := func(p string, h handler) {
+	// anyone is every logged-in user; api is admins only, so a new route is
+	// closed to limited users unless it is opened on purpose.
+	anyone := func(p string, h handler) {
 		mux.HandleFunc(p, func(w http.ResponseWriter, r *http.Request) {
-			if !s.auth.valid(bearer(r)) {
+			u := s.auth.user(bearer(r))
+			if u == nil {
 				reply(w, http.StatusUnauthorized, map[string]string{"error": "please log in"})
 				return
 			}
-			wrap(h)(w, r)
+			wrap(h)(w, withUser(r, u))
+		})
+	}
+	api := func(p string, h handler) {
+		anyone(p, func(w http.ResponseWriter, r *http.Request) (any, error) {
+			if !who(r).IsAdmin() {
+				return nil, forbidden("only admins can do that")
+			}
+			return h(w, r)
 		})
 	}
 
 	open("GET /api/session", s.session)
 	open("POST /api/setup", s.setup)
 	open("POST /api/login", s.login)
-	api("POST /api/logout", func(_ http.ResponseWriter, r *http.Request) (any, error) { return nil, s.auth.logout(bearer(r)) })
-	api("POST /api/password", s.password)
-	api("POST /api/ticket", func(http.ResponseWriter, *http.Request) (any, error) {
-		return map[string]string{"ticket": s.auth.ticket()}, nil
+	anyone("POST /api/logout", func(_ http.ResponseWriter, r *http.Request) (any, error) { return nil, s.auth.logout(bearer(r)) })
+	anyone("POST /api/password", s.password)
+	anyone("POST /api/ticket", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return map[string]string{"ticket": s.auth.ticket(who(r).ID)}, nil
 	})
 
-	api("GET /api/settings", func(http.ResponseWriter, *http.Request) (any, error) { return s.Store.Get().Settings, nil })
-	api("PUT /api/settings", s.saveSettings)
-	api("GET /api/positions", func(http.ResponseWriter, *http.Request) (any, error) { return s.Store.Get().Positions, nil })
-	api("PUT /api/positions", s.savePositions)
+	anyone("GET /api/settings", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return settings{s.Store.Get().Settings, who(r).Prefs.Fill()}, nil
+	})
+	anyone("PUT /api/settings", s.saveSettings)
+	anyone("GET /api/positions", func(_ http.ResponseWriter, r *http.Request) (any, error) { return who(r).Positions, nil })
+	anyone("PUT /api/positions", s.savePositions)
 
-	api("GET /api/stats", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Stats.Now(r.Context()), nil })
-	api("GET /api/stats/history", func(http.ResponseWriter, *http.Request) (any, error) { return s.Stats.History(), nil })
-	api("GET /api/system", s.system)
+	anyone("GET /api/stats", s.statsNow)
+	anyone("GET /api/stats/history", func(http.ResponseWriter, *http.Request) (any, error) { return s.Stats.History(), nil })
+	anyone("GET /api/system", s.system)
 	api("POST /api/power", s.power)
 
-	api("GET /api/apps", s.apps)
-	api("POST /api/containers/{id}/{action}", s.containerAction)
+	anyone("GET /api/apps", s.apps)
+	anyone("POST /api/containers/{id}/{action}", s.containerAction)
 	api("PUT /api/shortcuts/{name}", s.saveShortcut)
 	api("POST /api/updates", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Docker.CheckUpdates(r.Context()) })
 	api("POST /api/stacks", s.createStack)
@@ -148,31 +175,61 @@ func (s *Server) Handler() http.Handler {
 
 	api("GET /api/catalog", func(http.ResponseWriter, *http.Request) (any, error) { return s.catalogWithDefaults(), nil })
 	api("POST /api/catalog/{id}", s.install)
-	api("GET /api/icon", s.icon)
+	anyone("GET /api/icon", s.icon)
+
+	api("GET /api/users", s.users)
+	api("POST /api/users", s.addUser)
+	api("PUT /api/users/{id}", s.saveUser)
+	api("DELETE /api/users/{id}", s.deleteUser)
+	api("POST /api/users/{id}/transfer", s.transfer)
+
+	anyone("GET /api/usage", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Docker.Usage(r.Context()) })
+	api("GET /api/processes", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.procs.List(r.Context()) })
+	api("POST /api/processes/{pid}/end", s.endProcess)
 
 	api("GET /api/jobs", func(http.ResponseWriter, *http.Request) (any, error) { return s.Jobs.List(), nil })
-	api("GET /api/jobs/{id}", s.job)
+	anyone("GET /api/jobs/{id}", s.job)
 
-	api("GET /api/files", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Files.List(r.FormValue("path")) })
-	api("GET /api/files/text", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+	anyone("GET /api/files", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		if err := allow(who(r), r.FormValue("path"), read); err != nil {
+			return nil, err
+		}
+		return s.Files.List(r.FormValue("path"))
+	})
+	anyone("GET /api/files/text", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		if err := allow(who(r), r.FormValue("path"), read); err != nil {
+			return nil, err
+		}
 		return s.Files.ReadText(r.FormValue("path"))
 	})
-	api("PUT /api/files/text", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+	anyone("PUT /api/files/text", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		t, err := body[files.Text](r)
 		if err != nil {
 			return nil, err
 		}
+		if err := allow(who(r), t.Path, write); err != nil {
+			return nil, err
+		}
 		return s.Files.WriteText(t)
 	})
-	api("POST /api/files/upload", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+	anyone("POST /api/files/upload", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		q := r.URL.Query() // the body is the file, so it must not be parsed as a form
+		if err := allow(who(r), q.Get("dir"), write); err != nil {
+			return nil, err
+		}
 		return nil, s.Files.Upload(q.Get("dir"), q.Get("name"), r.Body)
 	})
-	api("GET /api/files/image", s.image)
-	api("POST /api/files/{op}", s.fileOp)
+	anyone("GET /api/files/image", s.image)
+	anyone("POST /api/files/{op}", s.fileOp)
 	mux.HandleFunc("GET /api/files/download", s.download)
 
-	api("GET /api/disks", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Disks.Overview(r.Context()) })
+	api("GET /api/disks", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		o, err := s.Disks.Overview(r.Context())
+		return struct {
+			disks.Overview
+			CanChange bool `json:"canChange"`
+		}{o, s.DiskChanges}, err
+	})
 	api("GET /api/disks/health", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return s.Disks.Health(r.Context(), r.FormValue("device"))
 	})
@@ -214,14 +271,18 @@ func (s *Server) static() http.Handler {
 
 func (s *Server) session(_ http.ResponseWriter, r *http.Request) (any, error) {
 	c := s.Store.Get()
-	return map[string]any{"setup": c.PasswordHash == "", "loggedIn": s.auth.valid(bearer(r)), "serverName": c.Settings.ServerName}, nil
+	u := s.auth.user(bearer(r))
+	return map[string]any{"setup": len(c.Users) == 0, "naming": c.Unnamed() != nil, "loggedIn": u != nil, "user": public(u),
+		"serverName": c.Settings.ServerName, "started": s.started}, nil
 }
 
-type credentials struct{ Code, Password, Old string }
+type credentials struct{ Code, Name, Password, Old string }
+
+var errThrottled = apiError{http.StatusTooManyRequests, "too many attempts; wait five minutes"}
 
 func (s *Server) attempt(r *http.Request, fn func(credentials) (string, error)) (any, error) {
 	if s.auth.blocked(r) {
-		return nil, apiError{http.StatusTooManyRequests, "too many attempts; wait five minutes"}
+		return nil, errThrottled
 	}
 	c, err := body[credentials](r)
 	if err != nil {
@@ -236,25 +297,50 @@ func (s *Server) attempt(r *http.Request, fn func(credentials) (string, error)) 
 }
 
 func (s *Server) setup(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return s.attempt(r, func(c credentials) (string, error) { return s.auth.setup(c.Code, c.Password) })
+	return s.attempt(r, func(c credentials) (string, error) { return s.auth.setup(c.Code, c.Name, c.Password) })
 }
 
 func (s *Server) login(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return s.attempt(r, func(c credentials) (string, error) { return s.auth.login(c.Password) })
+	return s.attempt(r, func(c credentials) (string, error) { return s.auth.login(c.Name, c.Password) })
 }
 
 func (s *Server) password(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return s.attempt(r, func(c credentials) (string, error) { return s.auth.changePassword(c.Old, c.Password) })
+	return s.attempt(r, func(c credentials) (string, error) { return s.auth.changePassword(who(r).ID, c.Old, c.Password) })
 }
 
 // --- settings and system
 
 var colour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
+// settings is what the Settings app sees: the server's, and the user's own.
+type settings struct {
+	store.Settings
+	store.Prefs
+}
+
 func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, error) {
-	in, err := body[store.Settings](r)
+	in, err := body[settings](r)
 	if err != nil {
 		return nil, err
+	}
+	if !colour.MatchString(in.Background) {
+		return nil, bad("the background must be a colour such as #008080")
+	}
+	in.Prefs = in.Prefs.Fill()
+	if err := in.Prefs.Check(); err != nil {
+		return nil, bad(err.Error())
+	}
+	savePrefs := func(c *store.Config) error {
+		u := c.User(who(r).ID)
+		if u == nil {
+			return errors.New("this account no longer exists")
+		}
+		u.Prefs = in.Prefs
+		return nil
+	}
+	if !who(r).IsAdmin() { // only their own preferences
+		in.Settings = s.Store.Get().Settings
+		return in, s.Store.Update(savePrefs)
 	}
 	in.ServerName = strings.TrimSpace(in.ServerName)
 	if in.ServerName == "" || len(in.ServerName) > 40 {
@@ -271,10 +357,7 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 			return nil, bad("there is no account called " + in.TerminalUser)
 		}
 	}
-	if !colour.MatchString(in.Background) {
-		return nil, bad("the background must be a colour such as #008080")
-	}
-	return in, s.Store.Update(func(c *store.Config) error { c.Settings = in; return nil })
+	return in, s.Store.Update(func(c *store.Config) error { c.Settings = in.Settings; return savePrefs(c) })
 }
 
 func (s *Server) savePositions(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -285,7 +368,12 @@ func (s *Server) savePositions(_ http.ResponseWriter, r *http.Request) (any, err
 	if len(in) > 2000 {
 		return nil, bad("too many icons")
 	}
-	return nil, s.Store.Update(func(c *store.Config) error { c.Positions = in; return nil })
+	return nil, s.Store.Update(func(c *store.Config) error {
+		if u := c.User(who(r).ID); u != nil {
+			u.Positions = in
+		}
+		return nil
+	})
 }
 
 func (s *Server) system(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -312,15 +400,80 @@ func (s *Server) power(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, errors.New("still busy: " + j.Title)
 		}
 	}
-	log.Printf("%s requested from %s", in.Action, r.RemoteAddr)
+	log.Printf("%s requested by %s from %s", in.Action, who(r).Name, r.RemoteAddr)
 	_, err = s.Run.Output(r.Context(), "systemctl", in.Action)
 	return nil, err
+}
+
+// --- power and processes
+
+type nowReply struct {
+	stats.Now
+	Power   power.State `json:"power"`
+	Started int64       `json:"started"` // changes when Stevedore95 restarts
+}
+
+func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
+	s.lastSeen.Store(time.Now().UnixMilli())
+	state := power.Scheduled(power.ScheduleFile)
+	if p := s.leaving.Load(); p != nil {
+		state = *p
+	}
+	return nowReply{s.Stats.Now(r.Context()), state, s.started}, nil
+}
+
+// Leave tells open desktops why the server is going away, and waits long
+// enough for them to hear it. With nobody watching it returns at once.
+func (s *Server) Leave(state power.State) {
+	s.leaving.Store(&state)
+	if time.Since(time.UnixMilli(s.lastSeen.Load())) < 6*time.Second {
+		time.Sleep(3 * time.Second)
+	}
+}
+
+func (s *Server) endProcess(_ http.ResponseWriter, r *http.Request) (any, error) {
+	in, err := body[struct {
+		Started int64
+		Force   bool
+	}](r)
+	if err != nil {
+		return nil, err
+	}
+	pid, err := strconv.ParseInt(r.PathValue("pid"), 10, 32)
+	if err != nil {
+		return nil, bad("bad process number")
+	}
+	log.Printf("end process %d requested by %s", pid, who(r).Name)
+	return nil, procs.End(r.Context(), int32(pid), in.Started, in.Force)
+}
+
+// whileAdmin closes an open terminal soon after its user stops being an admin.
+func (s *Server) whileAdmin(ctx context.Context, stop func(), id string) {
+	t := time.NewTicker(3 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			c := s.Store.Get()
+			if u := c.User(id); u == nil || !u.IsAdmin() {
+				stop()
+				return
+			}
+		}
+	}
 }
 
 // --- apps
 
 func (s *Server) apps(_ http.ResponseWriter, r *http.Request) (any, error) {
 	stacks, containers, err := s.Docker.Snapshot(r.Context())
+	if !who(r).IsAdmin() { // no paths on the server, and nothing to manage
+		for i := range stacks {
+			stacks[i].Dir, stacks[i].Files, stacks[i].Managed, stacks[i].InStacks = "", []string{}, false, false
+		}
+	}
 	out := map[string]any{"stacks": stacks, "containers": containers}
 	if err != nil {
 		out["error"] = err.Error()
@@ -329,6 +482,9 @@ func (s *Server) apps(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) containerAction(_ http.ResponseWriter, r *http.Request) (any, error) {
+	if u := who(r); !u.IsAdmin() && (!u.RunApps || !slices.Contains([]string{"start", "stop", "restart"}, r.PathValue("action"))) {
+		return nil, forbidden("your account can't do that; ask an admin")
+	}
 	return nil, s.Docker.Engine.Action(r.Context(), r.PathValue("id"), r.PathValue("action"))
 }
 
@@ -432,7 +588,7 @@ func (s *Server) stackAction(_ http.ResponseWriter, r *http.Request) (any, error
 
 func (s *Server) prune(http.ResponseWriter, *http.Request) (any, error) {
 	return s.Jobs.Start("Deleting unused images", "prune", func(ctx context.Context, w io.Writer) error {
-		return s.Run.Stream(ctx, w, "", "docker", "image", "prune", "--all", "--force")
+		return s.Run.Stream(ctx, w, "", "docker", "image", "prune", "--force") // untagged only: tagged images may be kept on purpose
 	})
 }
 
@@ -484,6 +640,7 @@ func (s *Server) install(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	markBusyPorts(app, in.Values, used)
 	env, err := app.Env(in.Values, used)
 	if err != nil {
 		return nil, err
@@ -510,6 +667,30 @@ func (s *Server) install(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	return v, nil
+}
+
+// markBusyPorts adds ports held by programs outside Docker, or by containers on
+// the host network, whose ports Docker doesn't list. Our own ports count too.
+func markBusyPorts(app catalog.App, values map[string]string, used map[int]string) {
+	for _, in := range app.Inputs {
+		if in.Type != "port" {
+			continue
+		}
+		v, ok := values[in.Key]
+		if !ok {
+			v = in.Default
+		}
+		p, err := strconv.Atoi(strings.TrimSpace(v))
+		if err != nil || p < 1 || p > 65535 || used[p] != "" {
+			continue
+		}
+		l, err := net.Listen("tcp", ":"+strconv.Itoa(p))
+		if err == nil {
+			l.Close()
+		} else if errors.Is(err, syscall.EADDRINUSE) {
+			used[p] = "another program on this server"
+		}
+	}
 }
 
 // makeOwned creates a missing folder for an app. Docker would create it too, but
@@ -562,7 +743,23 @@ func (s *Server) fileOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	count := strconv.Itoa(len(in.Paths)) + " item(s)"
-	switch op := r.PathValue("op"); op {
+	op := r.PathValue("op")
+	switch op {
+	case "mkdir":
+		err = allow(who(r), in.Path, write)
+	case "rename":
+		err = allow(who(r), in.Path, remove)
+	case "delete":
+		err = allowAll(who(r), in.Paths, remove)
+	case "copy":
+		err = errors.Join(allowAll(who(r), in.Paths, read), allow(who(r), in.Dest, write))
+	case "move":
+		err = errors.Join(allowAll(who(r), in.Paths, remove), allow(who(r), in.Dest, write))
+	}
+	if err != nil {
+		return nil, errNoAccess
+	}
+	switch op {
 	case "mkdir":
 		return nil, s.Files.Mkdir(in.Path, in.Name)
 	case "rename":
@@ -594,11 +791,15 @@ func attachment(name string) string {
 // download always sends an attachment: showing a server file as a page here
 // would let it run scripts with the user's session.
 func (s *Server) download(w http.ResponseWriter, r *http.Request) {
-	if !s.auth.redeem(r.FormValue("ticket")) {
+	u := s.auth.redeem(r.FormValue("ticket"))
+	if u == nil {
 		http.Error(w, "This download link has expired.", http.StatusForbidden)
 		return
 	}
 	path, err := files.Clean(r.FormValue("path"))
+	if err == nil {
+		err = allow(u, path, read)
+	}
 	if err == nil {
 		var st os.FileInfo
 		if st, err = os.Stat(path); err == nil {
@@ -632,6 +833,9 @@ const maxImage = 40 << 20
 
 func (s *Server) image(w http.ResponseWriter, r *http.Request) (any, error) {
 	path, err := files.Clean(r.FormValue("path"))
+	if err == nil {
+		err = allow(who(r), path, read)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -652,6 +856,9 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) (any, error) {
 // --- disks
 
 func (s *Server) diskOp(_ http.ResponseWriter, r *http.Request) (any, error) {
+	if !s.DiskChanges {
+		return nil, apiError{http.StatusForbidden, "changing disks is turned off on this server"}
+	}
 	op := r.PathValue("op")
 	job := func(title string, fn func(context.Context, io.Writer) error) (any, error) {
 		return s.Jobs.Start(title, "disks", fn)
@@ -709,7 +916,8 @@ func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error
 var containerID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 
 func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
-	if !s.auth.redeem(r.FormValue("ticket")) {
+	u := s.auth.redeem(r.FormValue("ticket"))
+	if u == nil || !u.IsAdmin() {
 		http.Error(w, "please log in", http.StatusForbidden)
 		return
 	}
@@ -740,7 +948,10 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	ws.SetReadLimit(1 << 20)
 	cols, _ := strconv.ParseUint(r.FormValue("cols"), 10, 16)
 	rows, _ := strconv.ParseUint(r.FormValue("rows"), 10, 16)
-	if err := term.Serve(r.Context(), ws, cmd, term.Size{Cols: uint16(cols), Rows: uint16(rows)}); err != nil {
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	go s.whileAdmin(ctx, cancel, u.ID)
+	if err := term.Serve(ctx, ws, cmd, term.Size{Cols: uint16(cols), Rows: uint16(rows)}); err != nil {
 		ws.Close(websocket.StatusInternalError, "could not start: "+err.Error())
 	}
 }

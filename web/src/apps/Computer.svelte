@@ -39,6 +39,8 @@
   const wizard = (pool?: Pool) => open('pool', { pool, overview: data, done: load }, pool ? { title: `Change ${pool.mountpoint}` } : {})
   /** Partitions and volumes at any depth, or the disk itself when it has none. */
   const volumes = (d: Device): Device[] => (d.children.length ? d.children.flatMap(volumes) : [d])
+  /** Leaves out the tiny boot partition that never holds files. */
+  const shown = (d: Device) => volumes(d).filter((v) => v === d || v.fstype || v.size > 2 ** 24)
 </script>
 
 {#snippet meter(used: number, total: number)}
@@ -51,39 +53,40 @@
   {:else if !data}<p>Looking for disks...</p>
   {:else}
     {#if data.warning}<p><Icon name="warning" /> {data.warning}</p>{/if}
-    <div class="row head"><b class="grow">Storage pools</b>
-      {#if data.hasMergerfs}<button onclick={() => wizard()}>New pool...</button>{/if}<button onclick={load}>Refresh</button></div>
-    {#if !data.hasMergerfs}
+    {#if data.canChange || data.pools.length}<div class="row head"><b class="grow">Storage pools</b>
+      {#if data.canChange && data.hasMergerfs}<button onclick={() => wizard()}>New pool...</button>{/if}</div>{/if}
+    {#if data.canChange && !data.hasMergerfs}
       <div class="tip"><span class="grow">mergerfs joins several disks into one big folder. Each disk keeps its own files and stays readable on its own.</span><button onclick={() => job('/tools/mergerfs')}>Install mergerfs</button></div>
-    {:else if !data.pools.length}<p class="muted">No pools yet. A pool shows several disks as one big folder.</p>{/if}
+    {:else if data.canChange && !data.pools.length}<p class="muted">No pools yet. A pool shows several disks as one big folder.</p>{/if}
     {#each data.pools as p (p.mountpoint)}
       <section>
         <Icon name="pool" size={32} />
         <div class="grow">
           <div class="row wrap"><b class="grow">{p.mountpoint}</b>
             <button disabled={!p.mounted} onclick={() => go(p.mountpoint)}>Open</button>
-            <button disabled={!p.managed || !data.hasMergerfs} title={p.managed ? '' : 'Set up by hand in fstab'} onclick={() => wizard(p)}>Change...</button>
-            <button onclick={() => removePool(p)}>Remove...</button></div>
+            {#if data.canChange}<button disabled={!p.managed || !data.hasMergerfs} title={p.managed ? '' : 'Set up by hand in fstab'} onclick={() => wizard(p)}>Change...</button>
+            <button onclick={() => removePool(p)}>Remove...</button>{/if}</div>
           {#if p.mounted}{@render meter(p.used, p.total)}<div>{bytes(p.free)} free of {bytes(p.total)}</div>{:else}<div class="bad">Not mounted</div>{/if}
           <ul>{#each p.branches as b (b.path)}<li>{b.path}{b.mode === 'RW' ? '' : b.mode === 'RO' ? ' (read-only)' : ' (no new files)'}: {b.mounted ? `${bytes(b.free)} free of ${bytes(b.total)}` : 'no disk mounted here'}</li>{/each}</ul>
         </div>
       </section>
     {/each}
 
-    <div class="row head"><b>Physical disks</b></div>
+    <div class="row head"><b class="grow">Physical disks</b><button onclick={load}>Refresh</button></div>
     {#each data.disks as d (d.path)}
       <section>
         <Icon name="disk" size={32} />
         <div class="grow">
           <div class="row wrap"><span class="grow"><b>{d.model || d.name}</b> <span class="muted">{d.path}, {bytes(d.size)} {d.ssd ? 'SSD' : 'hard disk'}{d.bus ? `, ${d.bus.toUpperCase()}` : ''}</span></span>
             {#if data.hasSmart}<button onclick={() => open('health', { device: d.path }, { title: `${d.name} Health` })}>Health...</button>{/if}
-            <button disabled={!!d.locked} title={d.locked ? `Can't format: ${d.locked}` : 'Erase the whole disk'} onclick={() => open('format', { device: d, done: load }, { title: `Format ${d.name}` })}>Format...</button></div>
-          {#each volumes(d) as v (v.path)}
+            {#if data.canChange}<button disabled={!!d.locked} title={d.locked ? `Can't format: ${d.locked}` : 'Erase the whole disk'} onclick={() => open('format', { device: d, done: load }, { title: `Format ${d.name}` })}>Format...</button>{/if}</div>
+          {#each shown(d) as v (v.path)}
             <div class="volume">
               <div class="row wrap">
                 <span class="grow">{v === d ? '' : v.name + ': '}{v.label ? `"${v.label}" ` : ''}{v.fstype || (v === d ? 'Empty disk' : 'No filesystem')}, {bytes(v.size)}{v.mounts.length ? ` at ${v.mounts[0]}` : ''}{v.pool ? `, in pool ${v.pool}` : ''}</span>
                 {#if v.mounts.length}<button onclick={() => go(v.mounts[0]!)}>Open</button>{/if}
                 {#if v.locked === 'system disk'}<span class="muted">System</span>
+                {:else if !data.canChange}{#if !v.mounts.length && v.fstype}<span class="muted">Not mounted</span>{/if}
                 {:else if v.mounts.length || v.atBoot}<button disabled={!!v.pool} title={v.pool ? 'Take it out of the pool first' : ''} onclick={() => unmount(v)}>Unmount...</button>
                 {:else if v.uuid && !v.locked}<button onclick={() => open('mount', { device: v, done: load }, { title: `Mount ${v.name}` })}>Mount...</button>
                 {:else if v.locked && v !== d}<span class="muted">{v.locked}</span>{/if}

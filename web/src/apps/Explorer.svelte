@@ -5,8 +5,9 @@
   import { alert, choose, confirm, prompt, showError } from '../lib/dialogs.svelte'
   import { basename, bytes, date, join, parent } from '../lib/format'
   import { follow, newTask } from '../lib/jobs.svelte'
+  import { isAdmin, session } from '../lib/session.svelte'
   import { server } from '../lib/state.svelte'
-  import type { FileEntry, JobView, Listing } from '../lib/types'
+  import type { Device, FileEntry, JobView, Listing, Overview } from '../lib/types'
   import { open, wm, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
   import type { IconName } from '../ui/icons'
@@ -47,10 +48,25 @@
   const chosen = $derived(entries.filter((e) => selected.includes(e.name)))
   const paths = $derived(chosen.map((e) => join(path, e.name)))
   const atHome = $derived(path === HOME)
-  const places = $derived<[string, IconName, string][]>([
+  const shared = $derived(isAdmin() ? [] : (session.user?.folders ?? []))
+  const inside = (p: string, dir: string) => p === dir || p.startsWith(dir + '/')
+  /** Limited users can only change folders they were given for writing. */
+  const canWrite = $derived(isAdmin() || shared.some((f) => f.write && inside(path, f.path)))
+  // Every mounted data disk and pool, so they are one click away from anywhere.
+  let drives = $state<[string, IconName, string][]>([])
+  const places = $derived<[string, IconName, string][]>(!isAdmin() ? [[HOME, 'computer', HOME], ...shared.map((f): [string, IconName, string] => [basename(f.path), 'folder', f.path])] : [
     [HOME, 'computer', HOME], ['Root folder', 'disk', '/'], ['Home folders', 'folder', '/home'],
-    ['Apps', 'crate', server.settings?.stacksDir ?? '/opt/stacks'], ['Media', 'folder', server.settings?.mediaDir ?? '/srv/media'], ['Mounted disks', 'pool', '/mnt'],
+    ['Apps', 'crate', server.settings?.stacksDir ?? '/opt/stacks'],
+    ...drives,
   ])
+  async function loadDrives() {
+    const o = await get<Overview>('/disks')
+    const mounts = (d: Device): string[] => [...d.mounts, ...d.children.flatMap(mounts)]
+    const disks = [...new Set(o.disks.flatMap(mounts))].filter((m) => m !== '/' && !m.startsWith('/boot')).sort()
+    drives = [...o.pools.filter((p) => p.mounted).map((p): [string, IconName, string] => [basename(p.mountpoint), 'pool', p.mountpoint]),
+      ...disks.map((m): [string, IconName, string] => [basename(m), 'disk', m])]
+  }
+  if (isAdmin()) loadDrives().catch(() => {})
 
   $effect(() => localStorage.setItem('s95-view', view))
   $effect(() => {
@@ -80,7 +96,7 @@
   let wasActive = true
   $effect(() => {
     const active = wm.active === win.id
-    if (active && !wasActive) untrack(load)
+    if (active && !wasActive) untrack(() => (load(), isAdmin() && loadDrives().catch(() => {})))
     wasActive = active
   })
 
@@ -96,6 +112,7 @@
     selected = []
     load()
   }
+  const goUp = () => go(path === '/' || shared.some((f) => f.path === path) ? HOME : parent(path))
   function history(from: 'back' | 'forward') {
     const stack = from === 'back' ? back : forward
     const to = stack.at(-1)
@@ -225,12 +242,12 @@
       { label: 'Open', bold: true, disabled: !one, run: () => openEntry(e) },
       { label: e.dir ? 'Download as zip' : 'Download', disabled: !one, run: () => download(join(path, e.name)).catch(showError) },
       null,
-      { label: 'Cut', run: () => copy(true) },
+      { label: 'Cut', disabled: !canWrite, run: () => copy(true) },
       { label: 'Copy', run: () => copy(false) },
-      { label: 'Paste into folder', disabled: !e.dir || !one || !clipboard.paths.length, run: () => paste(join(path, e.name)) },
+      { label: 'Paste into folder', disabled: !canWrite || !e.dir || !one || !clipboard.paths.length, run: () => paste(join(path, e.name)) },
       null,
-      { label: 'Delete', run: remove },
-      { label: 'Rename', disabled: !one, run: rename },
+      { label: 'Delete', disabled: !canWrite, run: remove },
+      { label: 'Rename', disabled: !one || !canWrite, run: rename },
       { label: 'Properties', disabled: !one, run: () => info(e) },
     ])
   }
@@ -238,11 +255,11 @@
     { label: 'Refresh', run: load },
     { label: hidden ? "Don't show hidden files" : 'Show hidden files', run: () => (hidden = !hidden) },
     null,
-    { label: 'Paste', disabled: !clipboard.paths.length, run: () => paste() },
-    { label: 'Upload files...', run: () => picker?.click() },
+    { label: 'Paste', disabled: !canWrite || !clipboard.paths.length, run: () => paste() },
+    { label: 'Upload files...', disabled: !canWrite, run: () => picker?.click() },
     null,
-    { label: 'New folder...', run: newFolder },
-    { label: 'New text file...', run: () => open('notepad', { dir: path }) },
+    { label: 'New folder...', disabled: !canWrite, run: newFolder },
+    { label: 'New text file...', disabled: !canWrite, run: () => open('notepad', { dir: path }) },
   ])
 
   function key(e: KeyboardEvent) {
@@ -252,7 +269,7 @@
     const act =
       mod && k === 'a' ? () => (selected = entries.map((x) => x.name)) : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
       : mod && k === 'v' ? () => paste() : k === 'delete' ? remove : k === 'f2' ? rename
-      : k === 'backspace' ? () => path !== '/' && go(parent(path)) : k === 'enter' && chosen.length === 1 ? () => openEntry(chosen[0]!) : null
+      : k === 'backspace' ? goUp : k === 'enter' && chosen.length === 1 ? () => openEntry(chosen[0]!) : null
     if (!act || atHome) return
     e.preventDefault()
     act()
@@ -269,16 +286,16 @@
   <div class="toolbar">
     <button class="tool" disabled={!back.length} onclick={() => history('back')}>Back</button>
     <button class="tool" disabled={!forward.length} onclick={() => history('forward')}>Forward</button>
-    <button class="tool" disabled={atHome} onclick={() => go(path === '/' ? HOME : parent(path))}><Icon name="up" />Up</button>
+    <button class="tool" disabled={atHome} onclick={goUp}><Icon name="up" />Up</button>
     <div class="sep"></div>
     {#if !atHome}
-      <button class="tool" disabled={!chosen.length} onclick={() => copy(true)}>Cut</button>
+      <button class="tool" disabled={!chosen.length || !canWrite} onclick={() => copy(true)}>Cut</button>
       <button class="tool" disabled={!chosen.length} onclick={() => copy(false)}>Copy</button>
-      <button class="tool" disabled={!clipboard.paths.length || !list} onclick={() => paste()}>Paste</button>
-      <button class="tool" disabled={!chosen.length} onclick={remove}>Delete</button>
+      <button class="tool" disabled={!clipboard.paths.length || !list || !canWrite} onclick={() => paste()}>Paste</button>
+      <button class="tool" disabled={!chosen.length || !canWrite} onclick={remove}>Delete</button>
       <div class="sep"></div>
-      <button class="tool" disabled={!list} onclick={newFolder}>New folder</button>
-      <button class="tool" disabled={!list} onclick={() => picker?.click()}>Upload</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={newFolder}>New folder</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={() => picker?.click()}>Upload</button>
       <div class="sep"></div>
       <button class={['tool', { on: view === 'icons' }]} onclick={() => (view = 'icons')}>Icons</button>
       <button class={['tool', { on: view === 'details' }]} onclick={() => (view = 'details')}>Details</button>
@@ -289,15 +306,20 @@
   </form>
   <div class="panes">
     <div class="tree sunken">
-      {#each places as [label, ic, to] (label)}
-        <button class={['place', { sel: path === to }]} title={to} onclick={() => go(to)}><Icon name={ic} />{label}</button>
+      {#each places as [label, ic, to] (to)}
+        <button class={['place', { sel: path === to }]} title={to} onclick={() => go(to)}><Icon name={ic} /><span class="label">{label}</span></button>
       {/each}
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div class={['files sunken', { dropping }]} tabindex="0" role="group" aria-label="Files"
       onclick={(e) => e.target === e.currentTarget && (selected = [])} oncontextmenu={(e) => !atHome && list && paneMenu(e)}
       ondragover={(e) => !atHome && (e.preventDefault(), (dropping = true))} ondragleave={() => (dropping = false)} ondrop={drop}>
-      {#if atHome}<Computer {go} />
+      {#if atHome && isAdmin()}<Computer {go} />
+      {:else if atHome}
+        {#if !shared.length}<p class="note muted">No folders have been shared with you. An admin can add some in Settings, under Accounts.</p>{/if}
+        <div class="grid">{#each shared as f (f.path)}
+          <button class="entry" title="{f.path}{f.write ? '' : ' (read only)'}" ondblclick={() => go(f.path)} onpointerup={(e) => e.pointerType === 'touch' && go(f.path)}><Icon name="folder" size={32} /><span class="name">{basename(f.path)}</span></button>
+        {/each}</div>
       {:else if error}<p class="note"><Icon name="error" /> {error}</p>
       {:else if !list}<p class="note">Loading...</p>
       {:else if !entries.length}<p class="note muted">This folder is empty.</p>
@@ -329,7 +351,7 @@
     </div>
   </div>
   <div class="status">
-    {#if atHome}<span class="grow">Disks and storage pools</span>
+    {#if atHome}<span class="grow">{isAdmin() ? 'Disks and storage pools' : `${shared.length} folder(s) shared with you`}</span>
     {:else}<span class="grow">{chosen.length ? `${chosen.length} selected` : `${entries.length} item(s)`}{chosen.some((e) => !e.dir) ? `, ${bytes(chosen.reduce((n, e) => n + (e.dir ? 0 : e.size), 0))}` : ''}</span>
       <span>{list ? `${bytes(list.free)} free of ${bytes(list.total)}` : basename(path)}</span>{/if}
   </div>
@@ -342,6 +364,7 @@
   .panes { flex: 1; min-height: 0; display: flex; gap: 3px; }
   .tree { width: 128px; flex: none; padding: 4px 2px; overflow: auto; }
   .place, .place:not(:disabled):active { width: 100%; min-width: 0; justify-content: flex-start; padding: 2px 4px; background: none; box-shadow: none; }
+  .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .place.sel { background: var(--select); color: #fff; }
   .files { flex: 1; min-width: 0; padding: 2px; overflow: auto; outline: 0; }
   .files.dropping { background: #d0e0ff; }

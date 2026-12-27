@@ -1,5 +1,5 @@
 // Command fakehost runs the Stevedore95 desktop against a simulated server, so
-// the interface can be developed on any machine. Log in with "password".
+// the interface can be developed on any machine. Log in as "admin" with "password".
 package main
 
 import (
@@ -47,11 +47,14 @@ func main() {
 	apps, err := catalog.Load(catalogfiles.Files)
 	check(err)
 	st, err := store.Open(filepath.Join(h.Root, "data"), store.Settings{ServerName: "homeserver", StacksDir: filepath.Join(h.Root, "opt/stacks"),
-		MediaDir: filepath.Join(h.Root, "srv/media"), Background: "#008080", Pattern: "none", Clock24: true})
+		MediaDir: filepath.Join(h.Root, "srv/media")})
 	check(err)
 	hash, err := bcrypt.GenerateFromPassword([]byte("password"), bcrypt.MinCost)
 	check(err)
-	check(st.Update(func(c *store.Config) error { c.PasswordHash = string(hash); return nil }))
+	check(st.Update(func(c *store.Config) error {
+		c.Users = []store.User{store.NewUser("admin", store.Owner, string(hash))}
+		return nil
+	}))
 	for _, a := range apps {
 		switch a.ID {
 		case "jellyfin", "sonarr", "radarr", "immich", "home-assistant", "vaultwarden":
@@ -79,7 +82,7 @@ func main() {
 	check(err)
 	srv := &server.Server{Store: st, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: h.Disks(),
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
-		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Version: "dev (simulated server)"}
-	log.Printf("Simulated server at http://%s (password: password), files in %s", *listen, h.Root)
+		Icons: &server.IconCache{Dir: filepath.Join(h.Root, "icons")}, Version: "dev (simulated server)", DiskChanges: true}
+	log.Printf("Simulated server at http://%s (user: admin, password: password), files in %s", *listen, h.Root)
 	check(http.ListenAndServe(*listen, srv.Handler()))
 }

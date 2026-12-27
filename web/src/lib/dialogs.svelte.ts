@@ -43,5 +43,8 @@ export const choose = (message: string, title: string, buttons: string[], icon: 
 export const confirmCheck = (message: string, title: string, ok: string, check: string, icon: IconName = 'warning') =>
   show({ title, message, icon, buttons: [ok, 'Cancel'], check: { label: check, value: false } }).then((r) => ({ ok: r.button === ok, checked: r.checked }))
 
+export const password = (message: string, title: string) =>
+  show({ title, message, icon: 'question', buttons: ['OK', 'Cancel'], input: { value: '', password: true } }).then((r) => (r.button === 'OK' ? r.value : null))
+
 export const prompt = (message: string, title: string, value = '') =>
   show({ title, message, icon: 'question', buttons: ['OK', 'Cancel'], input: { value } }).then((r) => (r.button === 'OK' ? r.value : null))

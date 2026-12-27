@@ -35,10 +35,18 @@ fi
 systemctl daemon-reload
 systemctl enable stevedore95 >/dev/null 2>&1
 systemctl restart stevedore95
-sleep 1
+sleep 2
 systemctl is-active --quiet stevedore95 || { journalctl -u stevedore95 -n 20 --no-pager; exit 1; }
 
+# Without a port in the address if we got port 80.
+port=:9595
+[ "$(systemctl show -p MainPID --value stevedore95)" = "$(ss -Hltnp 'sport = :80' | sed -n 's/.*pid=\([0-9]*\).*/\1/p' | head -1)" ] && port=
 echo
-echo "Stevedore95 is running: http://$(hostname -I | awk '{print $1}'):9595"
-[ "$fresh" = 1 ] && echo "Enter the setup code shown above to choose a password."
+echo "Stevedore95 is running. Open one of these in a browser:"
+echo "  http://$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')$port"
+if command -v tailscale >/dev/null && ts="$(tailscale ip -4 2>/dev/null)" && [ -n "$ts" ]; then
+  echo "  http://$ts$port  (over Tailscale)"
+  echo "  http://$(hostname)$port  (over Tailscale, if MagicDNS is on)"
+fi
+[ "$fresh" = 1 ] && echo "Enter the setup code shown above to create your account."
 exit 0

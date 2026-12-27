@@ -1,58 +1,129 @@
 <script lang="ts">
   import type { Component } from 'svelte'
-  import { TASKBAR, close, focus, minimise, wm, type Win } from '../lib/wm.svelte'
+  import { server } from '../lib/state.svelte'
+  import { layout, moveEdge, type Rect } from '../lib/tiling'
+  import { close, focus, minimise, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
   import Icon from './Icon.svelte'
 
   let { win, content: Content }: { win: Win; content: Component<any> } = $props()
   const active = $derived(wm.active === win.id)
 
-  function track(e: PointerEvent, move: (dx: number, dy: number) => void) {
+  const tile = $derived(tileOf(win))
+  const rect = $derived(tile ?? win)
+  const outline = $derived(server.settings?.windowDrag !== 'full')
+  /** How far a tile is being dragged from its place, with "show contents" on. */
+  let shift = $state<[number, number] | null>(null)
+
+  /** move runs while dragging; done runs once, with false if it was cancelled with Escape. */
+  function track(e: PointerEvent, move: (dx: number, dy: number, m: PointerEvent) => void, done: (ok: boolean) => void) {
     if (e.button !== 0) return
     const el = e.currentTarget as HTMLElement
     const { clientX: sx, clientY: sy } = e
+    let moved = false
     el.setPointerCapture(e.pointerId)
-    const onMove = (m: PointerEvent) => move(m.clientX - sx, m.clientY - sy)
-    const done = () => {
+    const onMove = (m: PointerEvent) => {
+      const dx = m.clientX - sx, dy = m.clientY - sy
+      if (!moved && Math.hypot(dx, dy) < 3) return // just a click
+      moved = true
+      move(dx, dy, m)
+    }
+    const finish = (ok: boolean) => {
       el.removeEventListener('pointermove', onMove)
-      el.removeEventListener('pointerup', done)
-      el.removeEventListener('pointercancel', done)
+      el.removeEventListener('pointerup', up)
+      el.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('keydown', key, true)
+      wm.ghost = null
+      if (moved) done(ok)
+    }
+    const up = () => finish(true)
+    const cancel = () => finish(false)
+    const key = (k: KeyboardEvent) => {
+      if (k.key !== 'Escape') return
+      k.preventDefault()
+      k.stopPropagation()
+      cancel()
     }
     el.addEventListener('pointermove', onMove)
-    el.addEventListener('pointerup', done)
-    el.addEventListener('pointercancel', done)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', cancel)
+    window.addEventListener('keydown', key, true)
   }
 
   function drag(e: PointerEvent) {
     if (win.max || (e.target as HTMLElement).closest('button')) return
-    const { x, y } = win
+    if (tile) return dragTile(e, tile)
+    const from: Rect = { x: win.x, y: win.y, w: win.w, h: win.h }
+    let to = from
     track(e, (dx, dy) => {
       // Always leave some of the title bar where it can be grabbed again.
-      win.x = Math.max(60 - win.w, Math.min(innerWidth - 60, x + dx))
-      win.y = Math.max(0, Math.min(innerHeight - TASKBAR - 20, y + dy))
+      to = { ...from, x: Math.max(60 - from.w, Math.min(wm.area.w - 60, from.x + dx)), y: Math.max(0, Math.min(wm.area.h - 20, from.y + dy)) }
+      if (outline) wm.ghost = to
+      else Object.assign(win, to)
+    }, (ok) => {
+      Object.assign(win, ok ? to : from)
+      if (ok) win.before = undefined
+    })
+  }
+
+  /** A tile trades places with the one it is dropped on. */
+  function dragTile(e: PointerEvent, from: Rect) {
+    let over: Win | undefined
+    track(e, (dx, dy, m) => {
+      over = wm.windows.find((w) => {
+        const r = w.id !== win.id && !w.min && tileOf(w)
+        return r && m.clientX >= r.x && m.clientX < r.x + r.w && m.clientY >= r.y && m.clientY < r.y + r.h
+      })
+      if (!outline) shift = [dx, dy]
+      wm.ghost = over ? tileOf(over)! : outline ? { ...from, x: from.x + dx, y: from.y + dy } : null
+    }, (ok) => {
+      shift = null
+      if (ok && over) swapTiles(win.id, over.id)
     })
   }
 
   function resize(e: PointerEvent, dir: string) {
-    const { x, y, w, h } = win
+    if (tile) return resizeTile(e, dir)
+    const from: Rect = { x: win.x, y: win.y, w: win.w, h: win.h }
+    let to = from
     track(e, (dx, dy) => {
-      if (dir.includes('e')) win.w = Math.max(240, w + dx)
-      if (dir.includes('s')) win.h = Math.max(140, h + dy)
+      to = { ...from }
+      if (dir.includes('e')) to.w = Math.max(240, from.w + dx)
+      if (dir.includes('s')) to.h = Math.max(140, from.h + dy)
       if (dir.includes('w')) {
-        win.w = Math.max(240, w - dx)
-        win.x = x + w - win.w
+        to.w = Math.max(240, from.w - dx)
+        to.x = from.x + from.w - to.w
       }
       if (dir.includes('n')) {
-        win.h = Math.max(140, Math.min(y + h, h - dy))
-        win.y = y + h - win.h
+        to.h = Math.max(140, Math.min(from.y + from.h, from.h - dy))
+        to.y = from.y + from.h - to.h
       }
+      if (outline) wm.ghost = to
+      else Object.assign(win, to)
+    }, (ok) => {
+      Object.assign(win, ok ? to : from)
+      if (ok) win.before = undefined
     })
+  }
+
+  /** Moves the split next to the edge, so the neighbours give way. */
+  function resizeTile(e: PointerEvent, dir: string) {
+    const from = wm.tree!
+    let to = from
+    track(e, (dx, dy) => {
+      to = from
+      for (const [c, side, px] of [['e', 'right', dx], ['w', 'left', dx], ['s', 'down', dy], ['n', 'up', dy]] as const)
+        if (dir.includes(c)) to = moveEdge(to, win.id, side, px, wm.area)
+      if (outline) wm.ghost = layout(to, wm.area).get(win.id) ?? null
+      else wm.tree = to
+    }, (ok) => (wm.tree = ok ? to : from))
   }
 </script>
 
 <div
   class={['window', { max: win.max }]} role="dialog" aria-label={win.title} tabindex="-1"
-  style:display={win.min ? 'none' : 'flex'} style:z-index={win.z}
-  style:left="{win.x}px" style:top="{win.y}px" style:width="{win.w}px" style:height="{win.h}px"
+  style:display={win.min ? 'none' : 'flex'} style:z-index={shift ? 3e6 : tile && !win.max ? win.z : win.z + 1e6}
+  style:translate={shift ? `${shift[0]}px ${shift[1]}px` : null}
+  style:left="{rect.x}px" style:top="{rect.y}px" style:width="{rect.w}px" style:height="{rect.h}px"
   onpointerdowncapture={() => !active && focus(win)}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->

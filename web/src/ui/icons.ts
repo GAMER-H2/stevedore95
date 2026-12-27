@@ -29,6 +29,8 @@ const art = {
   question: circle(W) + p(B, 'M12 7h8v2h2v5h-2v2h-2v3h-4v-5h2v-2h2v-3h-4v3h-4V9h2zM14 21h4v4h-4z'),
   warning: p(K, 'M15 2h2v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v3H3v-3h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1V8h1V6h1V4h1z') + p(Y, 'M15 5h2v3h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2h1v2H6v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1v-2h1V8h1z') + p(K, 'M14 11h4v8h-4zM14 21h4v3h-4z'),
   error: circle(R) + p(W, 'M9 8h2v1h1v1h1v1h1v1h1v1h2v-1h1v-1h1v-1h1V9h1V8h2v2h-1v1h-1v1h-1v1h-1v1h-1v3h1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-1v1h-1v1h-1v1H9v-2h1v-1h1v-1h1v-1h1v-1h1v-3h-1v-1h-1v-1h-1v-1h-1v-1H9z'),
+  tasks: screen + p(K, 'M7 6h18v13H7zM10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(E, 'M9 13h3v5H9zM13 9h3v9h-3zM17 11h3v7h-3zM21 15h3v3h-3z'),
+  user: p(K, 'M12 3h8v1h2v2h1v7h-1v2h-2v2h5v1h2v2h1v9H4v-9h1v-2h2v-1h5v-2h-2v-2H9V6h1V4h2z') + p('#ffcc99', 'M12 6h9v7h-1v2h-2v2h-4v-2h-2v-2h-1V8h1z') + p('#804000', 'M12 4h8v1h2v3h-1V7h-8v1h-1v3h-1V6h1z') + p(B, 'M7 19h5l4 4 4-4h5v2h1v7H6v-7h1z') + p(W, 'M13 18h6l-3 4z'),
   up: folder + p(F, 'M16 13l6 6h-4v5h-4v-5h-4z'),
   link: p(K, 'M0 20h12v12H0z') + p(W, 'M1 21h10v10H1z') + p(K, 'M4 22h6v6H9v-3H8v1H7v1H6v3H3v-3h1v-2h1v-1h1v-1H4z'),
 }

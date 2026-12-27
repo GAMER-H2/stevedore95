@@ -3,11 +3,12 @@
   import { session } from './lib/session.svelte'
   import Desktop from './ui/Desktop.svelte'
   import Dialogs from './ui/Dialogs.svelte'
+  import Leaving from './ui/Leaving.svelte'
   import Login from './ui/Login.svelte'
 
   async function check() {
     try {
-      const s = await get<{ setup: boolean; loggedIn: boolean; serverName: string }>('/session')
+      const s = await get<Partial<typeof session>>('/session')
       Object.assign(session, s, { ready: true })
     } catch {
       setTimeout(check, 2000)
@@ -26,6 +27,7 @@
 {:else}
   <Login />
 {/if}
+{#if session.leaving}<Leaving />{/if}
 <Dialogs />
 
 <style>

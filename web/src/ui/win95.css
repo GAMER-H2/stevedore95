@@ -49,7 +49,8 @@ input:focus-visible { outline: 1px dotted #000; outline-offset: 2px; }
 label.check { display: flex; align-items: center; gap: 6px; }
 
 fieldset { border: 1px solid var(--shadow); box-shadow: inset 1px 1px var(--hi), 1px 1px var(--hi); margin: 0 0 10px; padding: 8px 10px 10px; min-width: 0; }
-legend { padding: 0 4px; }
+/* The background keeps the box's inner highlight line from running through the title. */
+legend { padding: 0 4px; background: var(--face); }
 .row { display: flex; align-items: center; gap: 6px; }
 .end { justify-content: flex-end; }
 .grow { flex: 1; min-width: 0; }
@@ -59,6 +60,9 @@ legend { padding: 0 4px; }
 .dim { opacity: .55; }
 .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 10px; align-items: center; }
 .form .help { grid-column: 2; margin-top: -4px; color: #505050; }
+.tabs { display: flex; flex-wrap: wrap; position: relative; z-index: 1; padding-left: 2px; }
+.tabs button { flex: none; min-width: 0; min-height: 21px; padding: 3px 8px; margin-top: 2px; box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 var(--shadow); border-radius: 3px 3px 0 0; }
+.tabs button.sel { position: relative; z-index: 1; background: var(--face); margin: 0 -2px -2px; padding: 4px 10px 6px; }
 .panel { background: var(--face); box-shadow: var(--raised); }
 .body { flex: 1; min-height: 0; padding: 10px; overflow: auto; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; padding: 2px 4px; }

@@ -27,7 +27,8 @@ export function webUrl(c: Container, host: string): string | null {
   if (!w) return null
   if (w.url) return w.url
   const path = w.path ? (w.path.startsWith('/') ? w.path : '/' + w.path) : '/'
-  return `${w.scheme ?? 'http'}://${host}:${w.port}${path}`
+  const at = !w.host ? host : w.host.includes(':') ? `[${w.host}]` : w.host
+  return `${w.scheme ?? 'http'}://${at}:${w.port}${path}`
 }
 
 export const join = (dir: string, name: string) => (dir === '/' ? '/' + name : `${dir}/${name}`)

@@ -11,6 +11,7 @@ test('layout keeps saved places and fills gaps', () => {
 test('webUrl uses the address the browser is on', () => {
   const c = (web: Container['web']) => ({ web }) as Container
   expect(webUrl(c({ scheme: 'http', port: 8096 }), 'server.lan')).toBe('http://server.lan:8096/')
+  expect(webUrl(c({ port: 8085, host: '100.64.0.1' }), '192.168.0.2')).toBe('http://100.64.0.1:8085/')
   expect(webUrl(c({ scheme: 'https', port: 1, path: 'admin' }), '10.0.0.2')).toBe('https://10.0.0.2:1/admin')
   expect(webUrl(c({ url: 'https://tv.example' }), 'x')).toBe('https://tv.example')
   expect(webUrl(c(undefined), 'x')).toBeNull()

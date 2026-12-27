@@ -89,7 +89,12 @@ func (s *Service) Snapshot(ctx context.Context) ([]Stack, []Container, error) {
 				name = c.Name
 			}
 		}
-		if byName[name] == nil && name != "" {
+		if name == "" {
+			continue
+		}
+		// A container's labels keep naming the file it was created from, even after
+		// the app was moved here from CasaOS. The copy in the apps folder wins.
+		if st := byName[name]; st == nil || !within(st.Files, cfg.Settings.StacksDir) {
 			byName[name] = &Stack{Name: name, Dir: dir, Files: []string{file}, Containers: []Container{}}
 		}
 	}
@@ -158,6 +163,12 @@ func (s *Service) Snapshot(ctx context.Context) ([]Stack, []Container, error) {
 	}
 	sort.Slice(stacks, func(a, b int) bool { return strings.ToLower(stacks[a].Title) < strings.ToLower(stacks[b].Title) })
 	return stacks, containers, derr
+}
+
+func within(files []string, dir string) bool {
+	return len(files) > 0 && !slices.ContainsFunc(files, func(f string) bool {
+		return !strings.HasPrefix(filepath.Clean(f), filepath.Clean(dir)+"/")
+	})
 }
 
 func (s *Service) Stack(ctx context.Context, name string) (Stack, error) {

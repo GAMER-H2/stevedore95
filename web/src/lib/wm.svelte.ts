@@ -1,9 +1,10 @@
 // The window manager: which windows are open, where, and in what order.
 import type { IconName } from '../ui/icons'
+import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, type Side, type Tree } from './tiling'
 
 export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'picture' | 'properties'
-  | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health'
+  | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account'
 
 export interface Win {
   id: number
@@ -13,6 +14,10 @@ export interface Win {
   props: Record<string, any>
   x: number; y: number; w: number; h: number; z: number
   min: boolean; max: boolean; fixed: boolean
+  /** Kept out of auto-tiling. */
+  float: boolean
+  /** Where it was before a shortcut moved it. */
+  before?: Rect
   /** Return false to keep the window open, e.g. for unsaved changes. */
   beforeClose?: () => boolean | Promise<boolean>
 }
@@ -20,13 +25,15 @@ export interface Win {
 const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: number; fixed?: boolean }> = {
   explorer: { title: 'My Computer', icon: 'computer', w: 720, h: 480 },
   terminal: { title: 'Terminal', icon: 'terminal', w: 680, h: 420 },
-  settings: { title: 'Settings', icon: 'settings', w: 520, h: 470 },
+  settings: { title: 'Settings', icon: 'settings', w: 560, h: 480 },
   browser: { title: 'Internet Explorer', icon: 'ie', w: 860, h: 600 },
   notepad: { title: 'Notepad', icon: 'notepad', w: 620, h: 440 },
   picture: { title: 'Picture', icon: 'picture', w: 560, h: 440 },
   properties: { title: 'Properties', icon: 'crate', w: 400, h: 440, fixed: true },
   compose: { title: 'Compose Editor', icon: 'notepad', w: 700, h: 540 },
   monitor: { title: 'System Monitor', icon: 'monitor', w: 460, h: 440 },
+  tasks: { title: 'Task Manager', icon: 'tasks', w: 640, h: 460 },
+  account: { title: 'User', icon: 'user', w: 440, h: 380, fixed: true },
   job: { title: 'Working...', icon: 'settings', w: 460, h: 300 },
   format: { title: 'Format', icon: 'disk', w: 360, h: 390, fixed: true },
   mount: { title: 'Mount Disk', icon: 'disk', w: 380, h: 250, fixed: true },
@@ -35,19 +42,32 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
 }
 
 export const TASKBAR = 30
-export const wm = $state({ windows: [] as Win[], active: 0, start: false })
+export const wm = $state({
+  windows: [] as Win[], active: 0, start: false,
+  tiling: false,
+  tree: null as Tree | null,
+  /** The desktop without the taskbar. */
+  area: { x: 0, y: 0, w: innerWidth, h: innerHeight - TASKBAR } as Rect,
+  /** The outline shown while a window is moved or resized. */
+  ghost: null as Rect | null,
+})
+
+const tiles = $derived(wm.tiling && wm.area.w >= 700 ? layout(wm.tree, wm.area) : new Map<number, Rect>())
+/** Where auto-tiling puts a window, or undefined if it floats. */
+export const tileOf = (w: Win): Rect | undefined => tiles.get(w.id)
+export const rectOf = (w: Win): Rect => (w.max ? wm.area : (tiles.get(w.id) ?? { x: w.x, y: w.y, w: w.w, h: w.h }))
 
 let nextId = 1
 let topZ = 1
 
 export function open(app: AppName, props: Record<string, any> = {}, over: Partial<Pick<Win, 'title' | 'icon'>> = {}): Win {
   const d = defaults[app]
-  const vw = innerWidth, vh = innerHeight - TASKBAR
+  const { w: vw, h: vh } = wm.area
   const w = Math.min(d.w, vw), h = Math.min(d.h, vh)
   const step = (wm.windows.length % 8) * 24
   wm.windows.push({
     id: nextId++, app, title: over.title ?? d.title, icon: over.icon ?? d.icon, props, w, h, z: 0, min: false,
-    max: vw < 700 && !d.fixed, fixed: !!d.fixed,
+    max: vw < 700 && !d.fixed, fixed: !!d.fixed, float: !!d.fixed || app === 'job',
     x: Math.max(0, Math.min((vw - w) / 2 - 60 + step, vw - w)), y: Math.max(0, Math.min((vh - h) / 2 - 70 + step, vh - h)),
   })
   const win = wm.windows.at(-1)!
@@ -65,8 +85,28 @@ export function openOnce(app: AppName, props: Record<string, any> = {}, over: Pa
   return open(app, props, over)
 }
 
+/** Brings the tree in line with the open windows. New ones split the focused window. */
+function retile() {
+  if (!wm.tiling) return
+  const want = wm.windows.filter((w) => !w.float && !w.min).map((w) => w.id)
+  let tree = wm.tree
+  for (const id of ids(tree)) if (!want.includes(id)) tree = remove(tree, id)
+  // Without room for another tile, a window floats until there is.
+  for (const id of want) if (!ids(tree).includes(id)) tree = insert(tree, id, wm.active, wm.area) ?? tree
+  wm.tree = tree
+}
+
+export function setTiling(on: boolean) {
+  if (on === wm.tiling) return
+  wm.tiling = on
+  wm.tree = null
+  if (on) for (const w of wm.windows) w.max = false
+  retile()
+}
+
 export function focus(w: Win) {
   w.min = false
+  retile()
   w.z = ++topZ
   wm.active = w.id
 }
@@ -78,6 +118,7 @@ function activateTop() {
 
 export function minimise(w: Win) {
   w.min = true
+  retile()
   activateTop()
 }
 
@@ -85,11 +126,93 @@ export async function close(w: Win) {
   if (w.beforeClose && !(await w.beforeClose())) return
   const i = wm.windows.findIndex((x) => x.id === w.id)
   if (i >= 0) wm.windows.splice(i, 1)
+  retile()
   activateTop()
 }
 
 export function showDesktop() {
   const any = wm.windows.some((w) => !w.min)
   for (const w of wm.windows) w.min = any
+  retile()
   activateTop()
+}
+
+// --- moving windows without the mouse
+
+function place(w: Win, r: Rect) {
+  w.before ??= { x: w.x, y: w.y, w: w.w, h: w.h }
+  w.max = false
+  Object.assign(w, w.fixed ? { x: r.x, y: r.y } : r)
+}
+
+export function centre(w: Win) {
+  if (tileOf(w)) toggleFloat(w) // a tile has no centre to go to
+  const a = wm.area
+  place(w, { x: Math.max(0, Math.round((a.w - w.w) / 2)), y: Math.max(0, Math.round((a.h - w.h) / 2)), w: Math.min(w.w, a.w), h: Math.min(w.h, a.h) })
+}
+
+export function restore(w: Win) {
+  if (w.max) w.max = false
+  else if (w.before) {
+    Object.assign(w, w.before)
+    w.before = undefined
+  }
+}
+
+/** Half the screen; or, for a tile, trade places with the window on that side. */
+export function snap(w: Win, side: Side) {
+  if (tileOf(w)) {
+    const other = neighbour(tiles, w.id, side)
+    if (other !== undefined) swapTiles(w.id, other)
+    w.max = false
+    return
+  }
+  if (w.fixed) return
+  const { w: W, h: H } = wm.area
+  const hw = Math.floor(W / 2), hh = Math.floor(H / 2)
+  place(w, { left: { x: 0, y: 0, w: hw, h: H }, right: { x: W - hw, y: 0, w: hw, h: H }, up: { x: 0, y: 0, w: W, h: hh }, down: { x: 0, y: H - hh, w: W, h: hh } }[side])
+}
+
+export function swapTiles(a: number, b: number) {
+  if (wm.tree) wm.tree = swap(wm.tree, a, b)
+}
+
+export function resizeBy(w: Win, sign: 1 | -1) {
+  if (tileOf(w)) return void (wm.tree = grow(wm.tree!, w.id, sign * 0.05))
+  if (w.fixed || w.max) return
+  const width = Math.max(240, Math.min(wm.area.w, w.w + sign * 60)), height = Math.max(140, Math.min(wm.area.h, w.h + sign * 45))
+  place(w, {
+    x: Math.round(Math.max(0, Math.min(wm.area.w - width, w.x - (width - w.w) / 2))), y: Math.round(Math.max(0, Math.min(wm.area.h - height, w.y - (height - w.h) / 2))), w: width, h: height,
+  })
+}
+
+export function toggleFloat(w: Win) {
+  if (!wm.tiling || w.fixed) return
+  w.float = !w.float
+  w.max = false
+  if (!w.float) {
+    // Split another window, not the one that is moving in.
+    const top = wm.windows.filter((x) => !x.min && x.id !== w.id && tileOf(x)).sort((a, b) => b.z - a.z)[0]
+    wm.active = top?.id ?? 0
+  }
+  retile()
+  wm.active = w.id
+}
+
+export function flipSplit(w: Win) {
+  if (tileOf(w)) wm.tree = flip(wm.tree!, w.id)
+}
+
+export function cycle(step: 1 | -1) {
+  const list = wm.windows.filter((w) => !w.min)
+  if (!list.length) return
+  const i = list.findIndex((w) => w.id === wm.active)
+  focus(list[i < 0 ? 0 : (i + step + list.length) % list.length]!)
+}
+
+export function focusSide(side: Side) {
+  const shown = wm.windows.filter((w) => !w.min)
+  const id = neighbour(new Map(shown.map((w) => [w.id, rectOf(w)])), wm.active, side)
+  const w = shown.find((x) => x.id === id)
+  if (w) focus(w)
 }

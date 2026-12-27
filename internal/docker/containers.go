@@ -35,6 +35,7 @@ type Container struct {
 type WebLink struct {
 	URL    string `json:"url,omitempty"`
 	Scheme string `json:"scheme,omitempty"`
+	Host   string `json:"host,omitempty"` // set when the port only listens on one address
 	Port   int    `json:"port,omitempty"`
 	Path   string `json:"path,omitempty"`
 }
@@ -82,10 +83,10 @@ func view(c engineContainer, meta *Meta, sc store.Shortcut) Container {
 	case sc.URL != "":
 		out.Web = &WebLink{URL: sc.URL}
 	case isMain && meta.Web.Port != 0:
-		if port := publicPort(c, meta.Web); port != 0 {
-			out.Web = &WebLink{Scheme: first(meta.Web.Scheme, "http"), Port: port, Path: meta.Web.Path}
+		if port, host := publicPort(c, meta.Web); port != 0 {
+			out.Web = &WebLink{Scheme: first(meta.Web.Scheme, "http"), Host: host, Port: port, Path: meta.Web.Path}
 		}
-	case meta == nil:
+	case meta == nil || isMain && meta.Web.Published: // CasaOS sometimes leaves the port blank
 		// Without metadata, guess from ports. With it, side containers stay link-free.
 		out.Web = guessWeb(c.Ports)
 	}
@@ -111,16 +112,25 @@ func iconGuess(ref string) string {
 	return base
 }
 
-func publicPort(c engineContainer, w Web) int {
-	if w.Published || c.HostConfig.NetworkMode == "host" {
-		return w.Port
-	}
+// publicPort finds the app's port on the server, and the one address it listens
+// on if it isn't open on all of them.
+func publicPort(c engineContainer, w Web) (port int, host string) {
 	for _, p := range c.Ports {
-		if p.PrivatePort == w.Port && reachable(p) {
-			return p.PublicPort
+		if reachable(p) && (w.Published && p.PublicPort == w.Port || !w.Published && p.PrivatePort == w.Port) {
+			return p.PublicPort, onlyHost(p)
 		}
 	}
-	return 0
+	if w.Published || c.HostConfig.NetworkMode == "host" {
+		return w.Port, ""
+	}
+	return 0, ""
+}
+
+func onlyHost(p Port) string {
+	if ip := net.ParseIP(p.IP); ip == nil || ip.IsUnspecified() {
+		return ""
+	}
+	return p.IP
 }
 
 func reachable(p Port) bool {
@@ -155,7 +165,7 @@ func guessWeb(ports []Port) *WebLink {
 	if best.PrivatePort == 443 || best.PrivatePort == 8443 {
 		scheme = "https"
 	}
-	return &WebLink{Scheme: scheme, Port: best.PublicPort}
+	return &WebLink{Scheme: scheme, Host: onlyHost(best), Port: best.PublicPort}
 }
 
 // UsedPorts lists TCP ports already published by containers.

@@ -1,16 +1,19 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -22,6 +25,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/server"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
@@ -40,17 +44,19 @@ func main() {
 
 func start() error {
 	paths := disks.SystemPaths
-	listen := flag.String("listen", ":9595", "address to listen on")
+	listen := flag.String("listen", ":80,:9595", "addresses to listen on, separated by commas; one that is taken is skipped")
 	data := flag.String("data", "/var/lib/stevedore95", "folder for Stevedore95's own settings")
 	stacks := flag.String("stacks", "/opt/stacks", "apps folder used on first run")
 	account := flag.String("user", "", "terminal account used on first run")
 	socket := flag.String("docker", "/var/run/docker.sock", "Docker socket")
+	diskChanges := flag.Bool("disk-changes", false, "allow formatting and mounting disks, and changing pools")
 	cert := flag.String("tls-cert", "", "certificate file; turns on HTTPS together with -tls-key")
 	key := flag.String("tls-key", "", "private key file")
 	flag.StringVar(&paths.Fstab, "fstab", paths.Fstab, "fstab file (for development)")
 	flag.StringVar(&paths.MountInfo, "mountinfo", paths.MountInfo, "mount table (for development)")
 	showVersion := flag.Bool("version", false, "print the version")
-	resetPassword := flag.Bool("reset-password", false, "forget the password and print a new setup code; stop the service first")
+	resetPassword := flag.String("reset-password", "", "give this user a new password and print it; \"owner\" works for the owner")
+	listUsers := flag.Bool("list-users", false, "print the user accounts")
 	initOnly := flag.Bool("init", false, "create the settings, print the setup code and exit")
 	flag.Parse()
 	if *showVersion {
@@ -59,24 +65,31 @@ func start() error {
 	}
 
 	name, _ := os.Hostname()
-	st, err := store.Open(*data, store.Settings{ServerName: name, StacksDir: *stacks, MediaDir: "/srv/media",
-		TerminalUser: *account, Background: "#008080", Pattern: "none", Clock24: true})
+	st, err := store.Open(*data, store.Settings{ServerName: name, StacksDir: *stacks, MediaDir: "/srv/media", TerminalUser: *account})
 	if err != nil {
 		return err
 	}
-	if *resetPassword {
-		if err := st.Update(func(c *store.Config) error { c.PasswordHash = ""; clear(c.Sessions); return nil }); err != nil {
-			return err
+	if *listUsers {
+		for _, u := range st.Get().Users {
+			fmt.Printf("%-32s %s\n", cmp.Or(u.Name, "(no name yet)"), u.Role)
 		}
+		return nil
+	}
+	if *resetPassword != "" {
+		password, err := server.ResetPassword(st, *resetPassword)
+		if err == nil {
+			fmt.Printf("New password: %s\n", password)
+		}
+		return err
 	}
 	code, err := server.EnsureSetupCode(st)
 	if err != nil {
 		return err
 	}
 	if code != "" {
-		log.Printf("No password set yet. Setup code: %s", code)
+		log.Printf("No account yet. Setup code: %s", code)
 	}
-	if *resetPassword || *initOnly {
+	if *initOnly {
 		return nil
 	}
 
@@ -107,22 +120,54 @@ func start() error {
 		Assets:  assets,
 		Icons:   &server.IconCache{Dir: filepath.Join(*data, "icons")},
 		Version: version,
+
+		DiskChanges: *diskChanges,
 	}
-	hs := &http.Server{Addr: *listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()
+		srv.Leave(power.Stopping(context.Background(), runner))
 		wait, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		hs.Shutdown(wait)
 	}()
-	log.Printf("Stevedore95 %s listening on %s", version, *listen)
-	if *cert != "" || *key != "" {
-		err = hs.ListenAndServeTLS(*cert, *key)
-	} else {
-		err = hs.ListenAndServe()
+	listeners, err := listenAll(*listen)
+	if err != nil {
+		return err
 	}
-	if errors.Is(err, http.ErrServerClosed) {
-		return nil
+	failed := make(chan error, len(listeners))
+	for _, l := range listeners {
+		log.Printf("Stevedore95 %s listening on %s", version, l.Addr())
+		go func() {
+			if *cert != "" || *key != "" {
+				failed <- hs.ServeTLS(l, *cert, *key)
+			} else {
+				failed <- hs.Serve(l)
+			}
+		}()
 	}
-	return err
+	if err := <-failed; !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+// listenAll opens every address it can. Port 80 may belong to another web
+// server, and the desktop must stay reachable on the other port then.
+func listenAll(addrs string) ([]net.Listener, error) {
+	var out []net.Listener
+	var errs []error
+	for _, a := range strings.Split(addrs, ",") {
+		l, err := net.Listen("tcp", strings.TrimSpace(a))
+		if err != nil {
+			log.Printf("Not using %s: %v", a, err)
+			errs = append(errs, err)
+			continue
+		}
+		out = append(out, l)
+	}
+	if len(out) == 0 {
+		return nil, errors.Join(errs...)
+	}
+	return out, nil
 }

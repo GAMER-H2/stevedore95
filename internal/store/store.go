@@ -26,25 +26,21 @@ type Settings struct {
 	StacksDir    string `json:"stacksDir"`
 	MediaDir     string `json:"mediaDir"`
 	TerminalUser string `json:"terminalUser"`
-	HideNonWeb   bool   `json:"hideNonWeb"`
-	Background   string `json:"background"`
-	Pattern      string `json:"pattern"`
-	Clock24      bool   `json:"clock24"`
 }
 
 type Config struct {
-	Settings     Settings             `json:"settings"`
-	Shortcuts    map[string]Shortcut  `json:"shortcuts"`
-	Positions    map[string][2]int    `json:"positions"`
-	PasswordHash string               `json:"passwordHash,omitempty"`
-	SetupCode    string               `json:"setupCode,omitempty"`
-	Sessions     map[string]time.Time `json:"sessions"` // sha256(token) -> expiry
+	Settings  Settings            `json:"settings"`
+	Shortcuts map[string]Shortcut `json:"shortcuts"`
+	Users     []User              `json:"users"`
+	SetupCode string              `json:"setupCode,omitempty"`
+	Logins    map[string]Login    `json:"logins"` // by sha256(token)
 }
 
 type Store struct {
 	mu   sync.Mutex
 	path string
 	raw  []byte
+	mod  time.Time // of the file raw was read from
 }
 
 func Open(dir string, defaults Settings) (*Store, error) {
@@ -63,7 +59,46 @@ func Open(dir string, defaults Settings) (*Store, error) {
 		return nil, fmt.Errorf("%s is damaged: %w", s.path, err)
 	}
 	s.raw = raw
-	return s, nil
+	return s, s.addUsers()
+}
+
+// addUsers converts a server from before there were users. Its password becomes
+// the owner's, who picks a name at the next login.
+func (s *Store) addUsers() error {
+	var old struct {
+		PasswordHash string
+		Settings     Prefs
+		Positions    map[string][2]int
+	}
+	if err := json.Unmarshal(s.raw, &old); err != nil || old.PasswordHash == "" {
+		return err
+	}
+	if err := WriteFile(s.path+".before-users", s.raw, 0o600); err != nil {
+		return err
+	}
+	return s.Update(func(c *Config) error {
+		if len(c.Users) == 0 {
+			u := NewUser("", Owner, old.PasswordHash)
+			u.Prefs = old.Settings
+			if old.Positions != nil {
+				u.Positions = old.Positions
+			}
+			c.Users = []User{u}
+		}
+		return nil
+	})
+}
+
+// refresh picks up changes made by another copy of the program, such as
+// "stevedore95 -reset-password" while the service is running.
+func (s *Store) refresh() {
+	st, err := os.Stat(s.path)
+	if err != nil || st.ModTime().Equal(s.mod) {
+		return
+	}
+	if raw, err := os.ReadFile(s.path); err == nil && json.Unmarshal(raw, &Config{}) == nil {
+		s.raw, s.mod = raw, st.ModTime()
+	}
 }
 
 func (s *Store) decode() Config {
@@ -74,11 +109,8 @@ func (s *Store) decode() Config {
 	if c.Shortcuts == nil {
 		c.Shortcuts = map[string]Shortcut{}
 	}
-	if c.Positions == nil {
-		c.Positions = map[string][2]int{}
-	}
-	if c.Sessions == nil {
-		c.Sessions = map[string]time.Time{}
+	if c.Logins == nil {
+		c.Logins = map[string]Login{}
 	}
 	return c
 }
@@ -87,6 +119,7 @@ func (s *Store) decode() Config {
 func (s *Store) Get() Config {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.refresh()
 	return s.decode()
 }
 
@@ -94,6 +127,7 @@ func (s *Store) Get() Config {
 func (s *Store) Update(fn func(*Config) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.refresh()
 	c := s.decode()
 	if err := fn(&c); err != nil {
 		return err
@@ -106,6 +140,9 @@ func (s *Store) Update(fn func(*Config) error) error {
 		return err
 	}
 	s.raw = raw
+	if st, err := os.Stat(s.path); err == nil {
+		s.mod = st.ModTime()
+	}
 	return nil
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { Component } from 'svelte'
+  import { untrack, type Component } from 'svelte'
+  import Account from '../apps/Account.svelte'
   import Browser from '../apps/Browser.svelte'
   import Compose from '../apps/Compose.svelte'
   import Explorer from '../apps/Explorer.svelte'
@@ -13,13 +14,15 @@
   import Pool from '../apps/Pool.svelte'
   import Properties from '../apps/Properties.svelte'
   import Settings from '../apps/Settings.svelte'
+  import Tasks from '../apps/Tasks.svelte'
   import { containerMenu, launch } from '../lib/desktop'
   import { showError } from '../lib/dialogs.svelte'
   import { layout, type Cell } from '../lib/format'
-  import { session } from '../lib/session.svelte'
+  import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container } from '../lib/types'
-  import { TASKBAR, open, openOnce, wm, type AppName } from '../lib/wm.svelte'
+  import { onKey } from '../lib/shortcuts.svelte'
+  import { TASKBAR, open, openOnce, setTiling, wm, type AppName } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
   import ContextMenu from './ContextMenu.svelte'
   import Icon from './Icon.svelte'
@@ -30,7 +33,7 @@
 
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, picture: Picture, properties: Properties,
-    compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health,
+    compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account,
   }
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
@@ -44,11 +47,18 @@
   type Item = { id: string; label: string; icon?: IconName; container?: Container; run: () => unknown }
   const items = $derived<Item[]>([
     { id: 'sys:computer', label: 'My Computer', icon: 'computer', run: () => open('explorer') },
-    { id: 'sys:ie', label: 'Internet Explorer', icon: 'ie', run: () => openOnce('browser') },
+    ...(isAdmin() ? [{ id: 'sys:ie', label: 'Internet Explorer', icon: 'ie' as const, run: () => openOnce('browser') }] : []),
     ...server.containers
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
   ])
+  /** A shutdown planned with a delay, for example "sudo shutdown -r +10". */
+  const planned = $derived.by(() => {
+    const s = server.stats
+    if (!s?.power.at) return ''
+    const at = new Date(s.power.at + s.offset * 1000).toLocaleTimeString([], { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: !(server.settings?.clock24 ?? true) })
+    return `The server will ${s.power.action === 'reboot' ? 'restart' : 'shut down'} at ${at}. Save your work. To stop it, run "sudo shutdown -c" in a terminal.`
+  })
   const cols = $derived(Math.max(1, Math.floor(width / CW)))
   const rows = $derived(Math.max(1, Math.floor((height - TASKBAR) / CH)))
   const cells = $derived(layout(items.map((i) => i.id), server.positions, cols, rows))
@@ -97,10 +107,23 @@
       { label: 'Arrange Icons', run: () => savePositions({}).catch(showError) },
       { label: 'Refresh', run: () => refreshApps().catch(showError) },
       null,
-      { label: 'Add New App...', run: () => openOnce('browser') },
+      { label: 'Task Manager', run: () => openOnce('tasks') },
+      { label: 'Add New App...', disabled: !isAdmin(), run: () => openOnce('browser') },
       { label: 'Properties', run: () => openOnce('settings') },
     ])
 
+  $effect(() => {
+    wm.area = { x: 0, y: 0, w: width, h: height - TASKBAR }
+  })
+  $effect(() => {
+    const on = !!server.settings?.tiling
+    untrack(() => setTiling(on))
+  })
+  $effect(() => {
+    // Capturing, so shortcuts also work inside the terminal.
+    addEventListener('keydown', onKey, true)
+    return () => removeEventListener('keydown', onKey, true)
+  })
   $effect(() => {
     loadDesktop().catch(showError)
     const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000)
@@ -147,12 +170,15 @@
         <Window {win} content={apps[win.app]} />
       {/if}
     {/each}
+    {#if wm.ghost}<div class="ghost" style:left="{wm.ghost.x}px" style:top="{wm.ghost.y}px" style:width="{wm.ghost.w}px" style:height="{wm.ghost.h}px"></div>{/if}
   </div>
 </div>
 <Taskbar />
 <ContextMenu />
-{#if !session.online}
-  <div class="offline"><Icon name="warning" /> Connection to the server lost. Trying again...</div>
+{#if !session.online || server.stats?.power.action === 'service'}
+  <div class="offline"><Icon name="warning" /> {server.stats?.power.action === 'service' ? 'Stevedore95 is restarting. Your apps keep running...' : 'Connection to the server lost. Trying again...'}</div>
+{:else if planned}
+  <div class="offline"><Icon name="warning" /> {planned}</div>
 {/if}
 
 <style>
@@ -161,7 +187,8 @@
   .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: 32px 32px; background-position: 0 0, 16px 16px; }
   .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: 32px 16px, 32px 32px, 32px 32px; background-position: 0 0, 0 0, 16px 16px; }
   .windows { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-  .windows > :global(*) { pointer-events: auto; }
+  .windows > :global(.window) { pointer-events: auto; }
+  .ghost { position: absolute; z-index: 4000000; pointer-events: none; padding: 4px; background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
   .icon, .icon:not(:disabled):active { position: absolute; width: 82px; min-width: 0; height: 84px; padding: 8px 4px 0; flex-direction: column; justify-content: flex-start; gap: 5px; background: none; box-shadow: none; color: #fff; touch-action: none; }
   .icon:focus-visible { outline: 0; }
   .pic { position: relative; width: 32px; height: 32px; }

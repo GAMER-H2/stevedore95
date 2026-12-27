@@ -17,7 +17,7 @@ test:
 check-catalog:
 	python3 scripts/check-catalog.py
 
-# The full desktop against a simulated server. Log in with "password".
+# The full desktop against a simulated server. Log in as "admin" with "password".
 demo: web
 	go run ./dev/fakehost
 

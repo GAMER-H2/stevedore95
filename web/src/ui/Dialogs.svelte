@@ -24,7 +24,7 @@
           <Icon name={top.icon} size={32} />
           <div class="grow">
             <div class="msg selectable">{top.message}</div>
-            {#if top.input}<input type="text" bind:value={top.input.value} style="width: 100%; margin-top: 8px" />{/if}
+            {#if top.input}<input {...{ type: top.input.password ? 'password' : 'text' }} aria-label={top.title} bind:value={top.input.value} style="width: 100%; margin-top: 8px" />{/if}
             {#if top.check}<label class="check" style="margin-top: 12px"><input type="checkbox" bind:checked={top.check.value} />{top.check.label}</label>{/if}
           </div>
         </div>

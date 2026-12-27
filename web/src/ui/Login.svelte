@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { post, setToken } from '../lib/api'
+  import { get, post, setToken } from '../lib/api'
   import { session } from '../lib/session.svelte'
   import Icon from './Icon.svelte'
+  let name = $state('')
   let password = $state('')
   let again = $state('')
   let code = $state('')
@@ -14,10 +15,9 @@
     busy = true
     error = ''
     try {
-      const { token } = await post<{ token: string }>(session.setup ? '/setup' : '/login', { code, password })
+      const { token } = await post<{ token: string }>(session.setup ? '/setup' : '/login', { code, name, password })
       setToken(token)
-      session.setup = false
-      session.loggedIn = true
+      Object.assign(session, await get<Partial<typeof session>>('/session'))
     } catch (err) {
       error = (err as Error).message
     }
@@ -32,16 +32,20 @@
       <img src="/icon.svg" width="48" height="48" alt="" />
       <div class="grow">
         {#if session.setup}
-          <p>Choose a password for this server. Anyone who has it can control the whole machine, so make it a good one.</p>
+          <p>Create the first account. It becomes the owner, with control of the whole server.</p>
           <p class="muted">The setup code was shown by the installer. To see it again, run:<br /><code class="selectable">sudo journalctl -u stevedore95 | grep "Setup code"</code></p>
+        {:else if session.naming}
+          <p>Stevedore95 now has user accounts. Choose a user name, and type your current password. This account becomes the owner.</p>
         {:else}
-          <p>Type your password to log on.</p>
+          <p>Type your user name and password to log on.</p>
         {/if}
         <div class="form">
           {#if session.setup}<label for="code">Setup code:</label><input id="code" type="text" bind:value={code} autocomplete="off" required />{/if}
-          <label for="pw">Password:</label>
+          <label for="name">User name:</label>
           <!-- svelte-ignore a11y_autofocus -->
-          <input id="pw" type="password" bind:value={password} autocomplete={session.setup ? 'new-password' : 'current-password'} autofocus={!session.setup} required minlength={session.setup ? 8 : undefined} />
+          <input id="name" type="text" bind:value={name} autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="32" autofocus={!session.setup} required />
+          <label for="pw">Password:</label>
+          <input id="pw" type="password" bind:value={password} autocomplete={session.setup ? 'new-password' : 'current-password'} required />
           {#if session.setup}<label for="pw2">Confirm:</label><input id="pw2" type="password" bind:value={again} autocomplete="new-password" required />{/if}
         </div>
         {#if error}<p class="error" role="alert"><Icon name="error" /> {error}</p>{/if}

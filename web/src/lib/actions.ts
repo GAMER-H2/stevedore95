@@ -1,20 +1,23 @@
 // Things you can do to containers and apps, shared by the desktop, menus and Settings.
 import { api, post, q } from './api'
-import { confirm, confirmCheck, showError } from './dialogs.svelte'
+import { alert, confirm, confirmCheck, showError } from './dialogs.svelte'
 import { webUrl } from './format'
 import { follow } from './jobs.svelte'
+import { isAdmin, session } from './session.svelte'
 import { refreshApps, server } from './state.svelte'
 import type { Container, JobView, Stack } from './types'
 import { open, openOnce } from './wm.svelte'
 
 export async function launch(c: Container) {
   if (c.state !== 'running') {
+    if (!isAdmin() && !session.user?.runApps) return void alert(`${c.title} isn't running. Ask an admin to start it.`, c.title, 'warning')
     if (await confirm(`${c.title} isn't running. Start it now?`, c.title)) await containerAction(c, 'start')
     return
   }
   const url = webUrl(c, location.hostname.includes(':') ? `[${location.hostname.replace(/[[\]]/g, '')}]` : location.hostname)
   if (url) window.open(url, '_blank', 'noopener')
-  else properties(c)
+  else if (isAdmin()) properties(c)
+  else alert(`${c.title} doesn't have a web page.`, c.title)
 }
 
 export const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: `${c.title} Properties` }, 'name')
