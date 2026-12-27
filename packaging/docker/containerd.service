@@ -1,0 +1,21 @@
+[Unit]
+Description=containerd for Docker, from the offline installer of Stevedore95
+Documentation=https://containerd.io
+After=network.target local-fs.target dbus.service
+
+[Service]
+# The same folders as with the normal packages, so that these can take over later.
+ExecStartPre=-/sbin/modprobe overlay
+ExecStart=/usr/local/bin/containerd
+Type=notify
+Delegate=yes
+KillMode=process
+Restart=always
+RestartSec=5
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+OOMScoreAdjust=-999
+
+[Install]
+WantedBy=multi-user.target

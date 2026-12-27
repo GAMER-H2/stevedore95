@@ -10,6 +10,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **My Computer:** disks and their health, [merged drives](#disks), RAID, formatting and mounting. A setup wizard suggests a layout for your disks and says what would be erased.
 - **File Sharing:** open folders of the server on Windows, Mac and Linux computers, on your network or over a VPN.
 - **Backups:** copy folders to another disk, a USB drive or another computer on a schedule, and give your other computers a place to back up to.
+- **Remote access:** install [Tailscale](https://tailscale.com), sign in and manage the connection in Settings, to reach the server from anywhere. An existing setup is picked up as it is.
 - **Disk Protection:** [SnapRAID](https://www.snapraid.it), so that a failed disk doesn't mean lost files.
 - **Alerts:** failing or missing disks, failed backups and more, on the desktop and, if you like, on your phone or by email.
 - **Updater:** new versions of Stevedore95, of your Docker apps and of the server's packages, in one place.
@@ -32,14 +33,35 @@ Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` b
 
 ## Install
 
-Needs Linux with systemd (made for Ubuntu 22.04 or newer) and Docker with the compose plugin.
+Run this on the server:
 
-    curl -LO https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95.tar.gz
-    tar -xzf stevedore95.tar.gz
-    cd stevedore95
-    sudo ./install.sh
+    curl -fsSL https://raw.githubusercontent.com/GAMER-H2/stevedore95/main/get.sh | sh
+
+It installs the newest release, and Docker if that is missing. It needs Linux with systemd (made for Ubuntu 22.04 or newer) on a 64-bit Intel, AMD or ARM processor.
 
 Type the server's address into a browser, such as `http://192.168.0.10`, its Tailscale address or its Tailscale name, and enter the setup code to create the first account. No port is needed. Port 9595 works too, and is the way in if another program already has port 80. `uninstall.sh` removes the program and leaves your apps, files, disks and settings alone.
+
+### Without internet: from a USB stick
+
+This installs Stevedore95 and Docker on a server that isn't online.
+
+1. On any computer, download the installer for the server's processor: [Intel or AMD](https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95-offline-amd64.tar.gz), or [ARM](https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95-offline-arm64.tar.gz) such as a Raspberry Pi. It is about 100 MB.
+2. Copy the file to a USB stick as it is. The stick doesn't have to be empty, and nothing needs to be unpacked or burned.
+3. Put the stick into the server, and find its name with `lsblk`. It is the partition with the size of your stick, such as `sdb1`.
+4. Run these on the server, with that name instead of `sdb1`:
+
+       sudo mount -o ro /dev/sdb1 /mnt
+       tar -xzf /mnt/stevedore95-offline-*.tar.gz -C ~
+       sudo umount /mnt
+       sudo ~/stevedore95/install.sh
+
+The app store still needs internet, because apps are downloaded when you add them. Docker from the stick doesn't get updates. Once the server is online, run the one-line installer above: it replaces that Docker with the normal packages and keeps your apps.
+
+Ubuntu Server and Debian have everything else that is needed. Only minimal systems may lack the package `iptables`; the installer says so before it changes anything.
+
+A newer version of the offline installer updates Stevedore95 in the same way.
+
+### After installing
 
 To use other ports, run `sudo systemctl edit stevedore95` and add these lines. Changes made this way are kept when Stevedore95 is updated.
 
@@ -104,7 +126,7 @@ There is always exactly one owner. The role can only be handed to an admin. Admi
 
 ## Security
 
-Every admin controls the whole server: the program runs as root. Keep it on your home network or a VPN, and don't forward its port to the internet. Traffic is plain HTTP unless you add `-tls-cert` and `-tls-key` to `ExecStart` (see [Install](#install)) or put it behind an HTTPS proxy.
+Every admin controls the whole server: the program runs as root. Keep it on your home network or a VPN such as Tailscale (Settings > Tailscale), and don't forward its port to the internet. Traffic is plain HTTP unless you add `-tls-cert` and `-tls-key` to `ExecStart` (see [Install](#install)) or put it behind an HTTPS proxy.
 
 ## Disks
 

@@ -16,10 +16,43 @@ cd "$(dirname "$0")"
 bin="stevedore95-linux-$arch"
 [ -f "$bin" ] || { echo "$bin is missing from this folder." >&2; exit 1; }
 
+# The offline installer brings Docker along. It goes to /usr/local, away from any packages.
+add_docker() {
+  PATH="$PATH:/usr/sbin:/sbin" command -v iptables >/dev/null || {
+    echo "Docker needs the program iptables. Install the package iptables first, for example from the USB stick or DVD of your Linux." >&2
+    exit 1
+  }
+  echo "Installing Docker..."
+  mkdir -p /usr/local/bin /usr/local/lib/stevedore95-docker /usr/local/lib/docker/cli-plugins
+  files="containerd containerd-shim-runc-v2 ctr docker docker-init docker-proxy dockerd runc"
+  echo "$files" >"$ours" # get.sh looks for this too. First, so that a broken attempt is repaired by the next.
+  for f in $files; do install -m 0755 "docker/$f" /usr/local/bin/; done
+  install -m 0755 docker/docker-compose /usr/local/lib/docker/cli-plugins/
+  install -m 0644 docker/containerd.service docker/docker.service /etc/systemd/system/
+  install -m 0644 docker/NOTICE.txt /usr/local/lib/stevedore95-docker/NOTICE.txt
+  getent group docker >/dev/null || groupadd --system docker
+  systemctl daemon-reload
+  systemctl enable containerd docker >/dev/null 2>&1
+  systemctl restart containerd docker || { journalctl -u containerd -u docker -n 20 --no-pager; exit 1; }
+}
+ours=/usr/local/lib/stevedore95-docker/files
+if [ -d docker ]; then
+  if [ -f "$ours" ]; then
+    # Ours from before: only if it is another version, or doesn't run.
+    [ "$(docker --version 2>/dev/null)" = "$(docker/docker --version)" ] && systemctl is-active --quiet containerd && systemctl is-active --quiet docker || add_docker
+  elif ! command -v docker >/dev/null; then
+    add_docker
+  fi
+fi
 if ! docker compose version >/dev/null 2>&1; then
-  echo "Docker with the compose plugin is needed first:" >&2
-  echo "  https://docs.docker.com/engine/install/ubuntu/" >&2
-  exit 1
+  if [ -d docker ]; then
+    install -D -m 0755 docker/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
+  fi
+  docker compose version >/dev/null 2>&1 || {
+    echo "Docker with the compose plugin is needed first. This installs it too:" >&2
+    echo "  curl -fsSL https://raw.githubusercontent.com/GAMER-H2/stevedore95/main/get.sh | sh" >&2
+    exit 1
+  }
 fi
 
 fresh=1
@@ -42,8 +75,10 @@ systemctl is-active --quiet stevedore95 || { journalctl -u stevedore95 -n 20 --n
 port=:9595
 [ "$(systemctl show -p MainPID --value stevedore95)" = "$(ss -Hltnp 'sport = :80' | sed -n 's/.*pid=\([0-9]*\).*/\1/p' | head -1)" ] && port=
 echo
+ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+[ -n "$ip" ] || ip=$(hostname -I | cut -d' ' -f1) # without internet
 echo "Stevedore95 is running. Open one of these in a browser:"
-echo "  http://$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')$port"
+echo "  http://${ip:-localhost}$port"
 if command -v tailscale >/dev/null && ts="$(tailscale ip -4 2>/dev/null)" && [ -n "$ts" ]; then
   echo "  http://$ts$port  (over Tailscale)"
   echo "  http://$(hostname)$port  (over Tailscale, if MagicDNS is on)"

@@ -1,0 +1,24 @@
+[Unit]
+Description=Docker, from the offline installer of Stevedore95
+Documentation=https://docs.docker.com
+After=network-online.target nss-lookup.target firewalld.service containerd.service time-set.target
+Wants=network-online.target containerd.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/dockerd --containerd=/run/containerd/containerd.sock
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutStartSec=0
+RestartSec=2
+Restart=always
+StartLimitBurst=3
+StartLimitIntervalSec=60
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+KillMode=process
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target

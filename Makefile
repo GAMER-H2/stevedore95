@@ -28,6 +28,7 @@ release: web
 	cp packaging/install.sh packaging/uninstall.sh packaging/stevedore95.service release/stevedore95/
 	cp -r licenses release/stevedore95/
 	tar -czf release/stevedore95.tar.gz -C release stevedore95
+	packaging/offline.sh
 
 # Puts a release on GitHub, where the Updater finds it.
 publish: export NOTES := $(NOTES)
@@ -39,7 +40,7 @@ publish:
 	$(MAKE) release VERSION=$(VERSION)
 	git tag $(VERSION)
 	git push origin $(VERSION)
-	gh release create $(VERSION) release/stevedore95.tar.gz --verify-tag --title "Stevedore95 $(VERSION)" --notes "$$NOTES"
+	gh release create $(VERSION) release/stevedore95.tar.gz release/stevedore95-offline-amd64.tar.gz release/stevedore95-offline-arm64.tar.gz --verify-tag --title "Stevedore95 $(VERSION)" --notes "$$NOTES"
 
 clean:
-	rm -rf release web/node_modules
+	rm -rf release release-cache web/node_modules
