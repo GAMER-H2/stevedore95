@@ -15,6 +15,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Updater:** new versions of Stevedore95, of your Docker apps and of the server's packages, in one place.
 - **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar and a clock that can show seconds, the day and the date (Settings > Display).
 - **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
+- **Any screen:** zoom in with the browser, or pick a size in Settings > Display. Text, icons and lines are redrawn on whole pixels, so they stay sharp.
 - **Wallpapers and screen savers:** pictures, animated GIFs and MP4 or WebM videos, uploaded or picked from the server, with optional effects such as bouncing bubbles, a DVD logo and flying toasters on top. Each user has their own.
 - **Start search:** open the Start menu and type, or press Alt+Shift+Space, to find programs, apps, settings and actions, or to work out a sum. Right-click a program to pin it to the taskbar.
 - **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
@@ -129,5 +130,7 @@ Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If 
 | `internal/fakehost` | the simulated server used by tests and the demo |
 | `web` | the desktop (Svelte) |
 | `catalog` | store apps, one compose file each |
+
+The pixel fonts in `web/src/ui/fonts` are made by `scripts/fonts/make.py`; the top of that file says how to run it.
 
 To add a store app, copy a file in `catalog`, edit its `x-stevedore95` block, and run `make test check-catalog`.

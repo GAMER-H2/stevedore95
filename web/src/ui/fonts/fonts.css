@@ -1,0 +1,45 @@
+/* Made by scripts/fonts/make.py */
+@font-face { font-family: 'W95 11'; src: url('./sans11.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 11'; src: url('./sans11b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 11'; src: url('./mono11.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 11'; src: url('./mono11b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 13'; src: url('./sans13.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 13'; src: url('./mono13.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 13'; src: url('./sans13b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 13'; src: url('./mono13b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 14'; src: url('./sans14.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 14'; src: url('./mono14.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 14'; src: url('./sans14b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 14'; src: url('./mono14b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 15'; src: url('./sans15.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 15'; src: url('./mono15.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 15'; src: url('./sans15b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 15'; src: url('./mono15b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 16'; src: url('./sans16.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 16'; src: url('./mono16.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 16'; src: url('./sans16b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 16'; src: url('./mono16b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 17'; src: url('./sans17.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 17'; src: url('./mono17.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 17'; src: url('./sans17b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 17'; src: url('./mono17b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 18'; src: url('./sans18.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 18'; src: url('./mono18.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 18'; src: url('./sans18b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 18'; src: url('./mono18b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 19'; src: url('./sans19.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 19'; src: url('./mono19.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 19'; src: url('./sans19b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 19'; src: url('./mono19b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 20'; src: url('./sans20.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 20'; src: url('./mono20.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 20'; src: url('./sans20b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 20'; src: url('./mono20b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 21'; src: url('./sans21.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 21'; src: url('./mono21.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 21'; src: url('./sans21b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 21'; src: url('./mono21b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 27'; src: url('./sans27.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 Mono 27'; src: url('./mono27.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'W95 27'; src: url('./sans27b.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: 'W95 Mono 27'; src: url('./mono27b.woff2') format('woff2'); font-weight: 700; font-display: block; }

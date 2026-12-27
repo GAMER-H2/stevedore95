@@ -115,7 +115,7 @@
 </script>
 
 <div class="find" role="dialog" aria-label="Search">
-  <div class="title"><Icon name="search" /><span class="grow">Search</span><button class="x" aria-label="Close" onclick={() => shut(true)}><svg width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button></div>
+  <div class="title"><Icon name="search" /><span class="grow">Search</span><button class="x" aria-label="Close" onclick={() => shut(true)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button></div>
   <div class="row ask"><input bind:this={input} type="text" bind:value={query} oninput={() => ((at = 0), list?.scrollTo(0, 0))} onkeydown={key} {@attach focus}
     aria-label="Search" placeholder="Type a program, app or setting" role="combobox" aria-expanded="true" aria-controls="s95-found" aria-activedescendant={found[at] ? `s95-f${at}` : undefined} autocomplete="off" autocapitalize="off" spellcheck="false" /></div>
   <div class="sunken results" id="s95-found" role="listbox" aria-label="Results" tabindex="-1" bind:this={list} onmousedown={(e) => e.preventDefault()}>
@@ -131,10 +131,10 @@
 </div>
 
 <style>
-  .find { position: absolute; left: 2px; bottom: calc(var(--taskbar) - 3px); width: min(400px, calc(100vw - 4px)); height: min(392px, calc(100vh - var(--taskbar))); padding: 3px; display: flex; flex-direction: column; background: var(--face); box-shadow: var(--window); }
+  .find { position: absolute; left: 2px; bottom: calc(var(--taskbar) - 3px); width: min(400px, calc(100% - 4px)); height: min(392px, calc(var(--vh) - var(--taskbar))); padding: 3px; display: flex; flex-direction: column; background: var(--face); box-shadow: var(--window); }
   .title { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 2px 0 3px; background: var(--title); color: #fff; font-weight: 700; }
   .x, .x:not(:disabled):active { min-width: 0; min-height: 0; width: 16px; height: 14px; padding: 0; }
-  .ask { padding: 8px 6px; } .ask input { flex: 1; height: 28px; font-size: 16px; padding: 3px 7px; outline: 0; }
+  .ask { padding: 8px 6px; } .ask input { flex: 1; height: 23px; outline: 0; }
   .results { flex: 1; min-height: 0; overflow: auto; margin: 0 6px 6px; padding: 3px; }
   .hit { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 3px 6px; }
   .hit.big { min-height: 44px; } .hit.big .name { font-weight: 700; }

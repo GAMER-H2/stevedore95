@@ -387,5 +387,5 @@
   .entry.sel .name { background: var(--select); color: #fff; }
   .pic { position: relative; } .arrow { position: absolute; left: 0; bottom: 0; }
   .num { text-align: right; }
-  @media (max-width: 560px) { .tree { display: none; } }
+  :global(.w560) .tree { display: none; }
 </style>

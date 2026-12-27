@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { d } from '../lib/scale.svelte'
   import { play } from '../lib/sounds.svelte'
   import { get, post } from '../lib/api'
   import { showError } from '../lib/dialogs.svelte'
@@ -116,7 +117,7 @@
     void level
     if (!board) return
     win.w = Math.min(wm.area.w, board.offsetWidth + 6)
-    win.h = Math.min(wm.area.h, board.offsetHeight + 46)
+    win.h = Math.min(wm.area.h, board.offsetHeight + d(40) + 6)
     win.x = Math.max(0, Math.min(win.x, wm.area.w - win.w))
     win.y = Math.max(0, Math.min(win.y, wm.area.h - win.h))
   })
@@ -131,12 +132,18 @@
   const SEG = ['M2 0h9l-2 2H4z', 'M12 1v9l-1 1-1-1V3z', 'M12 12v9l-2-2v-6l1-1z', 'M2 22h9l-2-2H4z', 'M1 12v9l2-2v-6l-1-1z', 'M1 1v9l1 1 1-1V3z', 'M3 11l1-1h5l1 1-1 1H4z']
   const LIT: Record<string, number[]> = { 0: [0, 1, 2, 3, 4, 5], 1: [1, 2], 2: [0, 1, 6, 4, 3], 3: [0, 1, 6, 2, 3], 4: [5, 6, 1, 2], 5: [0, 5, 6, 2, 3], 6: [0, 5, 4, 3, 2, 6], 7: [0, 1, 2], 8: [0, 1, 2, 3, 4, 5, 6], 9: [0, 1, 2, 3, 5, 6], '-': [6] }
   const digits = (n: number) => (n < 0 ? '-' + String(Math.min(99, -n)).padStart(2, '0') : String(Math.min(999, n)).padStart(3, '0'))
+  /** The numbers, drawn with pixels. */
+  const numbers = ['', '000110000/001110000/011110000/000110000/000110000/000110000/000110000/000110000/011111100/011111100', '011111110/111111111/110000111/000000111/000111110/001111100/011100000/111000000/111111111/111111111',
+    '111111110/111111111/000000111/000000111/001111110/001111110/000000111/000000111/111111111/111111110', '000111011/000111011/001110011/001110011/011111111/011111111/000000111/000000111/000000111/000000111',
+    '111111111/111111111/111000000/111000000/111111110/111111111/000000111/000000111/111111111/111111110', '011111110/111111110/111000000/111000000/111111110/111111111/111000111/111000111/111111111/011111110',
+    '111111111/111111111/000000111/000000111/000001110/000001110/000011100/000011100/000111000/000111000', '011111110/111111111/111000111/111000111/011111110/011111110/111000111/111000111/111111111/011111110',
+  ].map((g) => g.split('/').map((r, y) => [...r.matchAll(/1+/g)].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`).join('')).join(''))
 </script>
 
 {#snippet led(n: number, label: string)}
-  <span class="led" role="img" aria-label="{label}: {n}">{#each digits(n) as d, i (i)}<svg width="13" height="23">{#each SEG as s, k (k)}<path d={s} fill={LIT[d]!.includes(k) ? '#f00' : '#380000'} />{/each}</svg>{/each}</span>
+  <span class="led" role="img" aria-label="{label}: {n}">{#each digits(n) as d, i (i)}<svg class="px" width="13" height="23">{#each SEG as s, k (k)}<path d={s} fill={LIT[d]!.includes(k) ? '#f00' : '#380000'} />{/each}</svg>{/each}</span>
 {/snippet}
-{#snippet mine()}<svg width="14" height="14" viewBox="0 0 13 13" shape-rendering="crispEdges"><path d="M6 0h1v2h2v1h1v1h1v2h2v1h-2v2h-1v1H9v1H7v2H6v-2H4v-1H3V9H2V7H0V6h2V4h1V3h1V2h2z" /><path d="M2 2h1v1H2zM10 2h1v1h-1zM2 10h1v1H2zM10 10h1v1h-1z" /><path fill="#fff" d="M4 4h2v2H4z" /></svg>{/snippet}
+{#snippet mine()}<svg class="px" width="13" height="13"><path d="M6 0h1v2h2v1h1v1h1v2h2v1h-2v2h-1v1H9v1H7v2H6v-2H4v-1H3V9H2V7H0V6h2V4h1V3h1V2h2z" /><path d="M2 2h1v1H2zM10 2h1v1h-1zM2 10h1v1H2zM10 10h1v1h-1z" /><path fill="#fff" d="M4 4h2v2H4z" /></svg>{/snippet}
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div class="game" bind:this={root} tabindex="0" role="application" aria-label="Minesweeper" onkeydown={key}>
@@ -146,7 +153,7 @@
       <div class="top">
         {@render led(left(g), 'Mines left')}
         <button class="face" aria-label="New game" onclick={() => start()}>
-          <svg width="17" height="17" viewBox="0 0 17 17" shape-rendering="crispEdges">
+          <svg class="px" width="17" height="17">
             <path d="M6 0h5v1h2v1h2v2h1v2h1v5h-1v2h-1v2h-2v1h-2v1H6v-1H4v-1H2v-2H1v-2H0V6h1V4h1V2h2V1h2z" /><path fill="#ff0" d="M6 1h5v1h2v2h2v2h1v5h-1v2h-2v2h-2v1H6v-1H4v-2H2v-2H1V6h1V4h2V2h2z" />
             {#if face === 'won'}<path d="M3 5h11v1H3zM4 6h4v2H4zM9 6h4v2H9zM2 6h1v1H2zM14 6h1v1h-1zM5 11h1v1H5zM11 11h1v1h-1zM6 12h5v1H6z" />
             {:else if face === 'lost'}<path d="M4 5h1v1H4zM6 5h1v1H6zM5 6h1v1H5zM4 7h1v1H4zM6 7h1v1H6zM10 5h1v1h-1zM12 5h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM6 11h5v1H6zM5 12h1v1H5zM11 12h1v1h-1z" />
@@ -157,14 +164,14 @@
         {@render led(secs, 'Seconds')}
       </div>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="grid" bind:this={grid} style:grid-template-columns="repeat({g.w}, 20px)" onpointerdown={down} onpointermove={move} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => (e.preventDefault(), e.stopPropagation())}>
+      <div class="grid" bind:this={grid} style:grid-template-columns="repeat({g.w}, {d(20)}px)" onpointerdown={down} onpointermove={move} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => (e.preventDefault(), e.stopPropagation())}>
         {#each g.cells as c, i (i)}
           {const shown = $derived(c.open || (g.state === 'lost' && c.mine && !c.flag))}
           <div data-i={i} class={['cell', { open: shown, press: pressed === i && !shown && !c.flag, hit: g.hit === i, cur: cursor === i }]}>
             {#if g.state === 'lost' && c.flag && !c.mine}<span class="wrong">{@render mine()}</span>
             {:else if shown && c.mine}{@render mine()}
-            {:else if c.flag}<svg width="12" height="13" viewBox="0 0 10 11" shape-rendering="crispEdges"><path fill="#f00" d="M5 0v6H3V5H1V4H0V2h1V1h2V0z" /><path d="M5 0h1v8H5zM3 8h5v1H3zM1 9h8v2H1z" /></svg>
-            {:else if shown && c.near}<b class="n{c.near}">{c.near}</b>{/if}
+            {:else if c.flag}<svg class="px" width="10" height="11"><path fill="#f00" d="M5 0v6H3V5H1V4H0V2h1V1h2V0z" /><path d="M5 0h1v8H5zM3 8h5v1H3zM1 9h8v2H1z" /></svg>
+            {:else if shown && c.near}<svg class="px n{c.near}" width="9" height="10" role="img" aria-label={String(c.near)}><path fill="currentColor" d={numbers[c.near]} /></svg>{/if}
           </div>
         {/each}
       </div>
@@ -198,7 +205,6 @@
   .cell > :global(*) { pointer-events: none; }
   .open, .press { box-shadow: inset 1px 1px var(--shadow); }
   .hit { background: #f00; } .cur { outline: 1px dotted #000; outline-offset: -4px; }
-  .cell b { font: 900 15px/20px 'Arial Black', Arial, sans-serif; }
   .n1 { color: #0000ff; } .n2 { color: #008000; } .n3 { color: #ff0000; } .n4 { color: #000080; } .n5 { color: #800000; } .n6 { color: #008080; } .n7 { color: #000; } .n8 { color: #808080; }
   .wrong { display: grid; position: relative; } .wrong::after { content: ''; position: absolute; inset: 0; background: linear-gradient(45deg, transparent 44%, #f00 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #f00 44% 56%, transparent 56%); }
   .times { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; width: 200px; max-width: calc(100% - 8px); max-height: 100%; overflow: auto; padding: 8px 10px; text-align: center; box-shadow: var(--window); background: var(--face); }

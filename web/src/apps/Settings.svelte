@@ -6,6 +6,8 @@
   import { alert, confirm, showError } from '../lib/dialogs.svelte'
   import { bytes } from '../lib/format'
   import { follow } from '../lib/jobs.svelte'
+  import { setSize, scale as page } from '../lib/scale.svelte'
+  import { SIZES } from '../lib/scale'
   import { isAdmin, session } from '../lib/session.svelte'
   import { refreshApps, saveSettings, server } from '../lib/state.svelte'
   import { roleNames, type JobView, type Settings, type Stack } from '../lib/types'
@@ -42,7 +44,8 @@
     return out
   }
   const scale = $derived(Math.min(170 / wm.area.w, 108 / wm.area.h))
-  const dirty = $derived(JSON.stringify(form) !== JSON.stringify(server.settings))
+  let size = $state(page.size)
+  const dirty = $derived(size !== page.size || JSON.stringify(form) !== JSON.stringify(server.settings))
   const today = new Date(Date.now() + server.skew + (server.stats?.offset ?? 0) * 1000)
   const colours = ['#008080', '#000080', '#3a6ea5', '#004000', '#400040', '#808080', '#000000', '#a05010']
   const patterns = [['none', '(None)'], ['dots', 'Dots'], ['tiles', 'Tiles'], ['bricks', 'Bricks']]
@@ -52,6 +55,7 @@
   $effect(() => void get<Sys>('/system').then((s) => (sys = s), () => {}))
 
   async function apply(): Promise<boolean> {
+    if (size !== page.size) setSize(size)
     try {
       await saveSettings({ ...form })
       form = { ...server.settings! }
@@ -128,6 +132,9 @@
       <fieldset><legend>Options</legend>
         <div class="form"><label for="p{win.id}">Pattern:</label><select id="p{win.id}" bind:value={form.pattern}>{#each patterns as [v, n] (v)}<option value={v}>{n}</option>{/each}</select></div>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.hideNonWeb} />Only show containers that have a web page</label></fieldset>
+      <fieldset><legend>Size</legend>
+        <div class="form"><label for="z{win.id}">Size of everything:</label><select id="z{win.id}" bind:value={size}>{#each SIZES as v (v)}<option value={v}>{v * 100}%{v === 1 ? ' (Normal)' : ''}</option>{/each}</select>
+          <span class="help">Only for this browser. Zooming the browser works too: both keep text and icons sharp.</span></div></fieldset>
       <fieldset><legend>Clock</legend>
         <div class="form"><label for="k{win.id}">Date:</label><select id="k{win.id}" bind:value={form.clockDate}>{#each Object.keys(dateStyles) as s (s)}<option value={s}>{dateText(today, s) || '(None)'}</option>{/each}</select></div>
         <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />24-hour clock</label>
@@ -187,9 +194,9 @@
         <label for="g{win.id}">Confirm new:</label><input id="g{win.id}" type="password" bind:value={pw.again} autocomplete="new-password" required />
         <span></span><span><button>Change password</button></span></div></fieldset></form>
     {:else}
-      <div class="row about"><img src="/icon.svg" width="64" height="64" alt="" /><div class="selectable"><b>Stevedore95</b><br />Version {sys?.version}<br />Logged on as {session.user?.name} ({roleNames[session.user?.role ?? 'user']})<br /><br />{sys?.system.hostname}<br />{sys?.system.os} ({sys?.system.arch})<br />Kernel {sys?.system.kernel}<br />{sys?.system.cpu || 'Unknown processor'}, {sys?.system.cores} threads<br />{bytes(server.stats?.memTotal ?? 0)} memory</div></div>
+      <div class="row about"><Icon name="logo" size={64} /><div class="selectable"><b>Stevedore95</b><br />Version {sys?.version}<br />Logged on as {session.user?.name} ({roleNames[session.user?.role ?? 'user']})<br /><br />{sys?.system.hostname}<br />{sys?.system.os} ({sys?.system.arch})<br />Kernel {sys?.system.kernel}<br />{sys?.system.cpu || 'Unknown processor'}, {sys?.system.cores} threads<br />{bytes(server.stats?.memTotal ?? 0)} memory</div></div>
       {#if sys && !sys.root}<p class="note"><Icon name="warning" /> Not running as root, so disk, power and some file features won't work.</p>{/if}
-      <hr /><p class="muted">Interface font from 98.css, based on "MS Sans Serif" by lou (CC BY-SA 3.0). App icons from Dashboard Icons. Not affiliated with Microsoft.</p>
+      <hr /><p class="muted">Interface font from 98.css, based on "MS Sans Serif" by lou (CC BY-SA 3.0); larger sizes are drawn from Liberation fonts (SIL OFL 1.1). App icons from Dashboard Icons. Not affiliated with Microsoft.</p>
     {/if}
   </div>
   <div class="row end" style="padding-top: 8px"><button class="default" onclick={async () => (!dirty || (await apply())) && close(win)}>OK</button><button onclick={() => close(win)}>Cancel</button><button disabled={!dirty} onclick={apply}>Apply</button></div>
@@ -206,7 +213,7 @@
   .applist { flex: 1; min-height: 80px; overflow: auto; padding: 2px; } .mini { min-width: 0; min-height: 18px; padding: 1px 6px; }
   .about { gap: 20px; align-items: flex-start; margin-bottom: 12px; line-height: 1.5; }
   .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
-  .pattern-dots { background-image: radial-gradient(#0004 1px, transparent 1px); background-size: 8px 8px; }
-  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: 32px 32px; background-position: 0 0, 16px 16px; }
-  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: 32px 16px, 32px 32px, 32px 32px; background-position: 0 0, 0 0, 16px 16px; }
+  .pattern-dots { background-image: conic-gradient(from 90deg at 1px 1px, transparent 270deg, #0005 0); background-size: calc(8px * var(--glyph)) calc(8px * var(--glyph)); }
+  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
+  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: calc(32px * var(--glyph)) calc(16px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
 </style>

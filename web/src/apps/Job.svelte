@@ -38,7 +38,7 @@
 
 <style>
   .body { gap: 8px; } .head { gap: 12px; min-height: 34px; overflow-wrap: anywhere; }
-  pre { margin: 0; padding: 5px; overflow: auto; font: 12px/1.35 'Courier New', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre { margin: 0; padding: 5px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   .busy { width: 30%; animation: slide 1.6s steps(20) infinite alternate; }
   @keyframes slide { to { transform: translateX(233%); } }
 </style>

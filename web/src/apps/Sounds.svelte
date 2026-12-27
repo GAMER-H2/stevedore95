@@ -67,7 +67,7 @@
         <select id="{event}{id}" disabled={!list?.length} bind:value={() => name, (v) => (form.sounds = { ...form.sounds, [event]: v })}>
           <option value="">(None)</option>{#each list ?? [] as f (f.name)}<option value={f.name}>{f.name}</option>{/each}
         </select>
-        <button class="play" disabled={!name} aria-label="Play {label}" title="Play" onclick={() => test(name)}><svg width="6" height="9"><path d="M0 0l6 4.5L0 9z" fill="currentColor" /></svg></button>
+        <button class="play" disabled={!name} aria-label="Play {label}" title="Play" onclick={() => test(name)}><svg class="px" width="6" height="9"><path d="M0 0l6 4.5L0 9z" fill="currentColor" /></svg></button>
       {/each}
     </div></fieldset>
   <fieldset><legend>Sound files</legend>

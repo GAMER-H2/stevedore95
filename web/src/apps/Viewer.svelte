@@ -6,6 +6,7 @@
   import { basename } from '../lib/format'
   import { kindOf } from '../lib/media'
   import AudioPlayer from '../ui/AudioPlayer.svelte'
+  import { scale } from '../lib/scale.svelte'
   import { wm, type Win } from '../lib/wm.svelte'
   /** files are the other paths to step through, in order. */
   let { win, path: first, files = [] }: { win: Win; path: string; files?: string[] } = $props()
@@ -110,8 +111,8 @@
   function pan(e: PointerEvent) {
     const b = box
     if (!b || e.button !== 0 || e.pointerType !== 'mouse' || (b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight)) return
-    const x = b.scrollLeft + e.clientX, y = b.scrollTop + e.clientY
-    const move = (m: PointerEvent) => b.scrollTo(x - m.clientX, y - m.clientY)
+    const x = b.scrollLeft + e.clientX / scale.z, y = b.scrollTop + e.clientY / scale.z
+    const move = (m: PointerEvent) => b.scrollTo(x - m.clientX / scale.z, y - m.clientY / scale.z)
     const stop = () => {
       b.removeEventListener('pointermove', move)
       b.removeEventListener('pointerup', stop)
@@ -184,7 +185,7 @@
   /* The frame is the wrapper's, so that nothing of it is left when the video fills the screen. */
   .screen { position: absolute; inset: 2px; background: #000; }
   video { display: block; width: 100%; height: 100%; background: #000; outline: 0; }
-  video:fullscreen { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-shadow: none; object-fit: contain; }
+  video:fullscreen { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-shadow: none; object-fit: contain; }
   video::backdrop { background: #000; }
   .wait { margin: auto; color: #fff; }
   .sorry { margin: auto; padding: 14px 18px; max-width: 90%; text-align: center; overflow-wrap: anywhere; background: var(--face); box-shadow: var(--window); }

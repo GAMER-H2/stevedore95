@@ -131,5 +131,5 @@
   .disks { min-height: 90px; overflow: auto; padding: 5px; } .disks label, .disks p { margin-bottom: 5px; }
   .option { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
   .note { padding: 6px; background: var(--tip); border: 1px solid #000; } ul { margin: 4px 0 0; padding-left: 18px; }
-  @media (max-width: 480px) { .art { display: none; } }
+  :global(.w480) .art { display: none; }
 </style>

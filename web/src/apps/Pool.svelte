@@ -109,5 +109,5 @@
   .disks { flex: 1; min-height: 90px; overflow: auto; padding: 4px; } .item { padding: 2px; }
   .policy { display: flex; gap: 8px; padding: 5px 0; align-items: flex-start; }
   .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
-  @media (max-width: 480px) { .art { display: none; } }
+  :global(.w480) .art { display: none; }
 </style>

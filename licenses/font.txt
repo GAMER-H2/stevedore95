@@ -1,5 +1,9 @@
-The interface font files web/src/ui/ms_sans_serif*.woff2 come from 98.css and are
-based on the FontStruction "MS Sans Serif" by "lou"
-(https://fontstruct.com/fontstructions/show/1384746), licensed under
-Creative Commons Attribution-ShareAlike 3.0
-(http://creativecommons.org/licenses/by-sa/3.0/).
+The interface fonts web/src/ui/fonts/*11*.woff2 are based on the font files of 98.css (kept in
+scripts/fonts), which come from the FontStruction "MS Sans Serif" by "lou"
+(https://fontstruct.com/fontstructions/show/1384746). The missing characters and the fixed-width
+version were added for Stevedore95. All of these are licensed under Creative Commons
+Attribution-ShareAlike 3.0 (http://creativecommons.org/licenses/by-sa/3.0/).
+
+The other sizes in web/src/ui/fonts, and a few characters of the first ones, are drawn from Liberation
+Sans and Liberation Mono by scripts/fonts/make.py. They are licensed under the SIL Open Font License 1.1:
+see liberation-fonts-LICENSE.txt.

@@ -42,5 +42,5 @@
   polyline { fill: none; stroke: #00ff00; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   .y { stroke: #ffff00; stroke-dasharray: 4 2; }
   .totals { display: grid; grid-template-columns: max-content 1fr max-content 1fr; gap: 5px 12px; }
-  @media (max-width: 480px) { .totals { grid-template-columns: max-content 1fr; } }
+  :global(.w480) .totals { grid-template-columns: max-content 1fr; }
 </style>

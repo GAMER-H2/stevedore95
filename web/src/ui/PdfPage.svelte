@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs'
+  import { scale as display } from '../lib/scale.svelte'
   let { doc, n, first, scale, root }: { doc: PDFDocumentProxy; n: number; first: { w: number; h: number }; scale: number; root: HTMLElement } = $props()
   const MAX = 12_000_000 // pixels; more than this fails on phones
   // svelte-ignore state_referenced_locally
@@ -24,7 +25,7 @@
         const v = page.getViewport({ scale: 96 / 72 })
         if (!live) return
         if (v.width !== size.w || v.height !== size.h) size = { w: v.width, h: v.height }
-        const sharp = Math.min(devicePixelRatio, Math.sqrt(MAX / (v.width * s * v.height * s)))
+        const sharp = Math.min(display.u, Math.sqrt(MAX / (v.width * s * v.height * s)))
         const viewport = page.getViewport({ scale: (96 / 72) * s * sharp })
         const canvas = document.createElement('canvas')
         canvas.width = Math.ceil(viewport.width)

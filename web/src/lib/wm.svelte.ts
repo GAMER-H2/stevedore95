@@ -1,5 +1,6 @@
 // The window manager: which windows are open, where, and in what order.
 import type { IconName } from '../ui/icons'
+import { d as px, scale } from './scale.svelte'
 import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, type Side, type Tree } from './tiling'
 
 export type AppName =
@@ -57,7 +58,6 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   health: { title: 'Disk Health', icon: 'disk', w: 360, h: 300, fixed: true },
 }
 
-export const TASKBAR = 30
 export const wm = $state({
   windows: [] as Win[], active: 0, start: false,
   /** Start search: null when closed, or what was typed to open it. */
@@ -65,12 +65,12 @@ export const wm = $state({
   tiling: false,
   tree: null as Tree | null,
   /** The desktop without the taskbar. */
-  area: { x: 0, y: 0, w: innerWidth, h: innerHeight - TASKBAR } as Rect,
+  area: { x: 0, y: 0, w: scale.w, h: scale.h - px(30) } as Rect,
   /** The outline shown while a window is moved or resized. */
   ghost: null as Rect | null,
 })
 
-const tiles = $derived(wm.tiling && wm.area.w >= 700 ? layout(wm.tree, wm.area) : new Map<number, Rect>())
+const tiles = $derived(wm.tiling && wm.area.w >= px(700) ? layout(wm.tree, wm.area) : new Map<number, Rect>())
 /** Where auto-tiling puts a window, or undefined if it floats. */
 export const tileOf = (w: Win): Rect | undefined => tiles.get(w.id)
 export const rectOf = (w: Win): Rect => (w.max ? wm.area : (tiles.get(w.id) ?? { x: w.x, y: w.y, w: w.w, h: w.h }))
@@ -81,11 +81,11 @@ let topZ = 1
 export function open(app: AppName, props: Record<string, any> = {}, over: Partial<Pick<Win, 'title' | 'icon'>> = {}): Win {
   const d = defaults[app]
   const { w: vw, h: vh } = wm.area
-  const w = Math.min(d.w, vw), h = Math.min(d.h, vh)
-  const step = (wm.windows.length % 8) * 24
+  const w = Math.min(px(d.w), vw), h = Math.min(px(d.h), vh)
+  const step = (wm.windows.length % 8) * px(24)
   wm.windows.push({
     id: nextId++, app, title: over.title ?? d.title, icon: over.icon ?? d.icon, props, w, h, z: 0, min: false,
-    max: vw < 700 && !d.fixed, fixed: !!d.fixed, float: !!d.fixed || app === 'job',
+    max: vw < px(700) && !d.fixed, fixed: !!d.fixed, float: !!d.fixed || app === 'job',
     x: Math.max(0, Math.min((vw - w) / 2 - 60 + step, vw - w)), y: Math.max(0, Math.min((vh - h) / 2 - 70 + step, vh - h)),
   })
   const win = wm.windows.at(-1)!
@@ -127,6 +127,19 @@ export function focus(w: Win) {
   retile()
   w.z = ++topZ
   wm.active = w.id
+}
+
+/** After the desktop changed: no window may be out of reach. With grow, the size of everything changed, and windows also have to fit. */
+export function keepInside(grow?: number) {
+  const a = wm.area
+  for (const w of wm.windows) {
+    if (grow) for (const s of ['x', 'y', 'w', 'h'] as const) w[s] = Math.round(w[s] * grow)
+    if (grow) Object.assign(w, { w: Math.min(w.w, a.w), h: Math.min(w.h, a.h), before: undefined })
+    Object.assign(w, {
+      x: Math.max(grow ? 0 : px(60) - w.w, Math.min(w.x, a.w - (grow ? w.w : px(60)))),
+      y: Math.max(0, Math.min(w.y, a.h - (grow ? w.h : px(20)))),
+    })
+  }
 }
 
 function activateTop() {
@@ -198,7 +211,7 @@ export function swapTiles(a: number, b: number) {
 export function resizeBy(w: Win, sign: 1 | -1) {
   if (tileOf(w)) return void (wm.tree = grow(wm.tree!, w.id, sign * 0.05))
   if (w.fixed || w.max) return
-  const width = Math.max(240, Math.min(wm.area.w, w.w + sign * 60)), height = Math.max(140, Math.min(wm.area.h, w.h + sign * 45))
+  const width = Math.max(px(240), Math.min(wm.area.w, w.w + sign * 60)), height = Math.max(px(140), Math.min(wm.area.h, w.h + sign * 45))
   place(w, {
     x: Math.round(Math.max(0, Math.min(wm.area.w - width, w.x - (width - w.w) / 2))), y: Math.round(Math.max(0, Math.min(wm.area.h - height, w.y - (height - w.h) / 2))), w: width, h: height,
   })

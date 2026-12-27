@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appIcon } from '../lib/api'
+  import { d } from '../lib/scale.svelte'
   import Icon from './Icon.svelte'
   let { src, size = 32 }: { src?: string; size?: number } = $props()
   let url = $state<string | null>(null)
@@ -12,7 +13,7 @@
 </script>
 
 {#if url}
-  <img src={url} width={size} height={size} alt="" draggable="false" />
+  <img src={url} width={d(size)} height={d(size)} alt="" draggable="false" />
 {:else}
   <Icon name="crate" {size} />
 {/if}

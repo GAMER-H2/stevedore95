@@ -7,6 +7,7 @@
   import { openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
   import { isAdmin, session } from '../lib/session.svelte'
   import { setTilingPref } from '../lib/shortcuts.svelte'
+  import { scale } from '../lib/scale.svelte'
   import { server } from '../lib/state.svelte'
   import { check, symbols } from '../lib/updates'
   import { close, focus, minimise, openOnce, showDesktop, wm, type Win } from '../lib/wm.svelte'
@@ -68,6 +69,8 @@
   }
   /** The program a window belongs to, if it can be pinned. */
   const programOf = (w: Win) => (w.app === 'terminal' ? (w.props.kind === 'host' ? 'terminal' : '') : w.app === 'explorer' ? 'computer' : w.app === 'browser' ? 'ie' : w.app)
+  /** The Start menu has large icons, if there is room. */
+  const big = $derived(scale.h / scale.k > 450 ? 32 : 16)
   const pinTask = (w: Win) => (programs().some((p) => p.id === programOf(w)) ? [pinItem(programOf(w))] : [])
   const start = () => {
     wm.search = null
@@ -84,10 +87,10 @@
       <div class="side"><span><b>Stevedore</b>95</span></div>
       <div class="entries">
         <button class={{ open: more }} aria-expanded={more} onclick={(e) => (more = (e as unknown as PointerEvent).pointerType === 'mouse' || !more)} onpointerenter={(e) => e.pointerType === 'mouse' && (more = true)}>
-          <Icon name="programs" size={24} /><span class="grow">Programs</span><svg width="4" height="7"><path d="M0 0l4 3.5L0 7z" fill="currentColor" /></svg>
+          <Icon name="programs" size={big} /><span class="grow">Programs</span><svg class="px" width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" fill="currentColor" /></svg>
         </button>
         {#each entries as e, i (i)}
-          {#if e}<button onclick={() => pick(e.run)} onpointerenter={(ev) => ev.pointerType === 'mouse' && (more = false)} oncontextmenu={(ev) => (e.id ? showMenu(ev, [{ label: 'Open', bold: true, run: () => pick(e.run) }, null, pinItem(e.id)]) : ev.preventDefault())}><Icon name={e.icon} size={24} />{e.label}</button>{:else}<hr />{/if}
+          {#if e}<button onclick={() => pick(e.run)} onpointerenter={(ev) => ev.pointerType === 'mouse' && (more = false)} oncontextmenu={(ev) => (e.id ? showMenu(ev, [{ label: 'Open', bold: true, run: () => pick(e.run) }, null, pinItem(e.id)]) : ev.preventDefault())}><Icon name={e.icon} size={big} />{e.label}</button>{:else}<hr />{/if}
         {/each}
       </div>
       {#if more}
@@ -105,7 +108,7 @@
     </nav>
   {/if}
   {#if wm.search !== null}<StartSearch />{/if}
-  <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={start}><img src="/icon.svg" width="18" height="18" alt="" /><b>Start</b></button>
+  <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={start}><Icon name="logo" /><b>Start</b></button>
   <div class="sep"></div>
   {#if pins().length}
     <div class="pins" role="toolbar" aria-label="Pinned programs">
@@ -129,25 +132,25 @@
     title={s ? `CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s\n${day} (server time)` : ''}>
     {#if s}
       {#each [['CPU', cpu], ['RAM', ram], ['HDD', disk]] as [name, value] (name)}
-        <span class="stat"><span class="name">{name}</span><span class={['meter', { hot: Number(value) >= 90 }]}><i style:height="{value}%"></i></span><span class="num">{value}%</span></span>
+        <span class="stat"><span class="name">{name}</span><span class={['meter', { hot: Number(value) >= 90 }]}><i style:height="{value}%"></i></span><span class="num fixed" data-room="100%">{value}%</span></span>
       {/each}
-      {#if s.temp}<span class="temp">{Math.round(s.temp)}°C</span>{/if}
+      {#if s.temp}<span class="temp fixed" data-room="00°C">{Math.round(s.temp)}°C</span>{/if}
       <span class="sep"></span>
     {/if}
     {#if shownDate}<span class="date">{shownDate}</span>{/if}
-    <span class="clock">{clock}</span>
+    <span class="clock">{#each clock as c, i (i)}{#if c >= '0' && c <= '9'}<span class="fixed digit" data-room="0">{c}</span>{:else}{c}{/if}{/each}</span>
   </button>
   </div>
 </footer>
 
 <style>
-  footer { position: fixed; inset: auto 0 0; height: var(--taskbar); z-index: 80000; display: flex; align-items: center; gap: 3px; padding: 4px 3px 2px; background: var(--face); box-shadow: inset 0 1px var(--light), inset 0 2px var(--hi); }
+  footer { position: absolute; inset: auto 0 0; height: var(--taskbar); z-index: 80000; display: flex; align-items: center; gap: 3px; padding: 4px 3px 2px; background: var(--face); box-shadow: inset 0 1px var(--light), inset 0 2px var(--hi); }
   .startbtn { min-width: 0; padding: 2px 6px 2px 4px; height: 22px; }
-  .startbtn.on { padding: 3px 5px 1px 5px; }
+  .startbtn.on { padding: 3px calc(6px - 1px) 1px calc(4px + 1px); }
   .pins { display: flex; flex: none; } .pins button.tool, .pins button.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; }
   .tasks { align-self: stretch; align-items: center; flex: 1; min-width: 0; display: flex; gap: 3px; }
   .task { flex: 0 1 160px; min-width: 24px; justify-content: flex-start; padding: 2px 5px; height: 22px; overflow: hidden; }
-  .task.on { font-weight: 700; padding: 3px 4px 1px 6px; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
+  .task.on { font-weight: 700; padding: 3px calc(5px - 1px) 1px calc(5px + 1px); background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
   .task span { overflow: hidden; text-overflow: ellipsis; }
   .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px 0 5px; gap: 9px; box-shadow: none; }
   .notify { display: flex; flex: none; height: 22px; box-shadow: var(--thin); }
@@ -155,21 +158,23 @@
   .notify .sep { flex: none; align-self: center; height: 14px; margin: 0; }
   .notify button, .notify button:not(:disabled):active { background: none; }
   .stat { display: flex; align-items: center; gap: 3px; }
-  .num { min-width: 25px; text-align: left; }
+  /* As wide as the widest text it can have, so that nothing moves when the numbers change. */
+  .fixed { display: inline-grid; text-align: left; } .fixed::after { content: attr(data-room); height: 0; overflow: hidden; visibility: hidden; } .digit { justify-items: center; }
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }
   .meter i { width: 100%; background: #00ff00; } .meter.hot i { background: #ff0000; }
   .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }
-  .clock { min-width: 30px; text-align: right; } .date, .clock { white-space: nowrap; }
+  .clock { white-space: pre; } .date, .clock { white-space: nowrap; }
   .start { position: absolute; width: 208px; left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
   .side { width: 22px; background: linear-gradient(#000080, #1084d0); position: relative; }
   .side span { position: absolute; left: 2px; bottom: 6px; writing-mode: vertical-rl; rotate: 180deg; color: #fff; font: 17px Arial, sans-serif; letter-spacing: -.5px; }
   .entries { flex: 1; min-width: 0; }
   .entries button { overflow: hidden; }
-  .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; box-shadow: none; outline: 0; min-height: 32px; padding: 3px 10px 3px 6px; gap: 9px; }
+  .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; box-shadow: none; outline: 0; min-height: 36px; padding: 2px 10px 2px 6px; gap: 9px; }
+  :global(.h450) .entries button { min-height: 22px; }
   .programs button { min-height: 22px; padding: 3px 18px 3px 6px; }
   .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: #fff; }
-  .programs { position: absolute; left: calc(100% - 4px); top: 0; min-width: 160px; padding: 3px; box-shadow: var(--window); max-height: calc(100vh - 60px); overflow-y: auto; }
-  @media (max-height: 700px) { .programs { top: auto; bottom: 0; } }
-  @media (max-width: 760px) { .name, .num, .temp, .date { display: none; } .tray { gap: 5px; } .task span { display: none; } .task { flex-basis: 26px; } }
-  @media (max-width: 420px) { .programs { left: 60px; } }
+  .programs { position: absolute; left: calc(100% - 4px); top: 0; min-width: 160px; padding: 3px; box-shadow: var(--window); max-height: calc(var(--vh) - 60px); overflow-y: auto; }
+  :global(.h700) .programs { top: auto; bottom: 0; }
+  :global(.w760) .name, :global(.w760) .num, :global(.w760) .temp, :global(.w760) .date { display: none; } :global(.w760) .tray { gap: 5px; } :global(.w760) .task span { display: none; } :global(.w760) .task { flex-basis: 26px; }
+  :global(.w420) .programs { left: 60px; }
 </style>

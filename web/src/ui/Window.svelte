@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Component } from 'svelte'
+  import { d, scale } from '../lib/scale.svelte'
   import { server } from '../lib/state.svelte'
   import { layout, moveEdge, type Rect } from '../lib/tiling'
   import { close, focus, minimise, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
@@ -10,6 +11,7 @@
 
   const tile = $derived(tileOf(win))
   const rect = $derived(tile ?? win)
+  const whole = Math.round // so that the contents stay sharp
   const outline = $derived(server.settings?.windowDrag !== 'full')
   /** How far a tile is being dragged from its place, with "show contents" on. */
   let shift = $state<[number, number] | null>(null)
@@ -22,7 +24,7 @@
     let moved = false
     el.setPointerCapture(e.pointerId)
     const onMove = (m: PointerEvent) => {
-      const dx = m.clientX - sx, dy = m.clientY - sy
+      const dx = (m.clientX - sx) / scale.z, dy = (m.clientY - sy) / scale.z
       if (!moved && Math.hypot(dx, dy) < 3) return // just a click
       moved = true
       move(dx, dy, m)
@@ -71,7 +73,8 @@
     track(e, (dx, dy, m) => {
       over = wm.windows.find((w) => {
         const r = w.id !== win.id && !w.min && tileOf(w)
-        return r && m.clientX >= r.x && m.clientX < r.x + r.w && m.clientY >= r.y && m.clientY < r.y + r.h
+        const x = m.clientX / scale.z, y = m.clientY / scale.z
+        return r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
       })
       if (!outline) shift = [dx, dy]
       wm.ghost = over ? tileOf(over)! : outline ? { ...from, x: from.x + dx, y: from.y + dy } : null
@@ -87,14 +90,14 @@
     let to = from
     track(e, (dx, dy) => {
       to = { ...from }
-      if (dir.includes('e')) to.w = Math.max(240, from.w + dx)
-      if (dir.includes('s')) to.h = Math.max(140, from.h + dy)
+      if (dir.includes('e')) to.w = Math.max(d(240), from.w + dx)
+      if (dir.includes('s')) to.h = Math.max(d(140), from.h + dy)
       if (dir.includes('w')) {
-        to.w = Math.max(240, from.w - dx)
+        to.w = Math.max(d(240), from.w - dx)
         to.x = from.x + from.w - to.w
       }
       if (dir.includes('n')) {
-        to.h = Math.max(140, Math.min(from.y + from.h, from.h - dy))
+        to.h = Math.max(d(140), Math.min(from.y + from.h, from.h - dy))
         to.y = from.y + from.h - to.h
       }
       if (outline) wm.ghost = to
@@ -123,24 +126,24 @@
   class={['window', { max: win.max }]} role="dialog" aria-label={win.title} tabindex="-1"
   style:display={win.min ? 'none' : 'flex'} style:z-index={shift ? 3e6 : tile && !win.max ? win.z : win.z + 1e6}
   style:translate={shift ? `${shift[0]}px ${shift[1]}px` : null}
-  style:left="{rect.x}px" style:top="{rect.y}px" style:width="{rect.w}px" style:height="{rect.h}px"
+  style:left="{whole(rect.x)}px" style:top="{whole(rect.y)}px" style:width="{whole(rect.w)}px" style:height="{whole(rect.h)}px"
   onpointerdowncapture={() => !active && focus(win)}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class={['title', { active }]} onpointerdown={drag} ondblclick={(e) => !win.fixed && !(e.target as HTMLElement).closest('button') && (win.max = !win.max)}>
     <Icon name={win.icon} />
     <span>{win.title}</span>
-    <button aria-label="Minimise" onclick={() => minimise(win)}><svg width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
+    <button aria-label="Minimise" onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
     {#if !win.fixed}
       <button aria-label={win.max ? 'Restore' : 'Maximise'} onclick={() => (win.max = !win.max)}>
         {#if win.max}
-          <svg width="8" height="9"><path fill-rule="evenodd" d="M2 0h6v6H6v3H0V3h2zM3 2v1h3v2h1V2zM1 5v3h4V5z" /></svg>
+          <svg class="px" width="8" height="9"><path fill-rule="evenodd" d="M2 0h6v6H6v3H0V3h2zM3 2v1h3v2h1V2zM1 5v3h4V5z" /></svg>
         {:else}
-          <svg width="9" height="9"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 2v6h7V2z" /></svg>
+          <svg class="px" width="9" height="9"><path fill-rule="evenodd" d="M0 0h9v9H0zM1 2v6h7V2z" /></svg>
         {/if}
       </button>
     {/if}
-    <button class="x" aria-label="Close" onclick={() => close(win)}><svg width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button>
+    <button class="x" aria-label="Close" onclick={() => close(win)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button>
   </div>
   <div class="content"><Content {win} {...win.props} /></div>
   {#if !win.fixed && !win.max}

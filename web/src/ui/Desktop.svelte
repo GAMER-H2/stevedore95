@@ -37,8 +37,9 @@
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container } from '../lib/types'
   import { play, preload } from '../lib/sounds.svelte'
+  import { d, scale } from '../lib/scale.svelte'
   import { onKey } from '../lib/shortcuts.svelte'
-  import { TASKBAR, open, openOnce, setTiling, tileOf, wm, type AppName } from '../lib/wm.svelte'
+  import { keepInside, open, openOnce, setTiling, tileOf, wm, type AppName } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
   import Background from './Background.svelte'
   import ContextMenu from './ContextMenu.svelte'
@@ -56,9 +57,9 @@
   // xterm is large, so it only loads with the first terminal.
   const terminal = () => import('../apps/Terminal.svelte')
 
-  const CW = 82, CH = 84
-  let width = $state(innerWidth)
-  let height = $state(innerHeight)
+  const CW = $derived(d(82)), CH = $derived(d(84))
+  const width = $derived(scale.w)
+  const height = $derived(scale.h)
   let selected = $state('')
   let drag = $state<{ id: string; dx: number; dy: number } | null>(null)
 
@@ -80,7 +81,7 @@
     return `The server will ${s.power.action === 'reboot' ? 'restart' : 'shut down'} at ${at}. Save your work. To stop it, run "sudo shutdown -c" in a terminal.`
   })
   const cols = $derived(Math.max(1, Math.floor(width / CW)))
-  const rows = $derived(Math.max(1, Math.floor((height - TASKBAR) / CH)))
+  const rows = $derived(Math.max(1, Math.floor((height - d(30)) / CH)))
   const cells = $derived(layout(items.map((i) => i.id), server.positions, cols, rows))
 
   function press(e: PointerEvent, item: Item) {
@@ -91,7 +92,7 @@
     const from = cells[item.id]!
     el.setPointerCapture(e.pointerId)
     const move = (m: PointerEvent) => {
-      const dx = m.clientX - sx, dy = m.clientY - sy
+      const dx = (m.clientX - sx) / scale.z, dy = (m.clientY - sy) / scale.z
       if (drag || Math.hypot(dx, dy) > 5) drag = { id: item.id, dx, dy }
     }
     const stop = (up: PointerEvent) => {
@@ -133,7 +134,15 @@
     ])
 
   $effect(() => {
-    wm.area = { x: 0, y: 0, w: width, h: height - TASKBAR }
+    wm.area = { x: 0, y: 0, w: width, h: height - d(30) }
+    untrack(keepInside)
+  })
+  let k = scale.k
+  $effect(() => {
+    const to = scale.k, from = k
+    void scale.line
+    k = to
+    untrack(() => keepInside(to / from))
   })
   $effect(() => {
     const on = !!server.settings?.tiling
@@ -161,8 +170,6 @@
   })
 </script>
 
-<svelte:window bind:innerWidth={width} bind:innerHeight={height} />
-
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="desktop pattern-{server.settings?.pattern ?? 'none'}" style:background-color={server.settings?.background}
   onpointerdown={(e) => e.target === e.currentTarget && ((selected = ''), (wm.active = 0))}
@@ -181,7 +188,7 @@
         {#if c}
           <AppIcon src={c.icon} />
           {#if c.web}<span class="arrow"><Icon name="link" size={32} /></span>{/if}
-          {#if c.state === 'running' && c.health === 'unhealthy'}<span class="badge"><Icon name="warning" size={14} /></span>
+          {#if c.state === 'running' && c.health === 'unhealthy'}<span class="badge"><Icon name="warning" size={16} /></span>
           {:else if c.state !== 'running'}<span class="badge stop"></span>
           {/if}
         {:else}<Icon name={item.icon!} size={32} />{/if}
@@ -214,9 +221,9 @@
 
 <style>
   .desktop { position: absolute; inset: 0 0 var(--taskbar); overflow: hidden; }
-  .pattern-dots { background-image: radial-gradient(#0004 1px, transparent 1px); background-size: 8px 8px; }
-  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: 32px 32px; background-position: 0 0, 16px 16px; }
-  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: 32px 16px, 32px 32px, 32px 32px; background-position: 0 0, 0 0, 16px 16px; }
+  .pattern-dots { background-image: conic-gradient(from 90deg at 1px 1px, transparent 270deg, #0005 0); background-size: calc(8px * var(--glyph)) calc(8px * var(--glyph)); }
+  .pattern-tiles { background-image: linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%), linear-gradient(45deg, #0002 25%, transparent 25% 75%, #0002 75%); background-size: calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
+  .pattern-bricks { background-image: linear-gradient(#0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px), linear-gradient(90deg, #0003 1px, transparent 1px); background-size: calc(32px * var(--glyph)) calc(16px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)), calc(32px * var(--glyph)) calc(32px * var(--glyph)); background-position: 0 0, 0 0, calc(16px * var(--glyph)) calc(16px * var(--glyph)); }
   .windows { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .windows > :global(.window) { pointer-events: auto; }
   .ghost { position: absolute; z-index: 4000000; pointer-events: none; padding: 4px; background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }

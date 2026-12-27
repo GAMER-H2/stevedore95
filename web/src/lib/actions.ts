@@ -21,7 +21,7 @@ export async function launch(c: Container) {
 }
 
 export const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: `${c.title} Properties` }, 'name')
-export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: `${c.title} - Log`, icon: 'notepad' })
+export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: `${c.title} - Log` })
 export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: `${c.title} - Terminal` })
 export const editStack = (name: string) => openOnce('compose', { name }, { title: `${name} - Compose Editor` }, 'name')
 export const stackOf = (c: Container) => server.stacks.find((s) => s.name === c.stack)

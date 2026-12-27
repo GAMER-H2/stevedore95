@@ -116,7 +116,7 @@
   <button class="tool" disabled={!future.length} onclick={() => step(false)}>Forward</button>
   <button class="tool" onclick={load}>Refresh</button>
   <button class="tool" onclick={() => go('')}>Home</button>
-  <span class="grow"></span><span class={['throb', { busy: loading || busy }]}><Icon name="ie" size={24} /></span>
+  <span class="grow"></span><span class={['throb', { busy: loading || busy }]}><Icon name="ie" size={32} /></span>
 </div>
 <form class="row address" onsubmit={navigate}><label for="ad{win.id}">Address</label><input id="ad{win.id}" class="grow" type="text" bind:value={address} spellcheck="false" /><button style="min-width: 40px">Go</button></form>
 
@@ -225,6 +225,6 @@
   .buy { font: 700 15px Arial, sans-serif; color: #fff; background: #ff6600; padding: 6px 16px; margin: 4px 6px; } .free { color: #cc0000; font-size: 18px; }
   pre { overflow: auto; background: #000; color: #00ff00; padding: 8px; font: 12px 'Courier New', monospace; } summary { color: #0000ff; }
   footer { text-align: center; color: #fff; padding-top: 6px; } footer a { color: #66ffff; } .counter { background: #000; color: #ff3300; font: 700 16px 'Courier New', monospace; letter-spacing: 3px; padding: 1px 4px; border: 2px inset #808080; }
-  @media (max-width: 620px) { .cols { flex-direction: column; } nav { width: 100%; } main { width: 100%; } }
+  :global(.w620) .cols { flex-direction: column; } :global(.w620) nav { width: 100%; } :global(.w620) main { width: 100%; }
   @media (prefers-reduced-motion: reduce) { .ticker span { animation: none; padding-left: 6px; } .throb.busy :global(svg) { animation: none; } }
 </style>

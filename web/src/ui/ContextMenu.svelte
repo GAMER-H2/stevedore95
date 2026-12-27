@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { scale } from '../lib/scale.svelte'
   import { menu, type MenuItem } from './menu.svelte'
   let el = $state<HTMLElement>()
   let pos = $state({ x: 0, y: 0 })
   $effect(() => {
     if (!menu.items || !el) return
-    pos = { x: Math.max(0, Math.min(menu.x, innerWidth - el.offsetWidth)), y: Math.max(0, menu.y + el.offsetHeight > innerHeight ? Math.min(menu.y, innerHeight) - el.offsetHeight : menu.y) }
+    pos = { x: Math.max(0, Math.min(menu.x, scale.w - el.offsetWidth)), y: Math.max(0, menu.y + el.offsetHeight > scale.h ? Math.min(menu.y, scale.h) - el.offsetHeight : menu.y) }
     el.querySelector('button')?.focus()
   })
   function pick(i: MenuItem) {

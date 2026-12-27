@@ -1,13 +1,17 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { FitAddon } from '@xterm/addon-fit'
   import { Terminal } from '@xterm/xterm'
   import '@xterm/xterm/css/xterm.css'
   import { q, ticket } from '../lib/api'
+  import { d, scale } from '../lib/scale.svelte'
   import { close, wm, type Win } from '../lib/wm.svelte'
   let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade'; id?: string; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
+  let full = $state(false) // there is something to scroll
   let term: Terminal
+  let refit = () => {}
   let ws: WebSocket | undefined
   let gone = false
   let typed = false // since connecting
@@ -37,16 +41,42 @@
     }
   }
 
+  // The terminal measures in browser pixels, so it is kept out of the page's own scaling.
+  const font = () => ({ fontFamily: `"W95 Mono ${scale.em}", "DejaVu Sans Mono", Menlo, Consolas, monospace`, fontSize: 11 * scale.k * scale.z })
+  /** Letters are measured once, so their font has to be there. */
+  const loaded = (f: ReturnType<typeof font>) => Promise.all(['', 'bold '].map((w) => document.fonts.load(`${w}${f.fontSize}px ${f.fontFamily}`, 'W█'))).catch(() => {})
+
   $effect(() => {
+    let stop: (() => void) | undefined
+    const f = untrack(font)
+    loaded(f).then(() => gone || (stop = start(f)))
+    return () => {
+      gone = true
+      stop?.()
+    }
+  })
+  $effect(() => {
+    const f = font()
+    if (term) loaded(f).then(() => gone || (Object.assign(term.options, f), refit()))
+  })
+
+  function start(f: ReturnType<typeof font>) {
     term = new Terminal({
-      fontFamily: '"Lucida Console", Menlo, Consolas, "DejaVu Sans Mono", monospace', fontSize: 13, cursorBlink: true, scrollback: 10000,
+      ...f, cursorBlink: true, scrollback: 10000,
       convertEol: kind === 'logs', disableStdin: kind === 'logs',
-      theme: { background: '#000000', foreground: '#c0c0c0', cursor: '#c0c0c0', selectionBackground: '#0000aa' },
+      // The colours of DOS.
+      theme: {
+        background: '#000000', foreground: '#c0c0c0', cursor: '#c0c0c0', selectionBackground: '#0000aa',
+        black: '#000000', red: '#c00000', green: '#00a800', yellow: '#a87000', blue: '#3a5fd9', magenta: '#a800a8', cyan: '#00a8a8', white: '#c0c0c0',
+        brightBlack: '#808080', brightRed: '#ff5555', brightGreen: '#55ff55', brightYellow: '#ffff55', brightBlue: '#7a96ff', brightMagenta: '#ff55ff', brightCyan: '#55ffff', brightWhite: '#ffffff',
+      },
+      overviewRuler: { width: d(16) * scale.z },
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(el)
-    fit.fit()
+    refit = () => el?.offsetWidth && fit.fit()
+    refit()
     const enc = new TextEncoder()
     term.onData((d) => {
       if (kind === 'logs' || ws?.readyState !== WebSocket.OPEN) return
@@ -54,28 +84,37 @@
       if (!d.startsWith('\x1b')) typed = true
       ws.send(enc.encode(d))
     })
+    term.onRender(() => (full = term.buffer.active.baseY > 0))
     term.onResize(({ cols, rows }) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ cols, rows })))
-    const ro = new ResizeObserver(() => el.offsetWidth && fit.fit())
+    const ro = new ResizeObserver(refit)
     ro.observe(el)
     connect()
+    if (wm.active === win.id) term.focus()
     return () => {
-      gone = true
       ro.disconnect()
       ws?.close()
       term.dispose()
     }
-  })
+  }
   $effect(() => {
     if (wm.active === win.id) term?.focus()
   })
 </script>
 
-<div class="term" bind:this={el}></div>
+<div class={['term', { full }]}><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div></div>
 {#if ended}
   <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>Reconnect</button></div>
 {/if}
 
 <style>
-  .term { flex: 1; min-height: 0; background: #000; box-shadow: var(--sunken); padding: 4px; }
-  .term :global(.xterm) { height: 100%; }
+  .term { flex: 1; min-height: 0; background: #000; box-shadow: var(--sunken); padding: 3px 2px 2px 4px; overflow: hidden; display: flex; }
+  /* The size is measured here, without the space around it. */
+  .fit { flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+  .term :global {
+    .xterm { height: 100%; }
+    .scrollbar.vertical { opacity: 1 !important; pointer-events: auto !important; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px !important; }
+    .scrollbar.vertical > .slider { background: var(--face) !important; box-shadow: var(--raised); }
+    .shadow { display: none !important; }
+  }
+  .term:not(.full) :global(.slider) { display: none; }
 </style>

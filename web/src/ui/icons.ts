@@ -45,6 +45,7 @@ const art = {
   update: screen + p(T, 'M7 6h18v13H7z') + p(K, 'M10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(Y, 'M15 7h2v1h1v1h1v1h1v1h1v2h-3v5h-4v-5h-3v-2h1v-1h1V9h1V8h1z'),
   updated: screen + p(T, 'M7 6h18v13H7z') + p(K, 'M10 22h12v3H10zM6 25h20v3H6z') + p(G, 'M11 22h10v3H11zM7 26h18v1H7z') + p(E, 'M9 11h3v2h2v2h2v-2h2v-2h2V9h3v3h-2v2h-2v2h-2v2h-3v-2h-2v-2H9z'),
   newSelf: p(K, 'M2 14h28v12h-2v2H4v-2H2zM5 5h7v10H5zM13 5h7v10h-7zM21 5h7v10h-7z') + p(D, 'M4 16h24v8H4z') + p('#c00000', 'M4 24h24v2H4z') + p('#ff5a3c', 'M6 6h5v8H6z') + p('#ffd21f', 'M14 6h5v8h-5z') + p('#2fa84f', 'M22 6h5v8h-5z') + newer,
+  logo: p('#000', 'M2 14h28v12h-2v2H4v-2H2z') + p('#808080', 'M4 16h24v8H4z') + p('#c00000', 'M4 24h24v2H4z') + p('#000', 'M5 5h7v10H5zM13 5h7v10h-7zM21 5h7v10h-7z') + p('#ff5a3c', 'M6 6h5v8H6z') + p('#ffd21f', 'M14 6h5v8h-5z') + p('#2fa84f', 'M22 6h5v8h-5z') + p('#fff', 'M6 6h1v7H6zM14 6h1v7h-1zM22 6h1v7h-1zM4 16h24v1H4z'),
   up: folder + p(F, 'M16 13l6 6h-4v5h-4v-5h-4z'),
   link: p(K, 'M0 20h12v12H0z') + p(W, 'M1 21h10v10H1z') + p(K, 'M4 22h6v6H9v-3H8v1H7v1H6v3H3v-3h1v-2h1v-1h1v-1H4z'),
 }
