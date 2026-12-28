@@ -121,7 +121,7 @@ func (t *Tool) programs(args []string) error {
 func (t *Tool) describe(m store.Manifest, scripts []programs.Script, account string) {
 	kind := "has a window on the desktop"
 	if m.Theme != nil {
-		kind = "adds a look for the desktop, which every user can pick in Settings > Theme"
+		kind = "adds a look for the desktop, which every user can pick in Settings > Appearance"
 	} else if m.Terminal != "" {
 		kind = "runs in a terminal window: " + m.Terminal
 	} else if m.Graphical != "" {

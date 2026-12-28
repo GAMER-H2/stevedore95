@@ -1,0 +1,110 @@
+# Guide
+
+- [Installing without internet](#installing-without-internet)
+- [Ports and HTTPS](#ports-and-https)
+- [Accounts](#accounts)
+- [Disks](#disks)
+- [File sharing](#file-sharing)
+- [Backups](#backups)
+- [Updates](#updates)
+- [Graphical programs](#graphical-programs)
+- [Sounds](#sounds)
+
+## Installing without internet
+
+1. On any computer, download the installer for the server's processor:
+   [Intel or AMD](https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95-offline-amd64.tar.gz), or
+   [ARM](https://github.com/GAMER-H2/stevedore95/releases/latest/download/stevedore95-offline-arm64.tar.gz) such as a Raspberry Pi. It is about 100 MB and contains Docker.
+2. Copy the file to a USB stick as it is. Nothing needs to be unpacked.
+3. Put the stick into the server and find its name with `lsblk`. It is the partition with the size of your stick, such as `sdb1`.
+4. Run these, with that name instead of `sdb1`:
+
+   ```
+   sudo mount -o ro /dev/sdb1 /mnt
+   tar -xzf /mnt/stevedore95-offline-*.tar.gz -C ~
+   sudo umount /mnt
+   sudo ~/stevedore95/install.sh
+   ```
+
+A newer offline installer updates Stevedore95 in the same way. The app store needs internet, because apps are downloaded when you add them. Docker from the stick gets no updates: once the server is online, tick *Let Docker get updates* in the Setup Wizard.
+
+If the installer says that `iptables` is missing, install that package from the USB stick or DVD of your Linux.
+
+## Ports and HTTPS
+
+Run `sudo systemctl edit stevedore95`, add these lines, and restart with `sudo stevedore95 restart`:
+
+```
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/stevedore95 -listen :9595
+```
+
+For HTTPS, add `-tls-cert FILE -tls-key FILE` to the last line, or put Stevedore95 behind an HTTPS proxy. Updates keep these changes.
+
+## Accounts
+
+The first account is the owner. Add others in Settings > Accounts.
+
+| | Limited user | Admin | Owner |
+| --- | --- | --- | --- |
+| Open apps, own desktop and password | yes | yes | yes |
+| Start, stop and restart apps | if allowed | yes | yes |
+| Files | only folders they were given | all | all |
+| Everything else on the server | no | yes | yes |
+| Make or remove admins, unlock erasing disks | no | no | yes |
+
+Admins have a terminal on the server, so only make people admins if you trust them with the whole machine.
+
+Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore95 password NAME` sets a new one.
+
+## Disks
+
+Everything is in **My Computer**. What it needs (mergerfs, mdadm, SnapRAID) is installed when you first use it.
+
+| | Space | When a disk fails | Existing files | Good for |
+| --- | --- | --- | --- | --- |
+| **Merged drive** ([mergerfs](https://github.com/trapexit/mergerfs)) | all of it | the files on that disk are lost | stay | using several disks as one folder |
+| **Merged drive with [SnapRAID](https://www.snapraid.it)** | minus one or more disks | files come back as they were at the last nightly update | stay, except on the protection disk | films, music, photos |
+| **RAID 1, 5, 6, 10** | minus one or more disks; the smallest counts | everything keeps working | erased | documents, apps, databases |
+
+- **None of these is a backup.** A deleted file is gone from RAID at once.
+- **Erasing is locked.** The owner unlocks it at the bottom of My Computer, and the name of the disk still has to be typed. Merging, mounting, sharing and backups never erase a disk.
+- With SnapRAID, files added since the last update aren't protected. An update stops if many files disappeared, so that a mistake isn't made permanent.
+- Mounts are lines in `/etc/fstab` marked `# Managed by Stevedore95`. The original is kept as `/etc/fstab.before-stevedore95`.
+- The server starts even if a disk is missing.
+- ZFS pools are shown, but not managed.
+
+## File sharing
+
+Open **File Sharing** in the Start menu and pick a folder. It shows how to open it on Windows, Mac and Linux. People log in with their Stevedore95 name and password, and get the folders they have on the desktop. A folder can also be open to everyone.
+
+Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba server is running, it asks before it takes over. Never forward port 445 to the internet.
+
+## Backups
+
+**Of this server:** pick folders, a destination and a schedule. A backup is one plain copy, or dated versions where unchanged files take no extra space. Both are normal files. A backup waits if its disk or computer isn't there.
+
+**Of your other computers:** each gets a private space with its own login, and an alert if it hasn't backed up for a while. The steps are shown for Time Machine on a Mac, File History, Kopia and Veeam Agent on Windows, and Kopia on Linux. *Protected copies* keeps dated copies that the computer can't change. Real Macs and Windows computers haven't been tested yet.
+
+## Updates
+
+**Updater** looks for updates every 4 hours, or as often as you like, and installs nothing by itself.
+
+- **Stevedore95:** your apps keep running. If the new version doesn't start, the old one comes back.
+- **Apps:** gets their newest Docker images.
+- **System:** runs apt, [Nala](https://github.com/volitank/nala) or aptitude in a window. It goes on if you close the window.
+- **Programs and themes:** gets them from their addresses again.
+
+## Graphical programs
+
+Type the name of a program in the Terminal, and its window opens on the desktop. **Viewer** lists what is running and can start programs too. Over SSH, use `stevedore95 run NAME`. The first time, the desktop offers to install what this needs.
+
+- Programs keep running when you close the browser. Only admins see them.
+- 3D is slow, and programs that need Wayland won't start.
+- If the desktop is open in several places, sound plays in the one you used last.
+- Programs started with `sudo` are silent, unless you use `sudo --preserve-env=PULSE_SERVER`.
+
+## Sounds
+
+Stevedore95 comes without sounds. Add your own in Settings > Sounds, or a whole folder with `sudo stevedore95 sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events by themselves.

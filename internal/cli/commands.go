@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -11,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"golang.org/x/term"
 )
 
@@ -99,6 +102,7 @@ type updater struct {
 		Newer                bool
 	}
 	Packages   []struct{ Security bool }
+	Programs   []programs.Update
 	PackagesAt time.Time
 	Reboot     bool
 }
@@ -206,6 +210,9 @@ func updates(u updater, a apps) string {
 	}
 	if n > 0 {
 		out = append(out, count(n, "app", "apps"))
+	}
+	if len(u.Programs) > 0 {
+		out = append(out, count(len(u.Programs), "program or theme", "programs and themes"))
 	}
 	if len(u.Packages) > 0 {
 		out = append(out, count(len(u.Packages), "system package", "system packages"))
@@ -417,7 +424,7 @@ func (t *Tool) update(args []string) error {
 		return err
 	}
 	if look {
-		for _, p := range []string{"/api/updater/packages", "/api/updates"} {
+		for _, p := range []string{"/api/updater/packages", "/api/updates", "/api/updater/programs"} {
 			if err := t.call("POST", p, nil, nil); err != nil {
 				fmt.Fprintln(t.Err, err)
 			}
@@ -430,7 +437,7 @@ func (t *Tool) update(args []string) error {
 	if look {
 		a, _ := t.load()
 		if t.json {
-			return t.show(map[string]any{"stevedore95": u.Release, "packages": len(u.Packages), "apps": slices.DeleteFunc(a.Stacks, func(s stack) bool { return !s.Update })})
+			return t.show(map[string]any{"stevedore95": u.Release, "packages": len(u.Packages), "programs": u.Programs, "apps": slices.DeleteFunc(a.Stacks, func(s stack) bool { return !s.Update })})
 		}
 		new := u.Release != nil && u.Release.Newer
 		fmt.Fprintln(t.Out, "Stevedore95:", u.Version, yes(!new, "is the newest version"))
@@ -446,6 +453,14 @@ func (t *Tool) update(args []string) error {
 		fmt.Fprintln(t.Out, "Apps:", cmp.Or(strings.Join(names, ", "), "no updates"))
 		if len(names) > 0 {
 			fmt.Fprintln(t.Out, "  Install them with: sudo stevedore95 apps update --all")
+		}
+		names = names[:0]
+		for _, p := range u.Programs {
+			names = append(names, p.ID+" "+p.To)
+		}
+		fmt.Fprintln(t.Out, "Programs and themes:", cmp.Or(strings.Join(names, ", "), "no updates"))
+		if len(names) > 0 {
+			fmt.Fprintln(t.Out, "  Install them with: sudo stevedore95 programs update NAME, or themes update NAME")
 		}
 		fmt.Fprintln(t.Out, "System packages:", len(u.Packages))
 		if len(u.Packages) > 0 && u.Command != "" {
@@ -489,7 +504,7 @@ func (t *Tool) users(args []string) error {
 	}
 	rows := [][]string{{"NAME", "TYPE"}}
 	for _, u := range list {
-		rows = append(rows, []string{cmp.Or(u.Name, "(no name yet)"), u.Role})
+		rows = append(rows, []string{u.Name, u.Role})
 	}
 	t.table(rows)
 	return nil
@@ -540,5 +555,42 @@ func root() error {
 	if os.Geteuid() != 0 {
 		return apiError{403, "this needs sudo"}
 	}
+	return nil
+}
+
+func (t *Tool) sounds(args []string) error {
+	if len(args) != 1 {
+		return usage("which folder?")
+	}
+	if err := root(); err != nil {
+		return err
+	}
+	added, err := t.Sounds(args[0])
+	for _, name := range added {
+		fmt.Fprintln(t.Out, "Added", name)
+	}
+	return err
+}
+
+// api passes a request on as it is.
+func (t *Tool) api(args []string) error {
+	if len(args) < 2 || len(args) > 3 || !strings.HasPrefix(args[1], "/api/") {
+		return usage("give a method and an address, such as: GET /api/stats")
+	}
+	var in json.RawMessage
+	if len(args) == 3 {
+		if in = json.RawMessage(args[2]); !json.Valid(in) {
+			return usage("this isn't JSON: " + args[2])
+		}
+	}
+	var out json.RawMessage
+	if err := t.call(strings.ToUpper(args[0]), args[1], in, &out); err != nil {
+		return err
+	}
+	var b bytes.Buffer
+	if err := json.Indent(&b, out, "", "  "); err != nil {
+		return err
+	}
+	fmt.Fprintln(t.Out, strings.TrimSpace(b.String()))
 	return nil
 }

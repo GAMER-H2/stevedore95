@@ -3,11 +3,11 @@
   import { get } from './lib/api'
   import { booting } from './lib/reload'
   import { session } from './lib/session.svelte'
-  import Boot from './ui/Boot.svelte'
-  import Desktop from './ui/Desktop.svelte'
-  import Dialogs from './ui/Dialogs.svelte'
-  import Leaving from './ui/Leaving.svelte'
-  import Login from './ui/Login.svelte'
+  import Boot from './desktop/Boot.svelte'
+  import Desktop from './desktop/Desktop.svelte'
+  import Dialogs from './desktop/Dialogs.svelte'
+  import Leaving from './desktop/Leaving.svelte'
+  import Login from './desktop/Login.svelte'
 
   async function check() {
     try {

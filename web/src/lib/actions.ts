@@ -1,4 +1,5 @@
 // Things you can do to containers and apps, shared by the desktop, menus and Settings.
+import type { MenuItem } from '../ui/menu.svelte'
 import { t } from './i18n'
 import { api, post, q } from './api'
 import { alert, confirm, confirmCheck, showError } from './dialogs.svelte'
@@ -7,7 +8,7 @@ import { follow } from './jobs.svelte'
 import { isAdmin, session } from './session.svelte'
 import { refreshApps, server } from './state.svelte'
 import type { Container, JobView, Stack } from './types'
-import { open, openOnce } from './wm.svelte'
+import { open, openOnce } from './windows/wm.svelte'
 
 export async function launch(c: Container) {
   if (c.state !== 'running') {
@@ -21,7 +22,7 @@ export async function launch(c: Container) {
   else alert(t`${c.title} doesn't have a web page.`, c.title)
 }
 
-export const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: t`${c.title} Properties` }, 'name')
+const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: t`${c.title} Properties` }, 'name')
 export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: t`${c.title} - Log` })
 export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: t`${c.title} - Terminal` })
 export const editStack = (name: string) => openOnce('compose', { name }, { title: t`${name} - Compose Editor` }, 'name')
@@ -36,7 +37,7 @@ export async function containerAction(c: Container, action: 'start' | 'stop' | '
   await refreshApps().catch(() => {})
 }
 
-export async function removeContainer(c: Container) {
+async function removeContainer(c: Container) {
   const ok = await confirm(t`Delete the container ${c.name}?\n\nIt isn't part of a compose app, so Stevedore95 can't recreate it.`, t`Confirm Delete`, t`Delete`, 'warning')
   if (ok) await containerAction(c, 'remove')
 }
@@ -50,7 +51,7 @@ export async function stackAction(s: Stack, action: 'up' | 'stop' | 'restart' | 
   }
 }
 
-export async function removeStack(s: Stack) {
+async function removeStack(s: Stack) {
   let files = false
   if (s.inStacks) {
     const r = await confirmCheck(t`Remove ${s.title}?\n\nIts containers will be deleted. Its folder ${s.dir} is kept, so you can start it again later.`,
@@ -65,3 +66,42 @@ export async function removeStack(s: Stack) {
     showError(e, s.title)
   }
 }
+
+// --- menus
+
+export function containerMenu(c: Container): MenuItem[] {
+  const up = c.state === 'running'
+  const stack = stackOf(c)
+  const run = isAdmin() || !!session.user?.runApps
+  return [
+    { label: t`Open`, bold: true, run: () => launch(c) },
+    null,
+    up ? { label: t`Stop`, disabled: !run, run: () => containerAction(c, 'stop') } : { label: t`Start`, disabled: !run, run: () => containerAction(c, 'start') },
+    { label: t`Restart`, disabled: !up || !run, run: () => containerAction(c, 'restart') },
+    ...(isAdmin() ? adminItems(c, up, stack) : []),
+  ]
+}
+
+function adminItems(c: Container, up: boolean, stack?: Stack): MenuItem[] {
+  return [
+    null,
+    { label: t`View Log`, run: () => logs(c) },
+    { label: t`Open Terminal`, disabled: !up, run: () => shell(c) },
+    { label: t`Edit Compose File`, disabled: !stack?.managed, run: () => stack && editStack(stack.name) },
+    { label: t`Update...`, disabled: !stack?.managed, run: () => openOnce('updater') },
+    null,
+    { label: t`Remove...`, disabled: !!stack && !stack.managed, run: () => (stack ? removeStack(stack) : removeContainer(c)) },
+    { label: t`Properties`, run: () => properties(c) },
+  ]
+}
+
+export const stackMenu = (s: Stack): MenuItem[] => [
+  { label: s.state === 'running' ? t`Restart` : t`Start`, disabled: !s.managed, run: () => stackAction(s, s.state === 'running' ? 'restart' : 'up') },
+  { label: t`Stop`, disabled: !s.managed || s.state === 'down' || s.state === 'stopped', run: () => stackAction(s, 'stop') },
+  null,
+  { label: t`Edit Compose File`, disabled: !s.managed, run: () => editStack(s.name) },
+  { label: t`Open Folder`, disabled: !s.managed, run: () => open('explorer', { path: s.dir }) },
+  { label: t`Update...`, disabled: !s.managed, run: () => openOnce('updater') },
+  null,
+  { label: t`Remove...`, disabled: !s.managed, run: () => removeStack(s) },
+]

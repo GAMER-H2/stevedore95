@@ -21,7 +21,7 @@ const (
 	pictureSize = 512 << 10
 )
 
-func (s *Server) pictureFile(id string) string { return filepath.Join(s.Pictures, id+".png") }
+func (s *Server) pictureFile(id string) string { return filepath.Join(s.Data, "pictures", id+".png") }
 
 func (s *Server) picture(id string) string {
 	raw, err := os.ReadFile(s.pictureFile(id))
@@ -64,7 +64,7 @@ func (s *Server) savePicture(_ http.ResponseWriter, r *http.Request) (any, error
 	if _, err := png.Decode(bytes.NewReader(raw)); err != nil {
 		return nil, wrong
 	}
-	if err := os.MkdirAll(s.Pictures, 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(s.Data, "pictures"), 0o700); err != nil {
 		return nil, err
 	}
 	if err := store.WriteFile(s.pictureFile(u.ID), raw, 0o600); err != nil {

@@ -1,6 +1,6 @@
 // The programs that come with Stevedore95, for the Start menu, search and the taskbar.
 import { api, get, q } from './api'
-import { run } from './gui.svelte'
+import { run } from './viewer/viewer.svelte'
 import { language, t } from './i18n'
 import type { IconName } from '../ui/icons'
 import { alert, confirmCheck, showError } from './dialogs.svelte'
@@ -9,7 +9,7 @@ import { isAdmin } from './session.svelte'
 import { refreshApps, saveSettings, server } from './state.svelte'
 import type { InstalledProgram, JobView, Manifest } from './types'
 import type { MenuItem } from '../ui/menu.svelte'
-import { close, open, openOnce, wm } from './wm.svelte'
+import { close, open, openOnce, wm } from './windows/wm.svelte'
 
 export interface Program { id: string; label: string; icon: IconName; /** A picture instead of the icon. */ image?: string; run: () => unknown; admin?: boolean; words?: string }
 
@@ -22,7 +22,7 @@ const all: Program[] = [
   { id: 'backups', label: t`Backups`, icon: 'backup', run: () => openOnce('backups'), admin: true, words: 'backups backup restore time machine kopia copy schedule computers' },
   { id: 'protect', label: t`Disk Protection`, icon: 'shield', run: () => openOnce('protect'), admin: true, words: 'disk protection raid snapraid parity mirror redundancy failed' },
   { id: 'welcome', label: t`Setup Wizard`, icon: 'wizard', run: () => openOnce('welcome'), admin: true, words: 'setup wizard welcome first start new server static ip fixed address wifi network internet timezone hostname ssh express' },
-  { id: 'setup', label: t`Storage Setup Wizard`, icon: 'pool', run: () => openOnce('setup'), admin: true, words: 'storage setup wizard disks nas merge mergerfs pool format new disk' },
+  { id: 'storage', label: t`Storage Setup Wizard`, icon: 'pool', run: () => openOnce('storage'), admin: true, words: 'storage setup wizard disks nas merge mergerfs pool format new disk' },
   { id: 'alerts', label: t`Alerts`, icon: 'warning', run: () => openOnce('alerts'), admin: true, words: 'alerts notifications warnings email phone ntfy smart health' },
   { id: 'updater', label: t`Updater`, icon: 'update', run: () => openOnce('updater'), admin: true, words: 'updater update upgrade check new version packages apt nala docker images' },
   { id: 'terminal', label: t`Terminal`, icon: 'terminal', run: () => open('terminal', { kind: 'host' }), admin: true, words: 'terminal shell bash command prompt console ssh dos' },
@@ -31,7 +31,7 @@ const all: Program[] = [
   { id: 'notepad', label: t`Notepad`, icon: 'notepad', run: () => open('notepad'), admin: true, words: 'notepad text editor new file write' },
   { id: 'calendar', label: t`Calendar`, icon: 'calendar', run: () => openOnce('calendar'), words: 'calendar date time clock month year day zone world' },
   { id: 'installer', label: t`Program Installer`, icon: 'installer', run: () => openOnce('installer'), admin: true, words: 'program installer run add install setup address github third party extra' },
-  { id: 'guis', label: t`Viewer`, icon: 'viewer', run: () => openOnce('guis'), admin: true, words: 'viewer graphical programs gui x11 windows linux run xvfb sound pulseaudio' },
+  { id: 'viewer', label: t`Viewer`, icon: 'viewer', run: () => openOnce('viewer'), admin: true, words: 'viewer graphical programs gui x11 windows linux run xvfb sound pulseaudio' },
   { id: 'mines', label: t`Minesweeper`, icon: 'mines', run: () => open('mines'), words: 'minesweeper game play' },
 ]
 const text = (m: Manifest, what: 'name' | 'description') => m.translations?.[language]?.[what] || m.translations?.[language.split('-')[0]!]?.[what] || m[what] || ''
@@ -69,10 +69,12 @@ export const programs = () => [...all.filter((p) => !p.admin || isAdmin()), ...a
 export const program = (id: string) => programs().find((p) => p.id === id)!
 
 /** Shows a page of Settings, also when the window is already open. */
-export const openSettings = (tab: string) => void (openOnce('settings').props.tab = tab)
+/** Opens Settings on one of its tabs, scrolled to a data-section in it. */
+export const openSettings = (tab: string, section?: string) => void Object.assign(openOnce('settings').props, { tab, section })
 
-/** The System Monitor is a part of the Task Manager now. */
-const ids = () => [...new Set((server.settings?.pins ?? []).map((id) => (id === 'monitor' ? 'tasks' : id)))]
+/** Names that pins from before 1.0 have. */
+const renamed: Record<string, string> = { monitor: 'tasks', guis: 'viewer', setup: 'storage' }
+const ids = () => [...new Set((server.settings?.pins ?? []).map((id) => renamed[id] ?? id))]
 export const pins = () => ids().flatMap((id) => programs().filter((p) => p.id === id))
 const save = (list: string[]) => saveSettings({ ...server.settings!, pins: list }).catch(showError)
 

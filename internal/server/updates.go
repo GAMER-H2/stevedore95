@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/docker"
+	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
 )
@@ -39,6 +40,8 @@ type updateView struct {
 	Reboot     bool              `json:"reboot"`
 	Upgrading  bool              `json:"upgrading"`
 	AppsAt     time.Time         `json:"appsAt"`
+	Programs   []programs.Update `json:"programs"` // and themes
+	ProgramsAt time.Time         `json:"programsAt"`
 	Every      int               `json:"every"` // hours between checks, or -1
 }
 
@@ -54,6 +57,7 @@ func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if v.Packages == nil {
 		v.Packages = []updater.Package{}
 	}
+	v.Programs = s.newPrograms()
 	return v, nil
 }
 
@@ -84,6 +88,8 @@ func (s *Server) updaterOp(_ http.ResponseWriter, r *http.Request) (any, error) 
 		return nil, s.checkRelease(r.Context())
 	case "packages":
 		return nil, s.checkPackages(r.Context())
+	case "programs":
+		return nil, s.checkPrograms(r.Context())
 	case "install":
 		return s.installUpdate(r)
 	}
@@ -130,6 +136,26 @@ func (s *Server) checkApps(ctx context.Context) ([]docker.UpdateStatus, error) {
 	return list, err
 }
 
+func (s *Server) checkPrograms(ctx context.Context) error {
+	list, err := s.Programs.Updates(ctx)
+	s.updates.mu.Lock()
+	defer s.updates.mu.Unlock()
+	s.updates.view.Programs, s.updates.view.ProgramsAt = list, time.Now()
+	return err
+}
+
+// newPrograms leaves out what was updated or removed since the check. The caller holds the lock.
+func (s *Server) newPrograms() []programs.Update {
+	out := []programs.Update{}
+	have := s.Store.Get().Programs
+	for _, u := range s.updates.view.Programs {
+		if have[u.ID].Version == u.From {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
 func every(c store.Updater) int { return cmp.Or(c.Every, 4) }
 
 // CheckDue looks for updates if it is time: after a start, then every few hours,
@@ -145,9 +171,15 @@ func (s *Server) CheckDue(ctx context.Context, now time.Time) {
 		return
 	}
 	s.updates.auto = now
+	programsDue := now.Sub(s.updates.view.ProgramsAt) > 24*time.Hour // each one is downloaded, so not as often
 	s.updates.mu.Unlock()
 	_, apps := s.checkApps(ctx)
 	err := errors.Join(apps, s.checkRelease(ctx), s.checkPackages(ctx))
+	if programsDue { // an address that is gone for good is no reason to try everything again soon
+		if err := s.checkPrograms(ctx); err != nil {
+			log.Printf("looking for updates of programs: %v", err)
+		}
+	}
 	if err != nil {
 		log.Printf("looking for updates: %v", err)
 	}
@@ -162,6 +194,7 @@ func (s *Server) CheckDue(ctx context.Context, now time.Time) {
 type found struct {
 	Checked  bool   `json:"checked"`
 	Release  string `json:"release"` // a newer version
+	Programs int    `json:"programs"`
 	Packages int    `json:"packages"`
 	Security int    `json:"security"` // of those packages
 	Reboot   bool   `json:"reboot"`
@@ -171,7 +204,7 @@ func (s *Server) found() *found {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
 	v := &s.updates.view
-	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Packages: len(v.Packages), Reboot: updater.RebootNeeded()}
+	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Programs: len(s.newPrograms()), Packages: len(v.Packages), Reboot: updater.RebootNeeded()}
 	if v.Release != nil && v.Release.Newer {
 		f.Release = v.Release.Version
 	}

@@ -174,7 +174,7 @@ table.list tr:hover:not(.sel) td { background: #f2f9ff; }
 @keyframes seven-boot { from { translate: -70px; } to { translate: 180px; } }
 @media (prefers-reduced-motion: reduce) { .boot .mid > img:first-child { animation: none; } }
 
-/* Windows appear, close and move away. lib/motion.ts says where the button on the taskbar is. */
+/* Windows appear, close and move away. web/src/lib/look/motion.ts says where the button on the taskbar is. */
 .window.opening, .box.dialog { animation: seven-open .22s cubic-bezier(.1, .8, .2, 1) both; }
 .window.closing, .box.dialog.closing { animation: seven-close .16s ease-in both; }
 .window.minimising { animation: seven-down .24s cubic-bezier(.4, 0, .9, .6) both; }

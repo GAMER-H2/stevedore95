@@ -8,7 +8,7 @@ import (
 )
 
 // wallpaperDir is where a user's own wallpapers are.
-func (s *Server) wallpaperDir(u *store.User) string { return filepath.Join(s.Wallpapers, u.ID) }
+func (s *Server) wallpaperDir(u *store.User) string { return filepath.Join(s.Data, "wallpapers", u.ID) }
 
 func (s *Server) wallpaperShelf(u *store.User) shelf {
 	return shelf{

@@ -26,6 +26,8 @@ var soundEvents = map[string][]string{
 	"won":      {"win", "tada"},
 }
 
+func (s *Server) soundDir() string { return filepath.Join(s.Data, "sounds") }
+
 func soundShelf(dir string) shelf {
 	return shelf{
 		dir: dir, max: 10 << 20, total: 100 << 20, replace: true,
@@ -100,7 +102,7 @@ func matchSounds(st *store.Store, dir string) error {
 
 // checkSounds refuses events and files that don't exist.
 func (s *Server) checkSounds(sounds map[string]string) error {
-	list, err := soundShelf(s.Sounds).list()
+	list, err := soundShelf(s.soundDir()).list()
 	if err != nil {
 		return err
 	}
@@ -116,7 +118,7 @@ func (s *Server) checkSounds(sounds map[string]string) error {
 }
 
 func (s *Server) sounds(http.ResponseWriter, *http.Request) (any, error) {
-	return soundShelf(s.Sounds).list()
+	return soundShelf(s.soundDir()).list()
 }
 
 // sound sends one file. It isn't a media link, because the browser keeps the
@@ -126,7 +128,7 @@ func (s *Server) sound(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusUnauthorized, map[string]string{"error": "please log in"})
 		return
 	}
-	path, err := soundShelf(s.Sounds).path(r.PathValue("name"))
+	path, err := soundShelf(s.soundDir()).path(r.PathValue("name"))
 	if err != nil {
 		reply(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -153,10 +155,10 @@ func (s *Server) soundMap() (any, error) {
 }
 
 func (s *Server) addSound(_ http.ResponseWriter, r *http.Request) (any, error) {
-	if _, err := soundShelf(s.Sounds).add(r.URL.Query().Get("name"), r.Body); err != nil {
+	if _, err := soundShelf(s.soundDir()).add(r.URL.Query().Get("name"), r.Body); err != nil {
 		return nil, err
 	}
-	if err := matchSounds(s.Store, s.Sounds); err != nil {
+	if err := matchSounds(s.Store, s.soundDir()); err != nil {
 		return nil, err
 	}
 	return s.soundMap()
@@ -171,7 +173,7 @@ func (s *Server) copySounds(_ http.ResponseWriter, r *http.Request) (any, error)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := AddSounds(s.Store, s.Sounds, path); err != nil {
+	if _, err := AddSounds(s.Store, s.soundDir(), path); err != nil {
 		return nil, err
 	}
 	return s.soundMap()
@@ -179,7 +181,7 @@ func (s *Server) copySounds(_ http.ResponseWriter, r *http.Request) (any, error)
 
 func (s *Server) deleteSound(_ http.ResponseWriter, r *http.Request) (any, error) {
 	name := r.PathValue("name")
-	if err := soundShelf(s.Sounds).remove(name); err != nil {
+	if err := soundShelf(s.soundDir()).remove(name); err != nil {
 		return nil, err
 	}
 	err := s.Store.Update(func(c *store.Config) error {

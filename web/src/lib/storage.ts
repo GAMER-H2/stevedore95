@@ -5,7 +5,7 @@ import { confirm, showError } from './dialogs.svelte'
 import { date } from './format'
 import { follow } from './jobs.svelte'
 import type { Device, JobView, Overview, Run, Schedule } from './types'
-import { open } from './wm.svelte'
+import { open } from './windows/wm.svelte'
 
 /** Starts a job on the server and shows it. Resolves to true if it worked. */
 export async function job(path: string, body: object = {}, title = t`Storage`): Promise<boolean> {

@@ -1,6 +1,6 @@
 <script lang="ts">
   // The picture of a user, or the icon for users.
-  import { d } from '../lib/scale.svelte'
+  import { d } from '../lib/look/scale.svelte'
   import type { User } from '../lib/types'
   import Icon from './Icon.svelte'
   let { user, size = 16 }: { user?: User | null; size?: number } = $props()

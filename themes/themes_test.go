@@ -42,7 +42,7 @@ func TestBuiltinThemesAreComplete(t *testing.T) {
 			}
 		}
 	}
-	if themes.Stamp() != themes.Stamp() || len(themes.Stamp()) != 12 {
+	if first := themes.Stamp(); len(first) != 12 || themes.Stamp() != first {
 		t.Error("the stamp changes")
 	}
 }

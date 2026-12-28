@@ -17,7 +17,7 @@ from fontTools.ttLib import TTFont, newTable
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '../../web/src/ui/fonts')
 PIXEL = 100  # font units
-SIZES = [13, 14, 15, 16, 17, 18, 19, 20, 21, 27]  # besides 11; see web/src/lib/scale.ts
+SIZES = [13, 14, 15, 16, 17, 18, 19, 20, 21, 27]  # besides 11; see web/src/lib/look/scale.ts
 
 ASCII = [chr(c) for c in range(32, 127)]
 LATIN = [chr(c) for c in range(0xA0, 0x180)]

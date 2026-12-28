@@ -48,7 +48,7 @@ export async function download(path: string) {
 }
 
 /** The API sends pictures as base64 so that requests can carry the login token. */
-export function toBlobUrl(base64: string, type: string): string {
+function toBlobUrl(base64: string, type: string): string {
   return URL.createObjectURL(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type }))
 }
 

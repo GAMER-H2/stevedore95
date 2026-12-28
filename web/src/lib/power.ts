@@ -7,7 +7,7 @@ import { session } from './session.svelte'
 import { play } from './sounds.svelte'
 import { server } from './state.svelte'
 import type { JobView, Updates } from './types'
-import { wm } from './wm.svelte'
+import { wm } from './windows/wm.svelte'
 
 export async function logoff() {
   play('exit')

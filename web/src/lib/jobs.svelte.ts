@@ -4,7 +4,7 @@ import { tr } from './i18n'
 import { play } from './sounds.svelte'
 import { refreshApps } from './state.svelte'
 import type { JobView } from './types'
-import { close, open, type Win } from './wm.svelte'
+import { close, open, type Win } from './windows/wm.svelte'
 
 /** A long operation shown in a progress window. It keeps going if the window is closed. */
 export interface Task {

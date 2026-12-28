@@ -9,7 +9,7 @@
   import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, keymap, lineNumbers, rectangularSelection } from '@codemirror/view'
   import { tags as t } from '@lezer/highlight'
   import { untrack } from 'svelte'
-  import { indentOf, lineBreakOf, special } from '../lib/languages'
+  import { indentOf, lineBreakOf, special } from '../lib/i18n/languages'
 
   let { value = $bindable(), path, label, wrap = false, readonly = false, onsave, oninfo }: {
     value: string; path: string; label: string; wrap?: boolean; readonly?: boolean

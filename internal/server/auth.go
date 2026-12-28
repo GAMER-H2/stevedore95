@@ -181,27 +181,13 @@ var errBadLogin = errors.New("wrong user name or password")
 func (a *auth) login(name, password string) (token string, err error) {
 	c := a.store.Get()
 	u := c.UserNamed(name)
-	naming := c.Unnamed()
-	if naming != nil { // set up before there were user names: pick one now
-		u = naming
-	}
 	if u == nil || !a.matches(u, password) {
-		if naming != nil {
-			return "", errors.New("wrong password")
-		}
 		return "", errBadLogin
 	}
 	err = a.store.Update(func(c *store.Config) error {
 		now := c.User(u.ID)
 		if now == nil || now.PasswordHash != u.PasswordHash {
 			return errBadLogin
-		}
-		if now.Name == "" {
-			free, err := c.FreeName(name, now.ID)
-			if err != nil {
-				return err
-			}
-			now.Name = free
 		}
 		token = newSession(c, now.ID)
 		return nil

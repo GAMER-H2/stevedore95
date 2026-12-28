@@ -1,6 +1,6 @@
 <script lang="ts">
   // The lettering of the logo. "95" can have a colour of its own.
-  import { theme } from '../lib/theme.svelte'
+  import { theme } from '../lib/look/theme.svelte'
   import { LETTERS, ninetyFive, stevedore } from './logo'
 </script>
 

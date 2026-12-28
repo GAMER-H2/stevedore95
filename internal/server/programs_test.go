@@ -247,3 +247,36 @@ func TestProgramArchives(t *testing.T) {
 		t.Error(tool)
 	}
 }
+
+func TestUpdatesOfPrograms(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	src := folder(t, map[string]string{"stevedore95.json": page("1.0", ""), "www/index.html": "hi"})
+	if state, log := c.program(src); state != "done" {
+		t.Fatal(state, log)
+	}
+	found := func() []any {
+		t.Helper()
+		c.want(200, "POST", "/api/updater/programs", nil)
+		_, out := c.call("GET", "/api/updater", nil)
+		return out["programs"].([]any)
+	}
+	if l := found(); len(l) != 0 {
+		t.Fatal("nothing is new yet", l)
+	}
+	os.WriteFile(filepath.Join(src, "stevedore95.json"), []byte(page("1.1", "")), 0o644)
+	if l := found(); len(l) != 1 || l[0].(map[string]any)["from"] != "1.0" || l[0].(map[string]any)["to"] != "1.1" {
+		t.Fatal(l)
+	}
+	// Installed, it is gone from the list without another check.
+	if state, log := c.program(src); state != "done" {
+		t.Fatal(state, log)
+	}
+	if _, out := c.call("GET", "/api/updater", nil); len(out["programs"].([]any)) != 0 {
+		t.Fatal(out["programs"])
+	}
+	os.RemoveAll(src)
+	if code, out := c.call("POST", "/api/updater/programs", nil); code == 200 || !strings.Contains(out["error"].(string), "Hello: ") {
+		t.Fatal(code, out)
+	}
+}

@@ -1,5 +1,46 @@
 # Changing Stevedore95
 
+You need Go, Node.js and `make`.
+
+```
+make demo       # the desktop with simulated disks and Docker; log in as admin / password
+make test       # all checks; run it before each commit
+make release    # builds release/stevedore95.tar.gz and the offline installers
+make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, where the Updater finds it
+```
+
+`make demo` also works on a Mac. Its Terminal is a real shell on your own machine.
+
+## Layout
+
+| Folder | Contents |
+| --- | --- |
+| `cmd/stevedore95` | the program: `main.go` picks the command line or the service, `service.go` puts the service together |
+| `internal/server` | the API, one file for each part; `routes.go` lists every address |
+| `internal/cli` | the `stevedore95` command, which asks the service through a socket |
+| `internal/*` | what the server can do, one package for each part. They don't know about the API |
+| `internal/fakehost`, `dev/fakehost` | the simulated server for tests and the demo |
+| `web/src/desktop` | the desktop itself: icons, taskbar, Start menu, window frames, logging on |
+| `web/src/apps` | what is inside the windows, one folder for each part |
+| `web/src/ui` | controls that windows share, icons, and the style of Windows 95 |
+| `web/src/lib` | everything without a look of its own; `windows`, `look`, `viewer` and `i18n` have folders |
+| `web/src/lang` | translations |
+| `themes` | the built-in themes; `scripts/themes` makes their icons and fonts |
+| `catalog` | store apps, one compose file each |
+| `examples` | what `stevedore95 programs new` and `themes new` start from |
+| `packaging` | installers, the service, and the guide for AI agents on a server |
+| `scripts/fonts` | makes the pixel fonts in `web/src/ui/fonts` |
+
+## Adding things
+
+- **A window:** a component in `web/src/apps`, one line in `web/src/apps/index.ts`, and one with its title, icon and size in `web/src/lib/windows/apps.ts`. Then `openOnce('name')` opens it. To have it in the Start menu, add it to `web/src/lib/programs.ts`.
+- **A setting:** a field in `Settings` or `Prefs` (one for each user) in `internal/store`, in `web/src/lib/types.ts`, and in the fitting tab in `web/src/apps/settings`. The form is saved as a whole.
+- **An address of the API:** a line in `internal/server/routes.go`. `api` is for admins, `anyone` for every user; check a limited user's folders with `allow`.
+- **Something slow:** start it with `s.Jobs.Start`, and follow it in the desktop with `follow`.
+- **Commands on the server** go through `run.Runner`, so that `internal/fakehost` can play the server in tests.
+- **A store app:** copy a file in `catalog`, change its `x-stevedore95` block, and run `make test check-catalog`.
+- **A theme** that comes with Stevedore95: a folder in `themes`, made as [docs/themes.md](docs/themes.md) says.
+
 ## Texts and translations
 
 Everything the desktop shows exists in every language, so a change that adds or alters a text also updates `web/src/lang`. Tests fail until it does.
@@ -18,7 +59,7 @@ The server's texts are found by reading its source (`go run ./dev/texts`). When 
 The command line, logs, and messages by email or to a phone are only in English.
 
 | Language | Style |
-|---|---|
+| --- | --- |
 | German | Sie; Arbeitsplatz, Kennwort |
 | Spanish | usted; Mi PC |
 | French | vous; Poste de travail |
@@ -26,8 +67,4 @@ The command line, logs, and messages by email or to a phone are only in English.
 | Korean | 합니다; 내 컴퓨터 |
 | Chinese | 您; 我的电脑 |
 
-For another language, add a file to `web/src/lang` and its name in `web/src/lib/i18n.ts` and `internal/store/users.go`.
-
-## Before a commit
-
-`make test` runs all checks. `make demo` shows the desktop with a simulated server.
+For another language, add a file to `web/src/lang` and its name in `web/src/lib/i18n/languages.ts` and `internal/store/users.go`.

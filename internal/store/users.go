@@ -52,7 +52,7 @@ var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, 
 var (
 	fits      = []string{"fill", "fit", "stretch", "tile", "centre"}
 	dates     = []string{"none", "day", "numbers", "date", "dayNumbers", "dayDate", "dayDateYear", "full"} // next to the clock
-	languages = []string{"", "en-GB", "en-US", "de", "es", "fr", "ja", "ko", "zh", "wingdings"}            // web/src/lib/i18n.ts
+	languages = []string{"", "en-GB", "en-US", "de", "es", "fr", "ja", "ko", "zh", "wingdings"}            // web/src/lib/i18n/index.ts
 	savers    = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
 )
 
@@ -175,9 +175,6 @@ func (c *Config) UserNamed(name string) *User {
 	name = strings.TrimSpace(name)
 	return c.find(func(u User) bool { return name != "" && strings.EqualFold(u.Name, name) })
 }
-
-// Unnamed is the account of a server set up before there were user names.
-func (c *Config) Unnamed() *User { return c.find(func(u User) bool { return u.Name == "" }) }
 
 // FreeName checks a new user name. except is the account being renamed.
 func (c *Config) FreeName(name, except string) (string, error) {

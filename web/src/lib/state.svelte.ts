@@ -1,7 +1,7 @@
 import { get, put } from './api'
 import { session } from './session.svelte'
 import type { Cell } from './format'
-import type { Container, InstalledProgram, Settings, Stack, Stats } from './types'
+import type { Container, InstalledProgram, ServerInfo, Settings, Stack, Stats } from './types'
 
 export const server = $state({
   settings: null as Settings | null,
@@ -24,6 +24,8 @@ export async function refreshApps() {
   server.stacks = r.stacks
   server.containers = r.containers
 }
+
+export const serverInfo = () => get<ServerInfo>('/system')
 
 export async function refreshStats() {
   const before = Date.now()

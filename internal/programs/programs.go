@@ -119,6 +119,58 @@ func (s *Service) Look(ctx context.Context, source string) (*Look, error) {
 	return out, nil
 }
 
+// Update is another version of an installed program at the address it came from.
+type Update struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// Updates looks at the addresses of all installed programs and themes. The error names those that didn't answer.
+func (s *Service) Updates(ctx context.Context) ([]Update, error) {
+	out := []Update{}
+	var errs []error
+	for _, p := range s.Store.Get().Programs {
+		m, err := s.newest(ctx, p.Source)
+		if err == nil && m.ID != p.ID {
+			err = errors.New("another program is at its address now")
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", p.Name, err))
+		} else if m.Version != p.Version {
+			out = append(out, Update{p.ID, p.Name, p.Version, m.Version})
+		}
+	}
+	slices.SortFunc(out, func(a, b Update) int { return strings.Compare(a.ID, b.ID) })
+	return out, errors.Join(errs...)
+}
+
+func (s *Service) newest(ctx context.Context, source string) (store.Manifest, error) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	a, err := parse(source)
+	if err != nil {
+		return store.Manifest{}, err
+	}
+	var program string
+	if a.kind == "folder" { // no need for a copy
+		program, err = locate(a.url, a.sub)
+	} else {
+		var dir string
+		if dir, err = os.MkdirTemp("", "stevedore95-*"); err != nil {
+			return store.Manifest{}, err
+		}
+		defer os.RemoveAll(dir)
+		program, err = fetch(ctx, source, dir)
+	}
+	if err != nil {
+		return store.Manifest{}, err
+	}
+	m, _, err := Inspect(program)
+	return m, err
+}
+
 // Inspect checks the folder of a program.
 func Inspect(dir string) (store.Manifest, []Script, error) {
 	root, err := os.OpenRoot(dir)

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { themeIcon } from '../lib/theme.svelte'
-  import { iconFit } from '../lib/scale'
-  import { d, scale } from '../lib/scale.svelte'
+  import { themeIcon } from '../lib/look/theme.svelte'
+  import { iconFit } from '../lib/look/scale'
+  import { d, scale } from '../lib/look/scale.svelte'
   import { icons, type IconName } from './icons'
   import { icons16 } from './icons16'
   let { name, size = 16 }: { name: IconName; size?: number } = $props()

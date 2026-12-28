@@ -1,6 +1,6 @@
 <script lang="ts">
   import { appIcon } from '../lib/api'
-  import { d } from '../lib/scale.svelte'
+  import { d } from '../lib/look/scale.svelte'
   import Icon from './Icon.svelte'
   let { src, size = 32 }: { src?: string; size?: number } = $props()
   let url = $state<string | null>(null)

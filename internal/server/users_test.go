@@ -178,45 +178,23 @@ func TestRolesAndHandover(t *testing.T) {
 	owner.want(401, "GET", "/api/apps", nil)
 }
 
-func TestUpgradeFromSinglePassword(t *testing.T) {
+func TestResetPassword(t *testing.T) {
 	t.Parallel()
 	c := setup(t).login()
-	// Take the hash of a known password and write the old file format.
 	st, err := store.Open(filepath.Join(c.host.Root, "data"), store.Settings{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := st.Get()
-	file := filepath.Join(c.host.Root, "data", "config.json")
-	old := `{"settings":{"serverName":"old","stacksDir":"/opt/stacks","background":"#112233","clock24":true},"positions":{"a":[1,2]},"passwordHash":"` + cfg.Users[0].PasswordHash + `","sessions":{"x":"2030-01-01T00:00:00Z"}}`
-	os.WriteFile(file, []byte(old), 0o600)
-	if _, err := store.Open(filepath.Dir(file), store.Settings{}); err != nil {
-		t.Fatal(err)
-	}
-	// The running server picks the file up by itself.
-	_, s := c.call("GET", "/api/session", nil)
-	if s["setup"] != false || s["naming"] != true || s["loggedIn"] != false {
-		t.Fatal(s)
-	}
-	c.want(422, "POST", "/api/login", obj{"name": "Harry", "password": "wrong"})
-	c.want(422, "POST", "/api/login", obj{"name": " ", "password": "correct horse"})
-	h := c.as("Harry", "correct horse")
-	_, s = h.call("GET", "/api/session", nil)
-	_, set := h.call("GET", "/api/settings", nil)
-	if u := s["user"].(obj); u["name"] != "Harry" || u["role"] != "owner" || set["background"] != "#112233" || set["serverName"] != "old" {
-		t.Fatal(s, set)
-	}
-	c.want(422, "POST", "/api/login", obj{"name": "Other", "password": "correct horse"}) // the name is fixed now
-	if _, err := os.Stat(file + ".before-users"); err != nil {
-		t.Fatal(err)
-	}
-
-	pw, err := server.ResetPassword(st, "harry", "")
+	pw, err := server.ResetPassword(st, "OWNER", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.want(401, "GET", "/api/apps", nil)
-	c.as("harry", pw)
+	c.want(401, "GET", "/api/apps", nil) // the running server notices by itself
+	cfg := st.Get()
+	c.as(cfg.TheOwner().Name, pw)
+	if _, err := server.ResetPassword(st, "nobody", ""); err == nil {
+		t.Fatal("a user who doesn't exist got a password")
+	}
 }
 
 func TestDesktopPreferences(t *testing.T) {

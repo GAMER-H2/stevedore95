@@ -3,7 +3,7 @@
 @import './fonts/more.css';
 
 :root {
-  /* Set by lib/scale.svelte.ts: the fonts, how much larger than 100% (scale-css.ts), and the size of a pixel in small drawings. */
+  /* Set by lib/look/scale.svelte.ts: the fonts, how much larger than 100% (lib/look/scale-css.ts), and the size of a pixel in small drawings. */
   --ui: 'W95 11'; --plain: 'W95 11'; --mono: 'W95 Mono 11'; --k: 1; --glyph: 1;
   /* The rest is there for themes, which docs/themes.md explains. --font and --font-mono go before the fonts of the desktop. */
   --font-size: 11px; --line: 14px; --mono-font-size: 11px; --mono-line: 14px; --smooth: none;
@@ -21,7 +21,7 @@
   --button-edge: var(--raised); --button-edge-hover: var(--button-edge); --button-edge-down: var(--pressed); --button-edge-default: 0 0 0 1px var(--dark), var(--raised);
 }
 
-/* While the server or Stevedore95 restarts (steps.ts). */
+/* While the server or Stevedore95 restarts (desktop/steps.ts). */
 [data-hidden] .windows, [data-hidden='2'] footer, [data-hidden='2'] .icon { visibility: hidden; }
 
 * { box-sizing: border-box; }
@@ -102,6 +102,19 @@ legend { padding: 0 4px; background: var(--face); line-height: calc(2 * 7px); } 
 .tabs button:focus-visible { outline-offset: -3px; }
 .panel { background: var(--face); box-shadow: var(--raised); }
 .body { flex: 1; min-height: 0; padding: 10px; overflow: auto; }
+/* Lists, notes and buttons that many windows have. */
+.list-box { overflow: auto; padding: 2px; min-height: 80px; } .none { padding: 8px; margin: 0; }
+.tip, .note { background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
+.tip { display: flex; align-items: center; gap: 10px; padding: 8px; } .note { padding: 6px; }
+button.mini, button.mini:not(:disabled):active { min-width: 0; min-height: 18px; padding: 1px 6px; }
+/* A window with tabs */
+.all { flex: 1; padding: 6px; }
+/* Wizards: a picture beside the page */
+.wizard { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px; }
+.wizard > .art { width: 120px; flex: none; background: var(--art); box-shadow: var(--sunken); display: grid; place-items: center; }
+.w480 .wizard > .art { display: none; }
+.wizard > .page { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.ok { display: flex; gap: 10px; align-items: center; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; padding: 2px 4px; }
 .sep { width: 2px; align-self: stretch; margin: 2px 4px; background: linear-gradient(90deg, var(--shadow) 50%, var(--hi) 0); }
 .status { display: flex; gap: 2px; padding: 2px; }
@@ -111,7 +124,7 @@ legend { padding: 0 4px; background: var(--face); line-height: calc(2 * 7px); } 
 .bar > i { display: block; height: 100%; background: var(--progress); }
 .bar.full > i { background: var(--progress-full); }
 
-/* Files that are dragged, and the frame around the ones being chosen (lib/drag.svelte.ts). */
+/* Files that are dragged, and the frame around the ones being chosen (lib/windows/drag.svelte.ts). */
 .band { position: absolute; z-index: 85000; pointer-events: none; border: 1px dotted #fff; outline: 1px dotted #000; outline-offset: -1px; }
 :root[data-drag='none'] * { cursor: not-allowed !important; } :root[data-drag='copy'] * { cursor: copy !important; } :root:is([data-drag='move'], [data-drag='own']) * { cursor: default !important; }
 [data-name].droptarget .name, .place.droptarget, .icon.droptarget .label { background: var(--select); color: var(--select-text); }
@@ -125,14 +138,14 @@ table.list tr.sel td { background: var(--select); color: var(--select-text); }
 .menu { display: flex; flex-direction: column; width: max-content; position: fixed; z-index: 100000; min-width: 150px; padding: 3px; background: var(--face); box-shadow: var(--window); }
 .menu button { min-width: 0; min-height: 20px; padding: 3px 22px 3px 20px; background: none; box-shadow: none; justify-content: flex-start; outline: 0; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--select); color: var(--select-text); }
-/* The lists of drop-down fields (lib/lists.ts) */
+/* The lists of drop-down fields (lib/look/lists.ts) */
 .droplist { position: fixed; z-index: 100001; display: flex; padding: 1px; background: var(--field); color: var(--field-text); box-shadow: inset 0 0 0 1px var(--dark); }
 .droplist .items { flex: 1; min-width: 0; overflow: auto; }
 .droplist .option { min-height: 16px; padding: 1px 5px; white-space: pre; }
 .droplist .option.sel { background: var(--select); color: var(--select-text); }
 .droplist .option.off { color: var(--shadow); }
 option { background: var(--field); color: var(--field-text); }
-/* Windows and their animations (lib/motion.ts) */
+/* Windows and their animations (lib/look/motion.ts) */
 .window.flying { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .window, .box, .menu, .droplist, .start, .snap { animation: none !important; } }
 .menu hr, hr { border: 0; height: 2px; flex: none; background: linear-gradient(var(--shadow) 50%, var(--hi) 0); margin: 3px 1px; }
@@ -140,7 +153,7 @@ option { background: var(--field); color: var(--field-text); }
 /* As wide as the widest text it can have, so that nothing moves when the numbers change. */
 .fixed { display: inline-grid; text-align: left; } .fixed::after { content: attr(data-room); height: 0; overflow: hidden; visibility: hidden; } .digit { justify-items: center; }
 
-/* Drawn by lib/scrollbars.ts. */
+/* Drawn by lib/look/scrollbars.ts. */
 * { scrollbar-width: none; }
 ::-webkit-scrollbar { display: none; }
 .sb-frame { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }

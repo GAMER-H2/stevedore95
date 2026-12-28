@@ -42,7 +42,7 @@ export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
 export interface Stats extends Sample {
   diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number; alerts: number
-  updates: { checked: boolean; release: string; packages: number; security: number; reboot: boolean } | null
+  updates: { checked: boolean; release: string; programs: number; packages: number; security: number; reboot: boolean } | null
 }
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }
 export interface Folder { path: string; write: boolean }
@@ -115,7 +115,11 @@ export interface Health { passed: boolean | null; temp: number; hours: number; r
 export interface Clashes { files: number; same: number; examples: string[]; shared: string[]; partial: boolean }
 export interface Release { version: string; notes: string; page: string; published: string; newer: boolean }
 export interface SystemPackage { name: string; from?: string; to: string; security: boolean }
+/** What the server is. */
+export interface ServerInfo { system: Record<string, string | number>; version: string; root: boolean; docker?: Record<string, string | number>; dockerError?: string }
+/** Another version of a program or theme that was added. */
+export interface ProgramUpdate { id: string; name: string; from: string; to: string }
 export interface Updates {
   version: string; package: string; failed: string; release: Release | null; releaseAt: string;
-  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; reboot: boolean; upgrading: boolean; appsAt: string; every: number
+  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; programs: ProgramUpdate[]; programsAt: string; reboot: boolean; upgrading: boolean; appsAt: string; every: number
 }

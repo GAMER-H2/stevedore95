@@ -10,7 +10,7 @@ import { isAdmin, session } from './session.svelte'
 import { saveSettings, server } from './state.svelte'
 import type { FileEntry, JobView, Shelved } from './types'
 import { foldersOf, picked, type Upload } from './upload'
-import { open } from './wm.svelte'
+import { open } from './windows/wm.svelte'
 import type { IconName } from '../ui/icons'
 import type { MenuItem } from '../ui/menu.svelte'
 
@@ -27,7 +27,7 @@ export async function loadDesk() {
   }
 }
 
-export const sorted = (list: FileEntry[]) =>
+const sorted = (list: FileEntry[]) =>
   list.sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })))
 
 /** Counts changes, so that every window showing one of the folders loads it again. */
@@ -48,10 +48,10 @@ const BINARY = /\.(wma|aiff?|ape|midi?|ac3|dts|zip|gz|xz|zst|7z|rar|tar|iso|img|
 /** Opens a file in Preview or Notepad. Preview can go through the others next to it. */
 export async function openFile(dir: string, e: FileEntry, others: FileEntry[]) {
   const p = join(dir, e.name)
-  if (kindOf(e.name)) return void open('viewer', { path: p, files: others.filter((x) => !x.dir && kindOf(x.name)).map((x) => join(dir, x.name)) }, { title: e.name })
+  if (kindOf(e.name)) return void open('preview', { path: p, files: others.filter((x) => !x.dir && kindOf(x.name)).map((x) => join(dir, x.name)) }, { title: e.name })
   await openText(p, e.name)
 }
-export async function openText(p: string, name: string) {
+async function openText(p: string, name: string) {
   let why = t`This kind of file can't be opened here.`
   if (!BINARY.test(name)) {
     try {
@@ -159,18 +159,18 @@ export function fileMenu(dir: string, list: FileEntry[], can: boolean, does: { o
   const paths = list.map((x) => join(dir, x.name))
   return [
     { label: t`Open`, bold: true, disabled: !one, run: does.open },
-    ...(one && e.dir && does.tab ? [{ label: t`Open in new tab`, run: () => does.tab!(p) }, { label: t`Open in new window`, run: () => folderWindow(p) }] : []),
-    { label: e.dir ? t`Download as zip` : t`Download`, disabled: !one, run: () => download(p).catch(showError) },
-    ...(one && /\.svg$/i.test(e.name) ? [{ label: t`Edit as text`, run: () => openText(p, e.name) }] : []),
-    ...(one && !e.dir && canBeWallpaper(e.name) ? [{ label: t`Set as wallpaper`, run: () => setWallpaper(p) }] : []),
+    ...(one && e.dir && does.tab ? [{ label: t`Open in New Tab`, run: () => does.tab!(p) }, { label: t`Open in New Window`, run: () => folderWindow(p) }] : []),
+    { label: e.dir ? t`Download as Zip` : t`Download`, disabled: !one, run: () => download(p).catch(showError) },
+    ...(one && /\.svg$/i.test(e.name) ? [{ label: t`Edit as Text`, run: () => openText(p, e.name) }] : []),
+    ...(one && !e.dir && canBeWallpaper(e.name) ? [{ label: t`Set as Wallpaper`, run: () => setWallpaper(p) }] : []),
     null,
     { label: t`Cut`, disabled: !can, run: () => copy(paths, true) },
     { label: t`Copy`, run: () => copy(paths, false) },
-    { label: t`Paste into folder`, disabled: !can || !e.dir || !one || !clipboard.paths.length, run: () => paste(p) },
+    { label: t`Paste into Folder`, disabled: !can || !e.dir || !one || !clipboard.paths.length, run: () => paste(p) },
     null,
     { label: t`Delete`, disabled: !can, run: () => remove(dir, list) },
     { label: t`Rename`, disabled: !one || !can, run: does.rename },
-    ...(isAdmin() && one && e.dir ? [null, { label: t`Share...`, run: () => open('share', { path: p }) }, { label: t`Back up...`, run: () => open('backup', { source: p, name: e.name, done: () => {} }) }] : []),
+    ...(isAdmin() && one && e.dir ? [null, { label: t`Share...`, run: () => open('share', { path: p }) }, { label: t`Back Up...`, run: () => open('backup', { source: p, name: e.name, done: () => {} }) }] : []),
     { label: t`Properties`, disabled: !one, run: () => info(dir, e) },
   ]
 }

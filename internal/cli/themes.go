@@ -15,7 +15,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/themes"
 )
 
-const themesHelp = `  themes                        lists the themes; each user picks one in Settings > Theme
+const themesHelp = `  themes                        lists the themes; each user picks one in Settings > Appearance
   themes install ADDRESS        a repository or folder on GitHub, an archive, or a folder on this server
   themes update NAME            gets it from the same address again
   themes remove NAME            everyone who uses it gets Windows 95 back

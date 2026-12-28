@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { symbols } from './updates'
 
-const none = { checked: true, release: '', packages: 0, security: 0, reboot: false }
+const none = { checked: true, release: '', programs: 0, packages: 0, security: 0, reboot: false }
 
 test('a symbol for each kind of update', () => {
   expect(symbols(none, 0)).toEqual({ icons: ['updated'], text: 'Everything is up to date' })

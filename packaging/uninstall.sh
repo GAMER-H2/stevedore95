@@ -12,5 +12,7 @@ fi
 # Accounts that only existed for file sharing. They have no home folder.
 getent passwd | cut -d: -f1 | grep '^s95-' | while read -r u; do userdel "$u" || true; done
 systemctl daemon-reload
+rm -f /opt/stevedore95/AGENTS.md
+rmdir /opt/stevedore95/programs/.staged /opt/stevedore95/programs /opt/stevedore95 2>/dev/null || true
 echo "Removed. Your settings are still in /var/lib/stevedore95; delete that folder if you don't want them."
 [ ! -d /opt/stevedore95 ] || echo "The programs you added, and what they saved, are still in /opt/stevedore95."

@@ -1,0 +1,95 @@
+<!-- Made for AI agents, not for people: read this to understand Stevedore95 before you work on this server. Written again whenever the service starts, so edits are lost. -->
+
+# Stevedore95 {{version}} on this server
+
+Web desktop (Windows 95 look) that manages this Linux server: Docker apps, files, disks, file sharing, backups, updates, network, users. One Go binary, systemd service `stevedore95`, runs as root. No database. Docker does not depend on it: apps, shares and mounts keep working while it is stopped.
+
+Source, issues, releases: https://github.com/GAMER-H2/stevedore95 (code of this version: tag `{{version}}`).
+
+## Rules
+
+- Prefer `stevedore95` commands or its API to editing its files. Both apply the same checks as the desktop, and the user sees the result there.
+- Never edit `/var/lib/stevedore95/config.json` while the service runs. It holds password hashes, logins and backup passwords: don't print or copy it.
+- Disks: data loss is possible. Formatting and RAID changes are locked ("erasing"); only the owner may unlock them, on the desktop. Don't unlock, format, repartition, change arrays, or run `snapraid` or `mergerfs` tools by hand unless the user asked for exactly that.
+- Don't delete Docker volumes or app data folders, and don't run `docker system prune` or `docker volume prune`. `docker image prune` without `-a` is what the desktop itself uses.
+- Don't open its ports or SMB (445) to the internet. Remote access is meant to go through Tailscale or another VPN. Changing network settings, Tailscale or the firewall can cut you off.
+- Tell the user before you restart apps, reboot, or update the system.
+
+## Command line
+
+`/usr/local/bin/stevedore95`. `stevedore95 help [COMMAND]` explains each one. Add `--json` for machine-readable output. Needs root, except `status`, `apps`, `containers`, `alerts`, `jobs`, `programs`, `themes`, `viewer`, which the desktop's terminal account may also read.
+
+| Command | |
+|---|---|
+| `status` | load, apps, updates, alerts |
+| `doctor` | looks for common problems; start here when something is wrong |
+| `logs [-f] [-n N]` | log of the service (`journalctl -u stevedore95`) |
+| `start`, `stop`, `restart` | the service; apps keep running |
+| `apps [start\|stop\|restart\|update\|logs NAME]`, `apps check`, `apps update --all` | Docker apps |
+| `containers` | every container and its app |
+| `update [check]` | installs a new version of Stevedore95; goes back by itself if that doesn't run |
+| `alerts [check]` | failing disks, failed backups and so on |
+| `backups [run NAME]` | |
+| `jobs [ID]` | long tasks and their output |
+| `programs`, `themes` | `install ADDRESS`, `update NAME`, `remove NAME`, `new FOLDER`, `check FOLDER`; `--yes` skips the question |
+| `run COMMAND`, `viewer` | graphical Linux programs, shown on the desktop |
+| `users`, `password NAME` | without a terminal, `password` sets a random one and prints it |
+| `sounds FOLDER` | adds system sounds |
+| `api METHOD PATH [JSON]` | any request to the API |
+
+## API
+
+JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/stevedore95.sock`, with no login: `sudo stevedore95 api GET /api/disks`. The same API is on the web ports with a bearer token from `POST /api/login`. An error is `{"error": "..."}`. An answer with `id` and `status` is a job: follow it with `stevedore95 jobs ID`.
+
+| Path | |
+|---|---|
+| `GET /api/system`, `/api/stats`, `/api/processes`, `/api/usage` | server, load, processes, use per container |
+| `GET /api/apps` | `stacks` and `containers`, with state, folder, ports and web address |
+| `POST /api/stacks` `{"name","compose","env"}` | adds an app from a compose file and starts it |
+| `GET`, `PUT /api/stacks/NAME` `{"compose","env","deploy":true}` | reads or changes it |
+| `POST /api/stacks/NAME/up`, `stop`, `restart`, `down`, `update` | |
+| `DELETE /api/stacks/NAME` | removes its containers; `?files=1` also deletes its folder |
+| `GET /api/catalog`, `POST /api/catalog/ID` `{"name","values":{}}` | ready-made apps; `inputs` lists the values |
+| `GET /api/disks`, `/api/disks/health?device=sdX`, `/api/parity` | disks, merged drives, RAID, SnapRAID |
+| `GET /api/shares`, `/api/backups`, `/api/computers` | file sharing, backups, computers that back up to here |
+| `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes |
+| `GET`, `PUT /api/settings` | send back the whole object you got, changed |
+| `GET /api/users`, `/api/alerts`, `/api/network`, `/api/tailscale` | |
+
+All of them: `internal/server/routes.go` in the source.
+
+## Apps
+
+An app is a folder in the apps folder (`/opt/stacks` unless changed: `stacksDir` in `/api/settings`) with `compose.yaml` and often `.env`; the project name is the folder's name. Dockge and plain `docker compose` can use the same folders. Compose projects elsewhere and single containers are shown too.
+
+Optional block in a compose file, for how it looks on the desktop. `icon` is a name from Dashboard Icons or an https address; `port` is the port inside the container. `x-casaos` is understood too:
+
+```yaml
+x-stevedore95:
+  title: My App
+  icon: jellyfin
+  web: { service: web, port: 8080, path: / }
+```
+
+After editing files by hand: `stevedore95 api POST /api/stacks/NAME/up`.
+
+## Files
+
+| Path | |
+|---|---|
+| `/usr/local/bin/stevedore95`, `/etc/systemd/system/stevedore95.service` | replaced by updates; change options with `systemctl edit stevedore95` |
+| `/var/lib/stevedore95/` | root only: `config.json` (settings, users, shares, backups), wallpapers, sounds, and the settings of SnapRAID and Samba |
+| `/opt/stevedore95/AGENTS.md` | this file |
+| `/opt/stevedore95/programs/` | added programs, with the data they saved |
+| `/etc/fstab` | lines after `# Managed by Stevedore95` are its own; `.before-stevedore95` and `.bak` next to it are copies |
+| `/etc/systemd/system/stevedore95-smb.service` | its own Samba, apart from `/etc/samba` |
+| `/etc/netplan/9?-stevedore95-*.yaml` | network settings made on the desktop |
+
+Listens on ports 80 and 9595; if another program has one of them, only on the other. Plain HTTP unless `-tls-cert` and `-tls-key` are set.
+
+Users: one owner, admins (full control, terminal), limited users (only folders they were given). A web login is not a Linux account. The terminal and store apps use the Linux account `terminalUser` in `/api/settings`.
+
+## Making things for it
+
+- A program for the desktop is a folder with `stevedore95.json`: `stevedore95 programs new FOLDER`, then https://github.com/GAMER-H2/stevedore95/blob/main/docs/programs.md
+- A theme is the same with a style sheet: `stevedore95 themes new FOLDER`, then https://github.com/GAMER-H2/stevedore95/blob/main/docs/themes.md

@@ -1,7 +1,7 @@
-// Applies src/lib/scale-css.ts to all styles while building, and puts them in a cascade layer: that way the styles of
+// Applies src/lib/look/scale-css.ts to all styles while building, and puts them in a cascade layer: that way the styles of
 // themes, which are in none, win without having to know how the desktop's own are written.
 import type { Plugin } from 'vite'
-import { scaleCss } from './src/lib/scale-css'
+import { scaleCss } from './src/lib/look/scale-css'
 
 const layer = (name: string, css: string) => {
   const at = css.lastIndexOf('@import')

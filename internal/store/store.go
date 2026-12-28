@@ -86,38 +86,11 @@ func Open(dir string, defaults Settings) (*Store, error) {
 		return nil, fmt.Errorf("%s is damaged: %w", s.path, err)
 	}
 	s.raw = raw
-	return s, s.addUsers()
-}
-
-// addUsers converts a server from before there were users. Its password becomes
-// the owner's, who picks a name at the next login.
-func (s *Store) addUsers() error {
-	var old struct {
-		PasswordHash string
-		Settings     Prefs
-		Positions    map[string][2]int
-	}
-	if err := json.Unmarshal(s.raw, &old); err != nil || old.PasswordHash == "" {
-		return err
-	}
-	if err := WriteFile(s.path+".before-users", s.raw, 0o600); err != nil {
-		return err
-	}
-	return s.Update(func(c *Config) error {
-		if len(c.Users) == 0 {
-			u := NewUser("", Owner, old.PasswordHash)
-			u.Prefs = old.Settings
-			if old.Positions != nil {
-				u.Positions = old.Positions
-			}
-			c.Users = []User{u}
-		}
-		return nil
-	})
+	return s, nil
 }
 
 // refresh picks up changes made by another copy of the program, such as
-// "stevedore95 -reset-password" while the service is running.
+// "stevedore95 password" while the service is running.
 func (s *Store) refresh() {
 	st, err := os.Stat(s.path)
 	if err != nil || st.ModTime().Equal(s.mod) {

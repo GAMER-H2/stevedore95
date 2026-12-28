@@ -1,7 +1,7 @@
 // Loading the page again, for a new version or another language, without losing the open windows.
 import { choose } from './i18n'
 import { session } from './session.svelte'
-import { reopen, snapshot } from './wm.svelte'
+import { reopen, snapshot } from './windows/wm.svelte'
 
 const KEY = 's95-windows'
 interface Kept { user?: string; boot: boolean; fresh: boolean; desk: ReturnType<typeof snapshot> }

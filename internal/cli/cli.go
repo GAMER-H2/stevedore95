@@ -27,11 +27,14 @@ type Tool struct {
 	Socket  string // of the running service
 	Version string // of this file
 	Data    string // folder with the settings
+	Guide   []byte // for AI agents
 	Out     io.Writer
 	Err     io.Writer
 	In      *os.File
 	// Password sets an account's password; a blank one becomes a random one.
 	Password func(name, password string) (string, error)
+	// Sounds adds the system sounds in a folder and returns their names.
+	Sounds func(from string) ([]string, error)
 
 	json bool
 	http *http.Client
@@ -66,7 +69,10 @@ func init() { // here, because help lists them all
 		{"logs", "[-f] [-n LINES]", "Shows the log of the service; -f follows it", "", (*Tool).logs},
 		{"users", "", "Lists the user accounts", "", (*Tool).users},
 		{"password", "NAME", "Gives a user a new password", "\"owner\" works for the owner. This also works while the service is stopped.\nThe user is logged out everywhere.", (*Tool).password},
+		{"sounds", "FOLDER", "Adds the system sounds in a folder", "Files with the classic Windows names, such as DING.WAV, are matched to events by themselves.", (*Tool).sounds},
 		{"doctor", "", "Looks for common problems", "", (*Tool).doctor},
+		{"api", "METHOD PATH [JSON]", "Sends a request to the service, for scripts", apiHelp, (*Tool).api},
+		{"agents", "", "Prints the guide for AI agents that work on this server", "", func(t *Tool, _ []string) error { _, err := t.Out.Write(t.Guide); return err }},
 		{"version", "", "Shows the version", "", func(t *Tool, _ []string) error { fmt.Fprintln(t.Out, t.Version); return nil }},
 	}
 }
@@ -76,6 +82,13 @@ const appsHelp = `  apps                  lists them
   apps update --all     updates every app that has an update
   apps check            looks for updates
   apps logs NAME [-f]   shows its log; -f follows it`
+
+const apiHelp = `Everything the desktop does goes through these addresses, as the owner.
+
+  api GET /api/disks
+  api PUT /api/stacks/web '{"compose": "...", "env": "", "deploy": true}'
+
+An answer with "id" and "status" is a job; "stevedore95 jobs ID" shows its output.`
 
 // Known reports whether the program was called as a command line tool.
 func Known(arg string) bool {

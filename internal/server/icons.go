@@ -16,10 +16,10 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
-// IconCache downloads app icons once and keeps them on disk, so the browser
+// iconCache downloads app icons once and keeps them on disk, so the browser
 // never contacts other sites itself.
-type IconCache struct {
-	Dir string
+type iconCache struct {
+	dir string
 
 	mu     sync.Mutex
 	misses map[string]time.Time
@@ -36,11 +36,11 @@ func validIcon(src string) bool {
 	return slugRe.MatchString(src) || strings.HasPrefix(src, "https://") && len(src) < 500
 }
 
-func (c *IconCache) get(ctx context.Context, src string) ([]byte, error) {
+func (c *iconCache) get(ctx context.Context, src string) ([]byte, error) {
 	if !validIcon(src) {
 		return nil, errors.New("not an icon")
 	}
-	path := filepath.Join(c.Dir, digest(src))
+	path := filepath.Join(c.dir, digest(src))
 	if raw, err := os.ReadFile(path); err == nil {
 		return raw, nil
 	}
@@ -62,7 +62,7 @@ func (c *IconCache) get(ctx context.Context, src string) ([]byte, error) {
 		}
 		return nil, apiError{http.StatusNotFound, err.Error()}
 	}
-	if err := os.MkdirAll(c.Dir, 0o700); err == nil {
+	if err := os.MkdirAll(c.dir, 0o700); err == nil {
 		store.WriteFile(path, raw, 0o600)
 	}
 	return raw, nil
@@ -99,7 +99,7 @@ func (s *Server) icon(_ http.ResponseWriter, r *http.Request) (any, error) {
 		raw, err := s.Programs.Icon(id)
 		return map[string]any{"data": raw}, err
 	}
-	raw, err := s.Icons.get(r.Context(), r.FormValue("src"))
+	raw, err := s.icons.get(r.Context(), r.FormValue("src"))
 	if err != nil {
 		return nil, err
 	}

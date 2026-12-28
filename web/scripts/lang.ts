@@ -5,7 +5,7 @@
 // and fails if there is anything to do.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { allKeys, isBritish, matcher, problem, same } from '../src/lib/i18n-keys.ts'
+import { allKeys, isBritish, matcher, problem, same } from '../src/lib/i18n/keys.ts'
 
 type Texts = { ui: Record<string, string>; server: Record<string, string> }
 const TODO = 'lang-todo.json'

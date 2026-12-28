@@ -17,7 +17,7 @@ x-stevedore95:
       label: "Media folder"
       type: path
       default: "{{media}}"
-      help: "Where your films, shows and music live. A mergerfs pool works well."
+      help: "Where your films, shows and music live. A merged drive works well."
 
 services:
   bazarr:
