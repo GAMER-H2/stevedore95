@@ -41,7 +41,7 @@ with `sudo`. Your apps, files, disks and settings stay.
 
 ## What it does
 
-| | |
+| Feature | Description |
 | --- | --- |
 | **Apps** | A shortcut for every Docker container, a store with 35 apps, and your own compose files |
 | **Files** | Browse, upload, edit, copy and preview files, with tabs and drag and drop |
