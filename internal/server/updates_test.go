@@ -74,7 +74,11 @@ func TestUpgradeSurvivesClosedWindow(t *testing.T) {
 	until(ws, "ready") // shows what happened before
 	ws.Write(ctx, websocket.MessageBinary, []byte("yes\n"))
 	until(ws, "got yes")
-	if _, _, err := ws.Read(ctx); websocket.CloseStatus(err) != websocket.StatusNormalClosure {
+	var err error
+	for err == nil { // the end of the line may come by itself
+		_, _, err = ws.Read(ctx)
+	}
+	if websocket.CloseStatus(err) != websocket.StatusNormalClosure {
 		t.Fatal(err)
 	}
 	if running() != false {
