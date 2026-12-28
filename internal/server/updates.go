@@ -109,10 +109,15 @@ func (s *Server) checkRelease(ctx context.Context) error {
 }
 
 func (s *Server) checkPackages(ctx context.Context) error {
-	if !s.updates.checking.TryLock() {
-		return errors.New("a check is already running")
-	}
+	asked := time.Now()
+	s.updates.checking.Lock() // waits for a check that is running
 	defer s.updates.checking.Unlock()
+	s.updates.mu.Lock()
+	fresh := s.updates.view.PackagesAt.After(asked)
+	s.updates.mu.Unlock()
+	if fresh {
+		return nil // that check has the answer
+	}
 	if s.Updater.Upgrading() || s.busy("packages") {
 		return errors.New("packages are being installed right now; check again afterwards")
 	}

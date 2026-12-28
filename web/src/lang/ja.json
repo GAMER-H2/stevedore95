@@ -1615,7 +1615,6 @@
   "there is no sound called {0}": "{0} というサウンドはありません",
   "there is no such sound": "そのサウンドはありません",
   "this package manager isn't installed": "このパッケージマネージャはインストールされていません",
-  "a check is already running": "すでに確認中です",
   "Stevedore95 was installed as the package {0}, so it is updated together with the system": "Stevedore95 はパッケージ {0} としてインストールされているため、システムと一緒に更新されます",
   "wait for this to finish first: {0}": "先に次の処理が終わるのを待ってください: {0}",
   "Updating Stevedore95 to {0}": "Stevedore95 を {0} に更新しています",

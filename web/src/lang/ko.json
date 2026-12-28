@@ -1615,7 +1615,6 @@
   "there is no sound called {0}": "{0}(이)라는 소리가 없습니다",
   "there is no such sound": "그런 소리가 없습니다",
   "this package manager isn't installed": "이 패키지 관리자가 설치되어 있지 않습니다",
-  "a check is already running": "이미 확인 중입니다",
   "Stevedore95 was installed as the package {0}, so it is updated together with the system": "Stevedore95가 패키지 {0}(으)로 설치되어 시스템과 함께 업데이트됩니다",
   "wait for this to finish first: {0}": "먼저 이 작업이 끝나기를 기다리세요: {0}",
   "Updating Stevedore95 to {0}": "Stevedore95를 {0}(으)로 업데이트 중",

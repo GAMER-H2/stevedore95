@@ -8,7 +8,8 @@ Linux as a single program and manages Docker apps, files and disks.
 > README, was written by an AI (Claude). Stevedore95 runs as root and can format disks,
 > so be cautious: look through the code before you trust it. Disks, RAID, backups and
 > file sharing have **only been tested on virtual disks**, so keep a separate copy of
-> anything you can't lose.
+> anything you can't lose. Only Ubuntu has been tested on a real server, the other
+> systems in virtual machines, and ARM not at all.
 
 ## Install
 

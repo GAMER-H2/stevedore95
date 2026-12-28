@@ -1615,7 +1615,6 @@
   "there is no sound called {0}": "没有名为 {0} 的声音",
   "there is no such sound": "没有这个声音",
   "this package manager isn't installed": "此软件包管理器尚未安装",
-  "a check is already running": "已经在检查了",
   "Stevedore95 was installed as the package {0}, so it is updated together with the system": "Stevedore95 是以软件包 {0} 安装的，会随系统一起更新",
   "wait for this to finish first: {0}": "请先等待此工作完成: {0}",
   "Updating Stevedore95 to {0}": "正在把 Stevedore95 更新到 {0}",

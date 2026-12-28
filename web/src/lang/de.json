@@ -1615,7 +1615,6 @@
   "there is no sound called {0}": "Es gibt keinen Klang namens {0}",
   "there is no such sound": "Diesen Klang gibt es nicht",
   "this package manager isn't installed": "Diese Paketverwaltung ist nicht installiert",
-  "a check is already running": "Eine Prüfung läuft bereits",
   "Stevedore95 was installed as the package {0}, so it is updated together with the system": "Stevedore95 wurde als Paket {0} installiert und wird daher mit dem System aktualisiert",
   "wait for this to finish first: {0}": "Warten Sie zuerst, bis dies fertig ist: {0}",
   "Updating Stevedore95 to {0}": "Stevedore95 wird auf {0} aktualisiert",
