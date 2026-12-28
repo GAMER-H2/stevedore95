@@ -19,15 +19,16 @@ import (
 	"sync"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/themes"
 )
 
 type Service struct {
-	Store *store.Store
-	Run   run.Runner
-	Has   func(program string) bool
+	Store    *store.Store
+	Run      run.Runner
+	Packages *packages.Service
 	// Dir holds a folder for each program with app (its files), data (what it
 	// saves, kept when it is updated) and run (its socket).
 	Dir string
@@ -61,6 +62,7 @@ type Look struct {
 	Token    string         `json:"token"`
 	Manifest store.Manifest `json:"manifest"`
 	Source   string         `json:"source"`
+	Packages []string       `json:"packages"` // to install first, for this server
 	Scripts  []Script       `json:"scripts"`
 	Account  string         `json:"account"` // that everything runs as
 	Current  string         `json:"current"` // the installed version
@@ -93,7 +95,11 @@ func (s *Service) Look(ctx context.Context, source string) (*Look, error) {
 	if themes.Builtin(m.ID) {
 		return nil, fmt.Errorf("%s is the ID of a theme that comes with Stevedore95; it needs another one", m.ID)
 	}
-	out := &Look{Token: token, Manifest: m, Source: source, Scripts: scripts, Account: "root"}
+	names, ok := m.Packages.For(s.Packages.Kind())
+	if !ok {
+		return nil, fmt.Errorf("%s doesn't say which packages it needs on %s", m.Name, s.Packages.Linux())
+	}
+	out := &Look{Token: token, Manifest: m, Packages: names, Source: source, Scripts: scripts, Account: "root"}
 	if m.Theme != nil {
 		out.Account = "" // nothing runs
 	} else if !m.Root {
@@ -263,8 +269,8 @@ func (s *Service) install(ctx context.Context, w io.Writer, x staged) (err error
 	if err != nil {
 		return err
 	}
-	if len(m.Packages) > 0 {
-		if err := s.packages(ctx, w, m.Packages); err != nil {
+	if names, _ := m.Packages.For(s.Packages.Kind()); len(names) > 0 {
+		if err := s.Packages.Install(ctx, w, names...); err != nil {
 			return err
 		}
 	}
@@ -332,13 +338,6 @@ func (s *Service) install(ctx context.Context, w io.Writer, x staged) (err error
 	s.start(p)
 	fmt.Fprintf(w, "%s %s is installed.\n", m.Name, m.Version)
 	return nil
-}
-
-func (s *Service) packages(ctx context.Context, w io.Writer, names []string) error {
-	if !s.Has("apt-get") {
-		return errors.New("this program needs packages, and those can only be installed with apt: " + strings.Join(names, " "))
-	}
-	return errors.Join(s.Run.Stream(ctx, w, "", "apt-get", "update"), s.Run.Stream(ctx, w, "", "apt-get", append([]string{"install", "-y", "--no-install-recommends"}, names...)...))
 }
 
 // Remove takes a program away. Without data, what it saved stays for the next time.

@@ -5,10 +5,13 @@ set -eu
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo." >&2; exit 1; }
 systemctl disable --now stevedore95 2>/dev/null || true
 rm -f /etc/systemd/system/stevedore95.service /usr/local/bin/stevedore95
-if [ -f /etc/systemd/system/stevedore95-smb.service ]; then
-  systemctl disable --now stevedore95-smb 2>/dev/null || true
-  rm -f /etc/systemd/system/stevedore95-smb.service
-fi
+[ ! -L /usr/bin/stevedore95 ] || rm -f /usr/bin/stevedore95
+for unit in stevedore95-smb stevedore95-wsdd; do
+  if [ -f "/etc/systemd/system/$unit.service" ]; then
+    systemctl disable --now "$unit" 2>/dev/null || true
+    rm -f "/etc/systemd/system/$unit.service"
+  fi
+done
 # Accounts that only existed for file sharing. They have no home folder.
 getent passwd | cut -d: -f1 | grep '^s95-' | while read -r u; do userdel "$u" || true; done
 systemctl daemon-reload

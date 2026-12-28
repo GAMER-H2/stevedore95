@@ -28,6 +28,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/network"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
@@ -60,15 +61,26 @@ func start() error {
 	key := flag.String("tls-key", "", "private key file")
 	showVersion := flag.Bool("version", false, "print the version")
 	initOnly := flag.Bool("init", false, "create the settings, print the setup code and exit")
-	holdUpgrade := flag.String("hold-upgrade", "", "used by the Updater: upgrade the system with this package manager")
+	holdUpgrade := flag.String("hold-upgrade", "", "used by the Updater: upgrade the system with this command")
+	restartNeeded := flag.Bool("restart-needed", false, "end without an error if updates wait for a restart of the server")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
 		return nil
 	}
 
+	if *restartNeeded {
+		if !(&packages.Service{Run: run.Exec{}, Has: run.Has, Root: "/"}).RestartNeeded() {
+			os.Exit(1)
+		}
+		return nil
+	}
 	if *holdUpgrade != "" {
-		return (&updater.Service{Socket: upgradeSocket}).Hold(*holdUpgrade)
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		return (&updater.Service{Socket: upgradeSocket, Exe: exe}).Hold(*holdUpgrade)
 	}
 
 	name, _ := os.Hostname()
@@ -161,24 +173,30 @@ func newServer(st *store.Store, data, dockerSocket string) (*server.Server, erro
 	kernel, _ := host.KernelVersion()
 	runner := run.Exec{}
 	paths := disks.SystemPaths
+	system := &packages.Service{Run: runner, Has: run.Has, Root: "/", Account: func() string { return st.Get().Settings.TerminalUser }}
 	manager := &disks.Manager{Run: runner, Paths: paths, Kernel: kernel, Has: run.Has, Usage: disks.Statfs}
+	shareUnits := units
+	if system.Kind() == packages.Nix { // it makes the other folder from its configuration
+		shareUnits = "/run/systemd/system"
+	}
 	srv := &server.Server{
 		Version: version, Data: data, Home: server.HomeOf,
 		Store: st, Run: runner, Catalog: apps, Assets: assets,
-		Docker:  &docker.Service{Engine: docker.NewEngine(dockerSocket), Run: runner, Store: st},
-		Disks:   manager,
-		Files:   &files.Browser{Run: runner, MountInfo: paths.MountInfo},
-		Jobs:    jobs.New(),
-		Stats:   &stats.Sampler{},
-		Updater: &updater.Service{Run: runner, Has: run.Has, API: updater.Repo, Version: version, Exe: exe, Unit: units + "/stevedore95.service", Data: data, Socket: upgradeSocket},
-		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Dir: in("samba"), Units: units,
+		Docker:   &docker.Service{Engine: docker.NewEngine(dockerSocket), Run: runner, Store: st},
+		Disks:    manager,
+		Files:    &files.Browser{Run: runner, MountInfo: paths.MountInfo},
+		Jobs:     jobs.New(),
+		Stats:    &stats.Sampler{},
+		Packages: system,
+		Updater:  &updater.Service{Run: runner, API: updater.Repo, Version: version, Exe: exe, Unit: units + "/stevedore95.service", Data: data, Socket: upgradeSocket},
+		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Packages: system, Dir: in("samba"), Units: shareUnits,
 			FSType: func(path string) string { mt, _ := manager.MountOf(path); return mt.FSType }},
 		Backups:   &backup.Service{Run: runner, Disks: manager, SSH: in("ssh")},
 		Parity:    &parity.Service{Run: runner, Disks: manager, Dir: in("snapraid")},
-		Programs:  &programs.Service{Store: st, Run: runner, Has: run.Has, Dir: optDir + "/programs", Private: in("programs"), Version: version},
+		Programs:  &programs.Service{Store: st, Run: runner, Packages: system, Dir: optDir + "/programs", Private: in("programs"), Version: version},
 		Tailscale: &tailscale.Service{Run: runner, Has: run.Has, Sockets: tailscale.Sockets, Installer: tailscale.Installer, Sysctl: "/etc/sysctl.d"},
 		Network:   &network.Service{Run: runner, Has: run.Has, Sys: "/sys/class/net", Netplan: "/etc/netplan", Pending: in("network-before.json"), Reach: network.Reach, Wait: 2 * time.Minute},
-		Basics:    &basics.Service{Run: runner, Has: run.Has, Root: "/", Docker: stevedore95.Installer, Zoned: func(l *time.Location) { time.Local = l }},
+		Basics:    &basics.Service{Run: runner, Has: run.Has, Packages: system, Root: "/", Docker: stevedore95.Installer, Zoned: func(l *time.Location) { time.Local = l }},
 	}
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
 	return srv, nil

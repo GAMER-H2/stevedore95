@@ -21,6 +21,7 @@ import (
 	"syscall"
 
 	"github.com/GAMER-H2/stevedore95/internal/disks"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
@@ -28,11 +29,12 @@ import (
 const Unit = "stevedore95-smb.service"
 
 type Service struct {
-	Run   run.Runner
-	Store *store.Store
-	Has   func(program string) bool
-	Dir   string // for the settings and passwords of our Samba
-	Units string // systemd's folder for local units
+	Run      run.Runner
+	Store    *store.Store
+	Has      func(program string) bool
+	Packages *packages.Service
+	Dir      string // for the settings and passwords of our Samba
+	Units    string // systemd's folder for local units
 	// FSType names the filesystem a folder is on.
 	FSType func(path string) string
 
@@ -232,7 +234,9 @@ Wants=network-online.target
 
 [Service]
 Type=notify
-ExecStart=/usr/sbin/smbd --foreground --no-process-group -s %s
+# Through env, because SELinux gives smbd narrow rights if systemd starts it itself:
+# it could only share folders that were marked for that.
+ExecStart=/usr/bin/env %ssmbd --foreground --no-process-group -s %s
 Restart=on-failure
 RestartSec=5
 LimitNOFILE=65536
@@ -241,12 +245,37 @@ LimitNOFILE=65536
 WantedBy=multi-user.target
 `
 
+const finderUnit = "stevedore95-wsdd.service"
+
+const finder = `# Written by Stevedore95.
+[Unit]
+Description=Stevedore95 file sharing (shows the server on Windows computers)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/env wsdd --shortlog
+DynamicUser=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+`
+
+// volatile reports whether our unit is gone after a restart of the server. On
+// NixOS there is no other place for it, so it is made again each time.
+func (s *Service) volatile() bool { return strings.HasPrefix(s.Units, "/run/") }
+
 // Active reports whether anything is shared.
 func Active(c store.Config) bool { return len(c.Shares)+len(c.Computers) > 0 }
 
+// own are the services of the system's Samba, by the names different systems give them.
+var own = []string{"smbd.service", "nmbd.service", "smb.service", "nmb.service", "samba-ad-dc.service", "samba.service"}
+
 // Taken says why sharing can't be turned on, or returns "".
 func (s *Service) Taken(ctx context.Context) string {
-	for _, u := range []string{"smbd.service", "samba-ad-dc.service"} {
+	for _, u := range []string{"smbd.service", "smb.service", "samba-ad-dc.service", "samba.service"} {
 		if raw, _ := s.Run.Output(ctx, "systemctl", "is-active", u); strings.TrimSpace(string(raw)) == "active" {
 			return "This server already shares files with its own Samba setup (" + u + "). Only one can run at a time."
 		}
@@ -266,7 +295,7 @@ func (s *Service) Taken(ctx context.Context) string {
 // Replace turns off the server's own Samba. Its settings stay in /etc/samba.
 func (s *Service) Replace(ctx context.Context, w io.Writer) error {
 	var err error
-	for _, u := range []string{"smbd.service", "nmbd.service", "samba-ad-dc.service"} {
+	for _, u := range own {
 		if raw, _ := s.Run.Output(ctx, "systemctl", "is-active", u); strings.TrimSpace(string(raw)) == "active" {
 			err = errors.Join(err, s.Run.Stream(ctx, w, "", "systemctl", "disable", "--now", u))
 		}
@@ -292,6 +321,9 @@ func (s *Service) Apply(ctx context.Context) error {
 			return nil
 		}
 		s.Run.Output(ctx, "systemctl", "disable", "--now", Unit)
+		if s.volatile() {
+			s.Run.Output(ctx, "systemctl", "stop", Unit)
+		}
 		return s.write(c)
 	}
 	if !s.Has("smbd") {
@@ -322,7 +354,11 @@ func (s *Service) Apply(ctx context.Context) error {
 		}
 		return fmt.Errorf("Samba refused the settings: %w %s", err, out)
 	}
-	want := fmt.Sprintf(unit, s.conf())
+	path := ""
+	if s.volatile() { // systemd doesn't know where the programs of NixOS are
+		path = "PATH=" + os.Getenv("PATH") + " "
+	}
+	want := fmt.Sprintf(unit, path, s.conf())
 	if have, _ := os.ReadFile(unitPath); string(have) != want {
 		if err := store.WriteFile(unitPath, []byte(want), 0o644); err != nil {
 			return err
@@ -332,7 +368,11 @@ func (s *Service) Apply(ctx context.Context) error {
 		}
 	}
 	if !s.Running(ctx) {
-		_, err := s.Run.Output(ctx, "systemctl", "enable", "--now", Unit)
+		args := []string{"enable", "--now", Unit}
+		if s.volatile() {
+			args = []string{"start", Unit}
+		}
+		_, err := s.Run.Output(ctx, "systemctl", args...)
 		return err
 	}
 	if _, err := s.Run.Output(ctx, "smbcontrol", "-s", s.conf(), "smbd", "reload-config"); err != nil {
@@ -466,28 +506,38 @@ func (s *Service) SetPassword(ctx context.Context, id, password string) error {
 	return nil
 }
 
-// Install adds the programs file sharing needs. The packages would start a
+// Install adds the programs file sharing needs. The packages can start a
 // Samba of their own, so that is turned off again unless it was there before.
 func (s *Service) Install(ctx context.Context, w io.Writer) error {
 	had := s.Has("smbd")
-	if err := s.Run.Stream(ctx, w, "", "apt-get", "update"); err != nil {
-		return err
-	}
-	if err := s.Run.Stream(ctx, w, "", "apt-get", "install", "-y", "samba", "samba-vfs-modules"); err != nil {
+	if err := s.Packages.Add(ctx, w, "samba"); err != nil {
 		return err
 	}
 	if !had {
-		if err := s.Run.Stream(ctx, w, "", "systemctl", "disable", "--now", "smbd.service", "nmbd.service"); err != nil {
+		if err := s.Replace(ctx, w); err != nil {
 			return err
 		}
-		s.Run.Output(ctx, "systemctl", "disable", "--now", "samba-ad-dc.service")
+		for _, u := range own { // also those that only start with the server
+			s.Run.Output(ctx, "systemctl", "disable", u)
+		}
 	}
 	// These make the server show up by itself on Macs and Windows computers.
-	// Newer systems keep the service for Windows in a package of its own.
-	for _, names := range [][]string{{"avahi-daemon"}, {"wsdd-server", "wsdd"}} {
-		ok := slices.ContainsFunc(names, func(n string) bool { return s.Run.Stream(ctx, w, "", "apt-get", "install", "-y", n) == nil })
-		if !ok {
-			fmt.Fprintf(w, "Note: %s couldn't be installed. Sharing works without it, but you have to type the server's address.\n", names[0])
+	for _, tool := range []string{"avahi", "wsdd"} {
+		if err := s.Packages.Add(ctx, w, tool); err != nil {
+			fmt.Fprintf(w, "Note: %s couldn't be installed. Sharing works without it, but you have to type the server's address.\n", tool)
+			continue
+		}
+		// Only Debian and Ubuntu start what they install.
+		unit := map[string]string{"avahi": "avahi-daemon.service", "wsdd": "wsdd.service"}[tool]
+		if tool == "wsdd" && s.Packages.Kind() == packages.Dnf { // theirs always starts the system's own Samba
+			unit = finderUnit
+			if err := store.WriteFile(filepath.Join(s.Units, unit), []byte(finder), 0o644); err != nil {
+				return err
+			}
+			s.Run.Output(ctx, "systemctl", "daemon-reload")
+		}
+		if s.Packages.Kind() != packages.Apt {
+			s.Run.Stream(ctx, w, "", "systemctl", "enable", "--now", unit)
 		}
 	}
 	return nil
@@ -505,20 +555,48 @@ func (s *Service) Connected(ctx context.Context) map[string]bool {
 	return out
 }
 
-// Blocked reports whether the ufw firewall is on and doesn't let sharing through.
+// Blocked reports whether a firewall is on and doesn't let sharing through.
 func (s *Service) Blocked(ctx context.Context) bool {
-	if !s.Has("ufw") {
+	if s.Has("ufw") {
+		raw, err := s.Run.Output(ctx, "ufw", "status")
+		out := string(raw)
+		if err == nil && strings.Contains(out, "Status: active") {
+			return !strings.Contains(out, "445") && !strings.Contains(out, "Samba")
+		}
+	}
+	if !s.firewalld(ctx) {
 		return false
 	}
-	raw, err := s.Run.Output(ctx, "ufw", "status")
-	out := string(raw)
-	return err == nil && strings.Contains(out, "Status: active") && !strings.Contains(out, "445") && !strings.Contains(out, "Samba")
+	_, service := s.Run.Output(ctx, "firewall-cmd", "--query-service=samba")
+	_, port := s.Run.Output(ctx, "firewall-cmd", "--query-port=445/tcp")
+	return service != nil && port != nil
+}
+
+func (s *Service) firewalld(ctx context.Context) bool {
+	if !s.Has("firewall-cmd") {
+		return false
+	}
+	raw, _ := s.Run.Output(ctx, "firewall-cmd", "--state")
+	return strings.TrimSpace(string(raw)) == "running"
 }
 
 // Unblock opens the firewall for sharing and for finding the server.
 func (s *Service) Unblock(ctx context.Context) error {
-	for _, rule := range []string{"445/tcp", "5353/udp", "3702/udp", "5357/tcp"} {
-		if _, err := s.Run.Output(ctx, "ufw", "allow", rule); err != nil {
+	ports := []string{"445/tcp", "5353/udp", "3702/udp", "5357/tcp"}
+	if s.firewalld(ctx) {
+		for _, when := range [][]string{nil, {"--permanent"}} { // now, and after a restart
+			args := when
+			for _, p := range ports {
+				args = append(args, "--add-port="+p)
+			}
+			if _, err := s.Run.Output(ctx, "firewall-cmd", args...); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, p := range ports {
+		if _, err := s.Run.Output(ctx, "ufw", "allow", p); err != nil {
 			return err
 		}
 	}

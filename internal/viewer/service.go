@@ -188,7 +188,7 @@ func (s *Service) serve(c *net.UnixConn) {
 	if err != nil {
 		if errors.Is(err, ErrMissing) {
 			s.missing(p.user)
-			err = errors.New("The Viewer needs the package xvfb. Your desktop offers to install it, or use: sudo apt install xvfb")
+			err = errors.New("The Viewer needs the package xvfb. Your desktop offers to install it.")
 		}
 		refuse(c, order, err.Error())
 		return

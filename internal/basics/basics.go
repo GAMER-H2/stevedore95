@@ -18,13 +18,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
 type Service struct {
-	Run run.Runner
-	Has func(string) bool
+	Run      run.Runner
+	Has      func(string) bool
+	Packages *packages.Service
 	// Root is "/", except in tests.
 	Root string
 	// Docker is the script that installs Docker.
@@ -83,7 +85,9 @@ func (s *Service) Status(ctx context.Context, zone string) Status {
 	add := func(id string, done bool, why string, online bool) {
 		st.Items = append(st.Items, Item{id, done, why, online && !done})
 	}
-	apt := s.Has("apt-get")
+	// On NixOS the rest is up to its configuration.
+	kind := s.Packages.Kind()
+	installs := kind != "" && kind != packages.Nix
 
 	raw, err := s.Run.Output(ctx, "timedatectl", "show")
 	if err == nil {
@@ -93,13 +97,13 @@ func (s *Service) Status(ctx context.Context, zone string) Status {
 		unset := strings.TrimPrefix(st.Zone, "Etc/") == "UTC" || st.Zone == ""
 		theirs := strings.TrimPrefix(known(zone), "Etc/")
 		zoned := !unset || theirs == "UTC" || theirs == ""
-		synced := clock["NTP"] == "yes" || clock["CanNTP"] == "no" && !apt
+		synced := clock["NTP"] == "yes" || clock["CanNTP"] == "no" && !installs
 		add(Clock, zoned && synced, "", clock["CanNTP"] == "no")
 	}
 
-	host, _ := s.Run.Output(ctx, "hostname")
+	host, _ := s.Run.Output(ctx, "uname", "-n")
 	st.Host = strings.TrimSpace(string(host))
-	if found := s.active(ctx, "avahi-daemon"); found || apt {
+	if found := s.active(ctx, "avahi-daemon"); found || installs {
 		add(Name, found, "", !s.Has("avahi-daemon"))
 	}
 
@@ -121,14 +125,12 @@ func (s *Service) Status(ctx context.Context, zone string) Status {
 
 	if s.active(ctx, "ssh.socket", "ssh", "sshd") {
 		add(SSH, true, "", false)
-	} else if apt && !s.Has("sshd") { // somebody turned it off otherwise
+	} else if installs && !s.Has("sshd") { // somebody turned it off otherwise
 		add(SSH, false, "", true)
 	}
 
-	if apt {
-		conf, _ := s.Run.Output(ctx, "apt-config", "dump", "APT::Periodic::Unattended-Upgrade")
-		has := s.Has("unattended-upgrade")
-		add(Fixes, has && strings.Contains(string(conf), `"1"`), "", !has)
+	if can, on, missing := s.Packages.Automatic(ctx); can {
+		add(Fixes, on, "", missing)
 	}
 
 	if s.sleeps(ctx) {
@@ -262,31 +264,20 @@ func (s *Service) Do(ctx context.Context, w io.Writer, wish Wish) error {
 
 type worker struct {
 	*Service
-	ctx     context.Context
-	w       io.Writer
-	updated bool
+	ctx context.Context
+	w   io.Writer
 }
 
 func (p *worker) run(name string, args ...string) error {
 	return p.Run.Stream(p.ctx, p.w, "", name, args...)
 }
 
-// install adds packages. A new server is often busy with its first updates, so it waits for those.
-func (p *worker) install(names ...string) error {
-	wait := []string{"-o", "DPkg::Lock::Timeout=600"}
-	if !p.updated {
-		if err := p.run("apt-get", append(wait, "update", "-q")...); err != nil {
-			return err
-		}
-		p.updated = true
-	}
-	return p.run("apt-get", append(append(wait, "install", "-y", "-q"), names...)...)
-}
+func (p *worker) add(tool string) error { return p.Packages.Add(p.ctx, p.w, tool) }
 
 func (p *worker) clock(zone string) error {
 	zone = known(zone)
-	if !exists(p.path(filepath.Join("usr/share/zoneinfo", zone))) && p.Has("apt-get") {
-		if err := p.install("tzdata"); err != nil {
+	if !exists(p.path(filepath.Join("usr/share/zoneinfo", zone))) {
+		if err := p.add("zones"); err != nil {
 			return err
 		}
 	}
@@ -300,8 +291,8 @@ func (p *worker) clock(zone string) error {
 	switch clock := values(raw); {
 	case clock["NTP"] == "yes":
 		return nil
-	case clock["CanNTP"] == "no" && p.Has("apt-get"):
-		if err := p.install("systemd-timesyncd"); err != nil {
+	case clock["CanNTP"] == "no":
+		if err := p.add("time"); err != nil {
 			return err
 		}
 	}
@@ -309,7 +300,7 @@ func (p *worker) clock(zone string) error {
 }
 
 func (p *worker) name(name string) error {
-	raw, _ := p.Run.Output(p.ctx, "hostname")
+	raw, _ := p.Run.Output(p.ctx, "uname", "-n")
 	if old := strings.TrimSpace(string(raw)); old != name {
 		if err := p.run("hostnamectl", "set-hostname", name); err != nil {
 			return err
@@ -319,7 +310,7 @@ func (p *worker) name(name string) error {
 		}
 	}
 	if !p.Has("avahi-daemon") {
-		if err := p.install("avahi-daemon"); err != nil {
+		if err := p.add("avahi"); err != nil {
 			return err
 		}
 	}
@@ -388,21 +379,17 @@ func (p *worker) docker() error {
 }
 
 func (p *worker) ssh() error {
-	if err := p.install("openssh-server"); err != nil {
+	if err := p.add("ssh"); err != nil {
 		return err
 	}
-	return p.run("systemctl", "enable", "--now", "ssh")
+	unit := "sshd"
+	if p.Packages.Kind() == packages.Apt {
+		unit = "ssh"
+	}
+	return p.run("systemctl", "enable", "--now", unit)
 }
 
-func (p *worker) fixes() error {
-	if !p.Has("unattended-upgrade") {
-		if err := p.install("unattended-upgrades"); err != nil {
-			return err
-		}
-	}
-	fmt.Fprintln(p.w, "Turning on automatic security updates")
-	return store.WriteFile(p.path("etc/apt/apt.conf.d/20auto-upgrades"), []byte("APT::Periodic::Update-Package-Lists \"1\";\nAPT::Periodic::Unattended-Upgrade \"1\";\n"), 0o644)
-}
+func (p *worker) fixes() error { return p.Packages.TurnOnAutomatic(p.ctx, p.w) }
 
 func (p *worker) awake() error {
 	// The lid has to be ignored too, or the server goes on trying to sleep while it is closed.

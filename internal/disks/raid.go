@@ -1,6 +1,7 @@
 package disks
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -158,6 +159,10 @@ func (m *Manager) CreateArray(ctx context.Context, w io.Writer, r ArrayRequest) 
 	}
 	if err := m.newMountpoint(r.MountAt, mounts, tab); err != nil {
 		return err
+	}
+	module := map[int]string{1: "raid1", 10: "raid10"}[r.Level]
+	if _, err := m.Run.Output(ctx, "modprobe", cmp.Or(module, "raid456")); err != nil {
+		return errors.New("the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server")
 	}
 	smallest := devs[0].Size
 	for _, d := range devs {

@@ -123,3 +123,11 @@
 - Network File
 - Turning on automatic security updates
 - default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox
+- debian ubuntu
+- fedora rhel centos
+- suse opensuse sles
+- samba samba-vfs-modules
+- pulseaudio libasound2-plugins
+- pulseaudio pulseaudio-utils alsa-plugins-pulseaudio
+- pulseaudio pulseaudio-utils alsa-plugins-pulse
+- pulseaudio alsa-plugins

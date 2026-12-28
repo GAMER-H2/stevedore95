@@ -28,7 +28,7 @@ func command(ctx context.Context, name string, args []string) *exec.Cmd {
 	if name == "nmcli" { // it prints a ? for each letter outside ASCII otherwise, also in the names of Wi-Fi networks
 		locale = "C.UTF-8"
 	}
-	cmd.Env = append(os.Environ(), "LC_ALL="+locale, "NO_COLOR=1", "DEBIAN_FRONTEND=noninteractive")
+	cmd.Env = append(os.Environ(), "LC_ALL="+locale, "NO_COLOR=1", "DEBIAN_FRONTEND=noninteractive", "ZYPP_LOCK_TIMEOUT=600") // the last ones are for apt and zypper
 	return cmd
 }
 

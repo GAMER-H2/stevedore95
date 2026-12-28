@@ -456,7 +456,6 @@
   "Install {0} and make a recovery USB stick when it offers to.": "安装 {0}，并在它询问时制作恢复用的 U 盘。",
   "Create a job for the entire computer, choose Shared folder as the destination, and enter the address, name and password above.": "新建整台电脑的作业，以共享文件夹为目标，然后输入上面的地址、名称和密码。",
   "1. Connect the space.": "1. 连接空间。",
-  "On the computer (Debian, Ubuntu and similar), run:": "在电脑上运行 (Debian、Ubuntu 及类似系统):",
   "2. Back up every day with {0}.": "2. 用 {0} 每天备份。",
   "Install it, then run these. It asks for a new password that encrypts the backup: write it down, because nobody can restore without it.": "安装后运行。它会要求设置一个新密码来加密备份。请记下来，没有它谁也无法还原。",
   "To get files back: {0}, then {1}.": "要取回文件: {0}，然后 {1}。",
@@ -851,7 +850,6 @@
   "Show": "显示",
   "Upgrade...": "升级...",
   "Package manager:": "软件包管理器:",
-  "No supported package manager was found. Stevedore95 knows apt, Nala and aptitude.": "未找到支持的软件包管理器。Stevedore95 支持 apt、Nala 和 aptitude。",
   "Package": "软件包",
   "Installed": "已安装",
   "New": "新版本",
@@ -1370,7 +1368,9 @@
   "1 has an update.": "1 个有更新。",
   "{0} have an update.": "{0} 个有更新。",
   "All of them are up to date.": "全部都是最新的。",
-  "version {0} instead of {1}": "版本 {0}，取代 {1}"
+  "version {0} instead of {1}": "版本 {0}，取代 {1}",
+  "On the computer, install the package cifs-utils, then run:": "在该计算机上安装软件包 cifs-utils，然后运行：",
+  "This system has no package manager that Stevedore95 knows ({0}).": "此系统没有 Stevedore95 支持的软件包管理器（{0}）。"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -1871,7 +1871,6 @@
   "the file {0} is missing in the program": "程序中缺少文件 {0}",
   "this took too long; enter the address again": "时间过长；请重新输入地址",
   "the program's install script failed: {0}": "程序的安装脚本失败：{0}",
-  "this program needs packages, and those can only be installed with apt: {0}": "此程序需要软件包，而它们只能用 apt 安装：{0}",
   "this program isn't installed": "此程序未安装",
   "this program has no window of its own": "此程序没有自己的窗口",
   "this program doesn't run in a terminal": "此程序不在终端中运行",
@@ -1928,6 +1927,24 @@
   "unknown theme": "未知主题",
   "this picture can't be used": "无法使用这张图片",
   "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" 必须是 \"95\"、\"xp\" 或 \"7\"",
-  "another program is at its address now": "其地址现在是另一个程序"
+  "another program is at its address now": "其地址现在是另一个程序",
+  "{0} can't do this": "{0} 无法执行此操作",
+  "Note: the package lists couldn't be refreshed.": "注意：无法刷新软件包列表。",
+  "{0}. If a file or database was not found, upgrade the system in the Updater first, then try again": "{0}。如果找不到文件或数据库，请先在更新程序中升级系统，然后重试",
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages, or turn on services.stevedore95": "NixOS 从其配置安装软件包：请将 {0} 添加到 environment.systemPackages，或启用 services.stevedore95",
+  "no supported package manager was found, so install these yourself: {0}": "找不到受支持的软件包管理器，请自行安装：{0}",
+  "{0} has no package for this": "{0} 没有与此对应的软件包",
+  "Adding EPEL, the extra packages for this system.": "正在添加 EPEL，即此系统的额外软件包。",
+  "there is no download for this processor": "没有适用于此处理器的下载",
+  "something is missing in the download": "下载内容不完整",
+  "Building it. This takes a few minutes.": "正在构建。这需要几分钟。",
+  "channels.nixos.org answered {0}": "channels.nixos.org 答复：{0}",
+  "{0} doesn't say which packages it needs on {1}": "{0} 没有说明在 {1} 上需要哪些软件包",
+  "\"packages\" must be a list, or have lists by package manager, such as {\"apt\": [], \"dnf\": []}": "\"packages\" 必须是列表，或按软件包管理器分别列出，例如 {\"apt\": [], \"dnf\": []}",
+  "\"packages\" can have apt, dnf, zypper and pacman, not \"{0}\"": "\"packages\" 可以包含 apt、dnf、zypper 和 pacman，不能包含 \"{0}\"",
+  "The Viewer needs the package xvfb. Your desktop offers to install it.": "查看器需要软件包 xvfb。您的桌面会提示安装它。",
+  "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS 从其配置挂载磁盘，请在配置的 fileSystems 中添加",
+  "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "此服务器的内核没有 RAID：云镜像省略了它。请安装完整内核（openSUSE 上为 kernel-default，Fedora 上为 kernel-modules）并重新启动服务器",
+  "{0} has no package for this, or it can't be reached: {1}": "{0} 没有与此对应的软件包，或无法访问：{1}"
  }
 }

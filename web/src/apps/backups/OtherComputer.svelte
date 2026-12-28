@@ -79,7 +79,7 @@
           <b>{t`For the whole computer: Veeam Agent for Windows (free edition)`}</b>
           <ol><li><Rich text={t`Install ${SLOT} and make a recovery USB stick when it offers to.`}><a href="https://www.veeam.com/products/free/microsoft-windows.html" target="_blank" rel="noreferrer">Veeam Agent</a></Rich></li><li>{t`Create a job for the entire computer, choose Shared folder as the destination, and enter the address, name and password above.`}</li></ol>
         {:else}
-          <p><b>{t`1. Connect the space.`}</b> {t`On the computer (Debian, Ubuntu and similar), run:`}</p>
+          <p><b>{t`1. Connect the space.`}</b> {t`On the computer, install the package cifs-utils, then run:`}</p>
           <pre class="sunken">{linuxMount(c, host)}</pre>
           <p><b><Rich text={t`2. Back up every day with ${SLOT}.`}><a href="https://kopia.io/docs/installation/" target="_blank" rel="noreferrer">Kopia</a></Rich></b> {t`Install it, then run these. It asks for a new password that encrypts the backup: write it down, because nobody can restore without it.`}</p>
           <pre class="sunken">{linuxKopia()}</pre>

@@ -43,7 +43,7 @@ func (s *Server) doBasics(_ http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, bad("the system is being upgraded; wait for that to finish")
 	}
 	old := s.Basics.Status(r.Context(), "").Host
-	return s.Jobs.Start("Setting up the server", "apt", func(ctx context.Context, w io.Writer) error {
+	return s.Jobs.Start("Setting up the server", "packages", func(ctx context.Context, w io.Writer) error {
 		err := s.Basics.Do(ctx, w, in)
 		if slices.Contains(in.Items, basics.Name) && s.Basics.Status(ctx, "").Host == in.Name {
 			// The desktop is called like the server, unless somebody chose another name for it.

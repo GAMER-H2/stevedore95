@@ -52,7 +52,7 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `GET /api/catalog`, `POST /api/catalog/ID` `{"name","values":{}}` | ready-made apps; `inputs` lists the values |
 | `GET /api/disks`, `/api/disks/health?device=sdX`, `/api/parity` | disks, merged drives, RAID, SnapRAID |
 | `GET /api/shares`, `/api/backups`, `/api/computers` | file sharing, backups, computers that back up to here |
-| `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes |
+| `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes ; `managers` and `command` tell how this Linux is upgraded |
 | `GET`, `PUT /api/settings` | send back the whole object you got, changed |
 | `GET /api/users`, `/api/alerts`, `/api/network`, `/api/tailscale` | |
 
@@ -80,9 +80,10 @@ After editing files by hand: `stevedore95 api POST /api/stacks/NAME/up`.
 | `/usr/local/bin/stevedore95`, `/etc/systemd/system/stevedore95.service` | replaced by updates; change options with `systemctl edit stevedore95` |
 | `/var/lib/stevedore95/` | root only: `config.json` (settings, users, shares, backups), wallpapers, sounds, and the settings of SnapRAID and Samba |
 | `/opt/stevedore95/AGENTS.md` | this file |
+| `/opt/stevedore95/bin/stevedore95` | on NixOS only: the program, instead of `/usr/local/bin`. The service is `stevedore95.nix` in the configuration; disks and packages belong there too |
 | `/opt/stevedore95/programs/` | added programs, with the data they saved |
 | `/etc/fstab` | lines after `# Managed by Stevedore95` are its own; `.before-stevedore95` and `.bak` next to it are copies |
-| `/etc/systemd/system/stevedore95-smb.service` | its own Samba, apart from `/etc/samba` |
+| `/etc/systemd/system/stevedore95-smb.service` | its own Samba, apart from `/etc/samba`. On Fedora and its relatives also `stevedore95-wsdd.service` |
 | `/etc/netplan/9?-stevedore95-*.yaml` | network settings made on the desktop |
 
 Listens on ports 80 and 9595; if another program has one of them, only on the other. Plain HTTP unless `-tls-cert` and `-tls-key` are set.

@@ -20,7 +20,7 @@ func (s *Server) tailscale(_ http.ResponseWriter, r *http.Request) (any, error) 
 func (s *Server) tailscaleOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	switch r.PathValue("op") {
 	case "install":
-		return s.Jobs.Start("Installing Tailscale", "apt", s.Tailscale.Install)
+		return s.Jobs.Start("Installing Tailscale", "packages", s.Tailscale.Install)
 	case "start":
 		return s.Jobs.Start("Starting Tailscale", "tailscale", func(ctx context.Context, w io.Writer) error { return s.Tailscale.StartDaemon(ctx, w) })
 	case "up":

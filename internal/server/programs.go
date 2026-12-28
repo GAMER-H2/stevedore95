@@ -93,7 +93,7 @@ func (s *Server) installProgram(_ http.ResponseWriter, r *http.Request) (any, er
 	log.Printf("program %s %s is installed by %s", m.ID, m.Version, who(r).Name)
 	key := "program:" + m.ID
 	if len(m.Packages) > 0 {
-		key = "apt"
+		key = "packages"
 	}
 	return s.Jobs.Start("Installing "+m.Name, key, install)
 }

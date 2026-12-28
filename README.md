@@ -12,8 +12,8 @@ Linux as a single program and manages Docker apps, files and disks.
 
 ## Install
 
-You need Linux with systemd (made for Ubuntu 22.04 or newer) on a 64-bit Intel, AMD or
-ARM processor.
+You need a 64-bit Intel, AMD or ARM processor and Linux with systemd: Debian, Ubuntu,
+Fedora, AlmaLinux, Rocky Linux, openSUSE, Arch Linux or [NixOS](docs/guide.md#nixos).
 
 **On the server:**
 

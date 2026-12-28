@@ -27,6 +27,7 @@ import (
 
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
@@ -677,20 +678,28 @@ func (h *Host) docker() http.Handler {
 	return mux
 }
 
+// Packages is the package manager of this host. has can be nil.
+func (h *Host) Packages(has func(string) bool) *packages.Service {
+	if has == nil {
+		has = func(p string) bool { return p != "aptitude" }
+	}
+	return &packages.Service{Run: h, Has: has, Root: h.Root}
+}
+
 // Updater looks for updates of this host.
 func (h *Host) Updater(version string) *updater.Service {
-	return &updater.Service{Run: h, Has: func(p string) bool { return p != "aptitude" }, API: updater.Repo, Version: version,
+	return &updater.Service{Run: h, API: updater.Repo, Version: version,
 		Exe: filepath.Join(h.Root, "bin/stevedore95"), Unit: filepath.Join(h.Root, "etc/stevedore95.service"), Data: filepath.Join(h.Root, "data"), Socket: filepath.Join(h.Root, "upgrade.sock")}
 }
 
 // Storage builds the services for sharing, backups and protection on this host.
 func (h *Host) Storage(st *store.Store, d *disks.Manager) (*shares.Service, *backup.Service, *parity.Service) {
-	return &shares.Service{Run: h, Store: st, Has: func(p string) bool { return p != "ufw" }, Dir: filepath.Join(h.Root, "samba"), Units: filepath.Join(h.Root, "etc"),
+	return &shares.Service{Run: h, Store: st, Has: func(p string) bool { return p != "ufw" && p != "firewall-cmd" }, Packages: h.Packages(nil), Dir: filepath.Join(h.Root, "samba"), Units: filepath.Join(h.Root, "etc"),
 			FSType: func(path string) string { mt, _ := d.MountOf(path); return mt.FSType }},
 		&backup.Service{Run: h, Disks: d, SSH: filepath.Join(h.Root, "ssh")}, &parity.Service{Run: h, Disks: d, Dir: filepath.Join(h.Root, "snapraid")}
 }
 
 // Programs are real ones, in the simulated server's folder.
 func (h *Host) Programs(st *store.Store, version string) *programs.Service {
-	return &programs.Service{Store: st, Run: h, Has: func(string) bool { return true }, Dir: filepath.Join(h.Root, "opt/programs"), Private: filepath.Join(h.Root, "programs"), Version: version}
+	return &programs.Service{Store: st, Run: h, Packages: h.Packages(nil), Dir: filepath.Join(h.Root, "opt/programs"), Private: filepath.Join(h.Root, "programs"), Version: version}
 }

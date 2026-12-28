@@ -2,6 +2,7 @@ package shares_test
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -125,3 +126,32 @@ func TestApply(t *testing.T) {
 }
 
 func read(p string) string { raw, _ := os.ReadFile(p); return string(raw) }
+
+// Fedora's own service for finding the server would start Fedora's own Samba.
+func TestInstallOnFedora(t *testing.T) {
+	h, err := fakehost.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.MkdirAll(filepath.Join(h.Root, "etc"), 0o755)
+	if err := os.WriteFile(filepath.Join(h.Root, "etc/os-release"), []byte("ID=fedora\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(filepath.Join(h.Root, "data"), store.Settings{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _, _ := h.Storage(st, h.Disks())
+	if err := s.Install(context.Background(), io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	ran := strings.Join(h.Commands, "\n")
+	for _, want := range []string{"dnf install -y --setopt=install_weak_deps=False samba", "enable --now avahi-daemon.service", "enable --now stevedore95-wsdd.service"} {
+		if !strings.Contains(ran, want) {
+			t.Errorf("no %q in\n%s", want, ran)
+		}
+	}
+	if strings.Contains(ran, " wsdd.service") {
+		t.Error("the system's own service was started")
+	}
+}

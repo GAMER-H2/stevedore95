@@ -21,6 +21,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/network"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/power"
 	"github.com/GAMER-H2/stevedore95/internal/procs"
@@ -49,6 +50,7 @@ type Server struct {
 	Shares    *shares.Service
 	Backups   *backup.Service
 	Parity    *parity.Service
+	Packages  *packages.Service
 	Updater   *updater.Service
 	Programs  *programs.Service
 	Viewer    *viewer.Service

@@ -61,7 +61,7 @@ func (h *Host) Fresh() (*Fresh, *network.Service, *basics.Service, error) {
 				f.Set(func(f *Fresh) { on = !f.Offline || f.wifi })
 				return on, on
 			}},
-		&basics.Service{Run: h, Has: has, Root: h.Root, Docker: []byte("#!/bin/sh\n")}, err
+		&basics.Service{Run: h, Has: has, Packages: h.Packages(has), Root: h.Root, Docker: []byte("#!/bin/sh\n")}, err
 }
 
 // Set changes something while the server runs.
@@ -156,7 +156,7 @@ func (f *Fresh) exec(w io.Writer, name string, args []string) (bool, error) {
 			fmt.Fprintf(w, "Timezone=%s\nCanNTP=yes\nNTP=%s\n", f.Zone, yes[f.NTP])
 		}
 		return true, nil
-	case "hostname":
+	case "uname":
 		fmt.Fprintln(w, f.Name)
 		return true, nil
 	case "hostnamectl":

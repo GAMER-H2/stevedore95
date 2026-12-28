@@ -9,6 +9,7 @@
 - [Updates](#updates)
 - [Graphical programs](#graphical-programs)
 - [Sounds](#sounds)
+- [NixOS](#nixos)
 
 ## Installing without internet
 
@@ -93,7 +94,16 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 
 - **Stevedore95:** your apps keep running. If the new version doesn't start, the old one comes back.
 - **Apps:** gets their newest Docker images.
-- **System:** runs apt, [Nala](https://github.com/volitank/nala) or aptitude in a window. It goes on if you close the window.
+- **System:** runs the package manager in a window. It goes on if you close the window. Pick another one if you have several:
+
+  | Linux | Package managers |
+  | --- | --- |
+  | Debian, Ubuntu | apt, [Nala](https://github.com/volitank/nala), aptitude |
+  | Fedora, AlmaLinux, Rocky Linux | dnf |
+  | openSUSE | zypper |
+  | Arch Linux | pacman, [paru](https://github.com/Morganamilo/paru), [yay](https://github.com/Jguer/yay) |
+  | NixOS | nixos-rebuild |
+
 - **Programs and themes:** gets them from their addresses again.
 
 ## Graphical programs
@@ -101,6 +111,7 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 Type the name of a program in the Terminal, and its window opens on the desktop. **Viewer** lists what is running and can start programs too. Over SSH, use `stevedore95 run NAME`. The first time, the desktop offers to install what this needs.
 
 - Programs keep running when you close the browser. Only admins see them.
+- AlmaLinux and Rocky Linux 10 have no package for this, so it needs another Linux.
 - 3D is slow, and programs that need Wayland won't start.
 - If the desktop is open in several places, sound plays in the one you used last.
 - Programs started with `sudo` are silent, unless you use `sudo --preserve-env=PULSE_SERVER`.
@@ -108,3 +119,16 @@ Type the name of a program in the Terminal, and its window opens on the desktop.
 ## Sounds
 
 Stevedore95 comes without sounds. Add your own in Settings > Sounds, or a whole folder with `sudo stevedore95 sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events by themselves.
+
+## NixOS
+
+NixOS sets up services from its configuration, so there is a module instead of the installer:
+
+1. Get it: `sudo curl -fLo /etc/nixos/stevedore95.nix https://raw.githubusercontent.com/GAMER-H2/stevedore95/main/packaging/nixos.nix`
+2. Add `./stevedore95.nix` to `imports` in `/etc/nixos/configuration.nix`.
+3. Run `sudo nixos-rebuild switch`.
+4. Run `sudo stevedore95 logs` for the setup code, and type the server's address into a browser.
+
+It turns on Docker, opens the firewall for the desktop and file sharing, and installs all tools. Stevedore95 updates itself in the Updater as on any other Linux.
+
+Disks and merged drives have to be in `fileSystems` in your configuration. My Computer shows them, but can't change them.

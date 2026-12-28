@@ -37,7 +37,6 @@ const (
 
 type Service struct {
 	Run     run.Runner
-	Has     func(string) bool
 	API     string // of the repository, normally Repo
 	Version string // that is running
 	Exe     string // the installed program
@@ -139,20 +138,6 @@ func newer(release, running string) bool {
 		}
 	}
 	return false
-}
-
-// Package returns the name of the system package that installed Stevedore95, if
-// one did. The package manager then has to do the updates.
-func (s *Service) Package(ctx context.Context) string {
-	if !s.Has("dpkg-query") {
-		return ""
-	}
-	raw, err := s.Run.Output(ctx, "dpkg-query", "-S", s.Exe)
-	if err != nil {
-		return ""
-	}
-	name, _, _ := strings.Cut(string(raw), ":")
-	return strings.TrimSpace(name)
 }
 
 func (s *Service) failed() string { return filepath.Join(s.Data, "update-failed") }

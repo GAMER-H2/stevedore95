@@ -18,6 +18,7 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 | `cmd/stevedore95` | the program: `main.go` picks the command line or the service, `service.go` puts the service together |
 | `internal/server` | the API, one file for each part; `routes.go` lists every address |
 | `internal/cli` | the `stevedore95` command, which asks the service through a socket |
+| `internal/packages` | the package managers of each Linux, and the names of packages there |
 | `internal/*` | what the server can do, one package for each part. They don't know about the API |
 | `internal/fakehost`, `dev/fakehost` | the simulated server for tests and the demo |
 | `web/src/desktop` | the desktop itself: icons, taskbar, Start menu, window frames, logging on |
@@ -37,6 +38,7 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 - **A setting:** a field in `Settings` or `Prefs` (one for each user) in `internal/store`, in `web/src/lib/types.ts`, and in the fitting tab in `web/src/apps/settings`. The form is saved as a whole.
 - **An address of the API:** a line in `internal/server/routes.go`. `api` is for admins, `anyone` for every user; check a limited user's folders with `allow`.
 - **Something slow:** start it with `s.Jobs.Start`, and follow it in the desktop with `follow`.
+- **Another Linux, or a tool from its packages:** `internal/packages`. Nothing else may know about apt, dnf and so on.
 - **Commands on the server** go through `run.Runner`, so that `internal/fakehost` can play the server in tests.
 - **A store app:** copy a file in `catalog`, change its `x-stevedore95` block, and run `make test check-catalog`.
 - **A theme** that comes with Stevedore95: a folder in `themes`, made as [docs/themes.md](docs/themes.md) says.

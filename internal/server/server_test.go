@@ -79,6 +79,7 @@ func setup(t *testing.T) *client {
 	if c.fresh, srv.Network, srv.Basics, err = h.Fresh(); err != nil {
 		t.Fatal(err)
 	}
+	srv.Packages = h.Packages(nil)
 	srv.Updater = h.Updater(srv.Version)
 	srv.Updater.API = "http://127.0.0.1:1"
 	srv.Updater.Demo = `echo ready; read x; echo "got $x"`

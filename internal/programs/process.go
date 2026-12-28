@@ -73,7 +73,7 @@ func (a *account) Command(ctx context.Context, name string, args ...string) *exe
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
 	cmd.WaitDelay = 5 * time.Second
 	cmd.Dir = a.home
-	path := "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games"
+	path := "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/run/wrappers/bin:/run/current-system/sw/bin" // the last two are for NixOS
 	if !a.switching && os.Getenv("PATH") != "" {
 		path = os.Getenv("PATH")
 	}

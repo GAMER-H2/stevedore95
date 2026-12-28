@@ -99,7 +99,7 @@
     <fieldset><legend>{t`What it does`}</legend><ul>
       {#if found.current}<li>{found.current === m.version ? t`Installs version ${m.version} again` : t`Replaces version ${found.current}`}</li>{/if}
       <li>{kind}</li>
-      {#if m.packages?.length}<li>{t`Installs these packages: ${m.packages.join(', ')}`}</li>{/if}
+      {#if found.packages?.length}<li>{t`Installs these packages: ${found.packages.join(', ')}`}</li>{/if}
       {#if m.install}<li>{t`Runs the install script below`}</li>{/if}
       {#if m.service}<li>{t`Keeps a service running: ${m.service.command}`}</li>{/if}
       {#if m.graphical || m.terminal}<li>{t`Starts: ${m.graphical || m.terminal}`}</li>{/if}

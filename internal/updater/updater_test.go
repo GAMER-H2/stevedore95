@@ -15,7 +15,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"testing"
 
@@ -34,22 +33,6 @@ func TestNewer(t *testing.T) {
 		if got := newer(c.release, c.running); got != c.want {
 			t.Errorf("newer(%q, %q) = %v", c.release, c.running, got)
 		}
-	}
-}
-
-func TestParsePackages(t *testing.T) {
-	got := parsePackages([]byte(`NOTE: This is only a simulation!
-Reading package lists...
-The following packages will be upgraded:
-  fwupd libc6
-Inst fwupd [1.9.31] (2.0.20 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])
-Inst libc6 [2.39-0ubuntu8.4] (2.39-0ubuntu8.6 Ubuntu:24.04/noble-updates [amd64]) [libc6:amd64 on libc-bin:amd64]
-Inst linux-image-6.8.0-163-generic (6.8.0-163.163 Ubuntu:24.04/noble-updates [amd64])
-Conf fwupd (2.0.20 Ubuntu:24.04/noble-updates [amd64])
-`))
-	want := []Package{{"fwupd", "1.9.31", "2.0.20", true}, {"libc6", "2.39-0ubuntu8.4", "2.39-0ubuntu8.6", false}, {"linux-image-6.8.0-163-generic", "", "6.8.0-163.163", false}}
-	if !slices.Equal(got, want) {
-		t.Fatalf("%+v", got)
 	}
 }
 
@@ -128,7 +111,7 @@ func TestInstall(t *testing.T) {
 
 			dir := t.TempDir()
 			run := &fakeRun{version: c.says}
-			s := &Service{Run: run, Has: func(string) bool { return true }, API: url, Version: "v0.1.0", Exe: dir + "/exe", Unit: dir + "/unit", Data: dir}
+			s := &Service{Run: run, API: url, Version: "v0.1.0", Exe: dir + "/exe", Unit: dir + "/unit", Data: dir}
 			old := string(packaging.Unit)
 			if c.unit != "" {
 				old = c.unit
@@ -166,14 +149,5 @@ func TestInstall(t *testing.T) {
 				t.Fatal(run.commands)
 			}
 		})
-	}
-}
-
-func TestPick(t *testing.T) {
-	s := &Service{Has: func(p string) bool { return p == "apt" || p == "nala" }}
-	for want, got := range map[string]string{"": "apt", "nala": "nala", "aptitude": "apt"} {
-		if s.Pick(want) != got {
-			t.Errorf("Pick(%q) = %q", want, s.Pick(want))
-		}
 	}
 }

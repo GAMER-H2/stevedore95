@@ -456,7 +456,6 @@
   "Install {0} and make a recovery USB stick when it offers to.": "Installieren Sie {0} und erstellen Sie einen USB-Wiederherstellungsstick, wenn es angeboten wird.",
   "Create a job for the entire computer, choose Shared folder as the destination, and enter the address, name and password above.": "Erstellen Sie einen Auftrag für den gesamten Computer, wählen Sie einen freigegebenen Ordner als Ziel und geben Sie Adresse, Namen und Kennwort von oben ein.",
   "1. Connect the space.": "1. Bereich verbinden.",
-  "On the computer (Debian, Ubuntu and similar), run:": "Führen Sie auf dem Computer (Debian, Ubuntu und ähnliche) aus:",
   "2. Back up every day with {0}.": "2. Täglich sichern mit {0}.",
   "Install it, then run these. It asks for a new password that encrypts the backup: write it down, because nobody can restore without it.": "Installieren Sie es und führen Sie dann dies aus. Es fragt nach einem neuen Kennwort, das die Sicherung verschlüsselt: Schreiben Sie es auf, denn ohne es kann niemand wiederherstellen.",
   "To get files back: {0}, then {1}.": "Um Dateien zurückzuholen: {0}, dann {1}.",
@@ -851,7 +850,6 @@
   "Show": "Anzeigen",
   "Upgrade...": "Aktualisieren...",
   "Package manager:": "Paketverwaltung:",
-  "No supported package manager was found. Stevedore95 knows apt, Nala and aptitude.": "Keine unterstützte Paketverwaltung gefunden. Stevedore95 kennt apt, Nala und aptitude.",
   "Package": "Paket",
   "Installed": "Installiert",
   "New": "Neu",
@@ -1370,7 +1368,9 @@
   "1 has an update.": "Für 1 gibt es eine Aktualisierung.",
   "{0} have an update.": "Für {0} gibt es eine Aktualisierung.",
   "All of them are up to date.": "Alle sind aktuell.",
-  "version {0} instead of {1}": "Version {0} statt {1}"
+  "version {0} instead of {1}": "Version {0} statt {1}",
+  "On the computer, install the package cifs-utils, then run:": "Installieren Sie auf dem Computer das Paket cifs-utils und führen Sie dann aus:",
+  "This system has no package manager that Stevedore95 knows ({0}).": "Dieses System hat keine Paketverwaltung, die Stevedore95 kennt ({0})."
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",
@@ -1871,7 +1871,6 @@
   "the file {0} is missing in the program": "die Datei {0} fehlt in dem Programm",
   "this took too long; enter the address again": "das hat zu lange gedauert; geben Sie die Adresse noch einmal ein",
   "the program's install script failed: {0}": "das Installationsskript des Programms ist fehlgeschlagen: {0}",
-  "this program needs packages, and those can only be installed with apt: {0}": "dieses Programm braucht Pakete, und die können nur mit apt installiert werden: {0}",
   "this program isn't installed": "dieses Programm ist nicht installiert",
   "this program has no window of its own": "dieses Programm hat kein eigenes Fenster",
   "this program doesn't run in a terminal": "dieses Programm läuft nicht in einem Terminal",
@@ -1928,6 +1927,24 @@
   "unknown theme": "unbekanntes Design",
   "this picture can't be used": "dieses Bild kann nicht verwendet werden",
   "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" muss \"95\", \"xp\" oder \"7\" sein",
-  "another program is at its address now": "an seiner Adresse ist jetzt ein anderes Programm"
+  "another program is at its address now": "an seiner Adresse ist jetzt ein anderes Programm",
+  "{0} can't do this": "{0} kann das nicht",
+  "Note: the package lists couldn't be refreshed.": "Hinweis: Die Paketlisten konnten nicht aktualisiert werden.",
+  "{0}. If a file or database was not found, upgrade the system in the Updater first, then try again": "{0}. Wenn eine Datei oder Datenbank nicht gefunden wurde, aktualisieren Sie zuerst das System im Updater und versuchen Sie es dann noch einmal",
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages, or turn on services.stevedore95": "NixOS installiert Pakete aus seiner Konfiguration: Fügen Sie {0} zu environment.systemPackages hinzu oder schalten Sie services.stevedore95 ein",
+  "no supported package manager was found, so install these yourself: {0}": "Keine unterstützte Paketverwaltung gefunden. Installieren Sie diese Pakete selbst: {0}",
+  "{0} has no package for this": "{0} hat dafür kein Paket",
+  "Adding EPEL, the extra packages for this system.": "EPEL, die zusätzlichen Pakete für dieses System, wird hinzugefügt.",
+  "there is no download for this processor": "es gibt keinen Download für diesen Prozessor",
+  "something is missing in the download": "im Download fehlt etwas",
+  "Building it. This takes a few minutes.": "Es wird gebaut. Das dauert ein paar Minuten.",
+  "channels.nixos.org answered {0}": "channels.nixos.org hat geantwortet: {0}",
+  "{0} doesn't say which packages it needs on {1}": "{0} gibt nicht an, welche Pakete es unter {1} braucht",
+  "\"packages\" must be a list, or have lists by package manager, such as {\"apt\": [], \"dnf\": []}": "\"packages\" muss eine Liste sein oder Listen nach Paketverwaltung enthalten, zum Beispiel {\"apt\": [], \"dnf\": []}",
+  "\"packages\" can have apt, dnf, zypper and pacman, not \"{0}\"": "\"packages\" kann apt, dnf, zypper und pacman enthalten, nicht \"{0}\"",
+  "The Viewer needs the package xvfb. Your desktop offers to install it.": "Die Anzeige braucht das Paket xvfb. Ihr Desktop bietet an, es zu installieren.",
+  "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS hängt Datenträger aus seiner Konfiguration ein: Fügen Sie sie dort unter fileSystems hinzu",
+  "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "der Kernel dieses Servers hat kein RAID: Cloud-Images lassen es weg. Installieren Sie den vollständigen Kernel (kernel-default bei openSUSE, kernel-modules bei Fedora) und starten Sie den Server neu",
+  "{0} has no package for this, or it can't be reached: {1}": "{0} hat dafür kein Paket, oder es ist nicht erreichbar: {1}"
  }
 }

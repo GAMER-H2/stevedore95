@@ -170,7 +170,7 @@ func (t *Tool) help(names []string) {
 		rows = append(rows, []string{"  " + strings.TrimSpace(c.name+" "+c.args), c.help})
 	}
 	t.table(rows)
-	fmt.Fprintln(t.Out, "\nMost commands need sudo. The terminal account of Stevedore95 can also use status,\napps, containers, alerts and jobs without it. Add --json for output that scripts can read.")
+	fmt.Fprintln(t.Out, "\nMost commands need sudo. The terminal account of Stevedore95 may look at status, apps,\ncontainers, alerts, jobs, programs, themes and viewer without it. Add --json for output\nthat scripts can read. AI agents: read \"stevedore95 agents\" first.")
 }
 
 var errOff = errors.New("the Stevedore95 service isn't running; start it with: sudo stevedore95 start")

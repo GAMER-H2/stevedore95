@@ -59,7 +59,7 @@ func (t *Tool) programs(args []string) error {
 		if err != nil {
 			return err
 		}
-		t.describe(m, scripts, "")
+		t.describe(m, m.Packages.String(), scripts, "")
 		fmt.Fprintln(t.Out, "\nEverything is fine. Install it with: sudo stevedore95 programs install", rest[1])
 		return nil
 	}
@@ -118,7 +118,7 @@ func (t *Tool) programs(args []string) error {
 	return fmt.Errorf("there is no program called %s; \"stevedore95 programs\" lists them", rest[1])
 }
 
-func (t *Tool) describe(m store.Manifest, scripts []programs.Script, account string) {
+func (t *Tool) describe(m store.Manifest, packages string, scripts []programs.Script, account string) {
 	kind := "has a window on the desktop"
 	if m.Theme != nil {
 		kind = "adds a look for the desktop, which every user can pick in Settings > Appearance"
@@ -128,8 +128,8 @@ func (t *Tool) describe(m store.Manifest, scripts []programs.Script, account str
 		kind = "opens its own windows in the Viewer: " + m.Graphical
 	}
 	fmt.Fprintf(t.Out, "%s %s%s\n%s\n\n  - %s\n", m.Name, m.Version, yes(m.Author != "", ", by "+m.Author), m.Description, kind)
-	if len(m.Packages) > 0 {
-		fmt.Fprintln(t.Out, "  - installs these packages:", strings.Join(m.Packages, ", "))
+	if packages != "" {
+		fmt.Fprintln(t.Out, "  - installs these packages:", packages)
 	}
 	if m.Service != nil {
 		fmt.Fprintln(t.Out, "  - keeps a service running:", m.Service.Command)
@@ -156,7 +156,7 @@ func (t *Tool) install(source string, yes bool) error {
 	if err := t.call("POST", "/api/programs/look", map[string]string{"source": source}, &l); err != nil {
 		return err
 	}
-	t.describe(l.Manifest, l.Scripts, l.Account)
+	t.describe(l.Manifest, strings.Join(l.Packages, ", "), l.Scripts, l.Account)
 	if l.Current != "" {
 		fmt.Fprintln(t.Out, "\nThis replaces version", l.Current)
 	}

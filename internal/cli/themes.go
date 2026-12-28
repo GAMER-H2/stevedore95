@@ -81,7 +81,7 @@ func (t *Tool) checkTheme(dir string) error {
 	if themes.Builtin(m.ID) {
 		return fmt.Errorf("%s is the ID of a theme that comes with Stevedore95; it needs another one", m.ID)
 	}
-	t.describe(m, nil, "")
+	t.describe(m, "", nil, "")
 	files := os.DirFS(dir)
 	if m.Theme.Icons != "" {
 		if odd := themes.Unknown(files, m.Theme.Icons); len(odd) > 0 {

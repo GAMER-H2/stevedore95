@@ -212,7 +212,7 @@ func (s *Server) sharePassword(_ http.ResponseWriter, r *http.Request) (any, err
 func (s *Server) shareOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	switch r.PathValue("op") {
 	case "install":
-		return s.Jobs.Start("Installing file sharing", "apt", s.Shares.Install)
+		return s.Jobs.Start("Installing file sharing", "packages", s.Shares.Install)
 	case "replace":
 		return s.Jobs.Start("Turning off the old file sharing", "samba", func(ctx context.Context, w io.Writer) error { return s.Shares.Replace(ctx, w) })
 	case "unblock":

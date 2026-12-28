@@ -45,7 +45,7 @@ Install it again after a change; what it saved stays. More [examples](../example
 | `window` | `page`, and optionally `width`, `height` (of the page, in pixels) and `"fixed": true` if it can't be resized |
 | `terminal` | or: a command that runs in a terminal window |
 | `graphical` | or: a command that opens windows of its own |
-| `packages` | packages of Ubuntu or Debian that are installed first |
+| `packages` | packages that are installed first: a list if they have the same name on every Linux, or lists by package manager, `{ "apt": ["xvfb"], "dnf": ["xorg-x11-server-Xvfb"] }`, for `apt`, `dnf`, `zypper` and `pacman` |
 | `install`, `uninstall` | scripts in the folder |
 | `service` | a command that is kept running for the page |
 | `users` | `"all"` lets limited users open it too; otherwise only admins can. For programs with a `window` |

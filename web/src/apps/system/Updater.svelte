@@ -106,7 +106,7 @@
       <div class="row"><Icon name="terminal" size={32} /><span class="grow">{u.upgrading ? t`An upgrade is running.` : checking.packages ? t`Checking...` : never(u.packagesAt) ? t`Not checked yet.` : u.packages.length ? security ? t`Packages to install: ${u.packages.length}, ${security} of them for security.` : t`Packages to install: ${u.packages.length}.` : t`The system is up to date.`}</span>
         <button disabled={!u.manager || (!u.upgrading && (checking.packages || !u.packages.length))} onclick={upgrade}>{u.upgrading ? t`Show` : t`Upgrade...`}</button></div>
       {#if u.manager}<div class="row"><label for="pm">{t`Package manager:`}</label><select id="pm" bind:value={() => u!.manager, (manager) => save({ manager })} disabled={u.upgrading}>{#each u.managers as m (m)}<option value={m}>{m}</option>{/each}</select><span class="muted cmd">{u.command}</span></div>
-      {:else}<p>{t`No supported package manager was found. Stevedore95 knows apt, Nala and aptitude.`}</p>{/if}
+      {:else}<p>{t`This system has no package manager that Stevedore95 knows (${'apt, Nala, aptitude, dnf, zypper, pacman, paru, yay, nixos-rebuild'}).`}</p>{/if}
       <div class="sunken packages"><table class="list"><thead><tr><th>{t`Package`}</th><th>{t`Installed`}</th><th>{t`New`}</th></tr></thead><tbody>
         {#each u.packages as p (p.name)}<tr><td>{p.name}{p.security ? t` (security)` : ''}</td><td>{p.from || t`new`}</td><td>{p.to}</td></tr>{/each}</tbody></table></div>
       {#if u.reboot}<p class="row"><Icon name="warning" /><span class="grow">{t`Restart the server to finish installing earlier updates.`}</span><button onclick={shutdown}>{t`Restart...`}</button></p>{/if}

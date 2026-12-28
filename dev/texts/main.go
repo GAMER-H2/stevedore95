@@ -38,7 +38,7 @@ func main() {
 var (
 	verb   = regexp.MustCompile(`%[-+#0 ]*[0-9.*]*[a-zA-Z]`)
 	spoken = regexp.MustCompile(`[a-z]{2,}[,:;]? [a-z{(]|[A-Z][a-z]+ [a-zA-Z{]|\{\d\} [a-z]`)
-	code   = regexp.MustCompile("^\\s*[-/<#\\[]|[<>|$=`]|^(apt|sudo|docker|systemctl)\\b|\\n")
+	code   = regexp.MustCompile("^\\s*[-/<#\\[]|[<>|$=`]|^(apt|dnf|zypper|pacman|nix|nixos-rebuild|sudo|docker|systemctl)\\b|\\n")
 )
 
 // pattern turns an expression into a text with numbered values.

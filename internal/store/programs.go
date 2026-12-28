@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -36,12 +37,57 @@ type Manifest struct {
 	Graphical string         `json:"graphical,omitempty"` // a command that opens windows of its own, shown in the Viewer
 	Theme     *Theme         `json:"theme,omitempty"`     // or it is a look for the desktop, see docs/themes.md
 
-	Packages  []string `json:"packages,omitempty"` // of Ubuntu, installed first
+	Packages  Packages `json:"packages,omitempty"` // installed first
 	Install   string   `json:"install,omitempty"`  // scripts in the program's folder
 	Uninstall string   `json:"uninstall,omitempty"`
 	Service   *Service `json:"service,omitempty"`
 	Root      bool     `json:"root,omitempty"`  // scripts, service and commands run as root
 	Users     string   `json:"users,omitempty"` // admin or all
+}
+
+// Packages are lists by package manager (apt, dnf, zypper, pacman), or under "" one list for all.
+type Packages map[string][]string
+
+func (p *Packages) UnmarshalJSON(raw []byte) error {
+	var all []string
+	if json.Unmarshal(raw, &all) == nil {
+		*p = Packages{"": all}
+		return nil
+	}
+	var each map[string][]string
+	if err := json.Unmarshal(raw, &each); err != nil {
+		return errors.New(`"packages" must be a list, or have lists by package manager, such as {"apt": [], "dnf": []}`)
+	}
+	*p = each
+	return nil
+}
+
+func (p Packages) MarshalJSON() ([]byte, error) {
+	if all, ok := p[""]; ok {
+		return json.Marshal(all)
+	}
+	return json.Marshal(map[string][]string(p))
+}
+
+func (p Packages) String() string {
+	var out []string
+	for _, manager := range slices.Sorted(maps.Keys(p)) {
+		names := strings.Join(p[manager], ", ")
+		if manager != "" {
+			names = manager + ": " + names
+		}
+		out = append(out, names)
+	}
+	return strings.Join(out, "; ")
+}
+
+// For lists the packages for one package manager. It is not ok if there are packages, but none for this one.
+func (p Packages) For(manager string) (names []string, ok bool) {
+	if all, ok := p[""]; ok {
+		return all, true
+	}
+	names, ok = p[manager]
+	return names, ok || len(p) == 0
 }
 
 type Translation struct {
@@ -95,7 +141,7 @@ type Program struct {
 var (
 	programID   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,29}$`)
 	themeColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	packageName = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]+$`)
+	packageName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]+$`)
 )
 
 // ParseManifest reads and checks a manifest.
@@ -170,9 +216,14 @@ func (m *Manifest) Check() error {
 			return fmt.Errorf("%q must be a file in the program's folder, without ./ in front", f)
 		}
 	}
-	for _, p := range m.Packages {
-		if !packageName.MatchString(p) {
-			return fmt.Errorf("%q isn't the name of a package", p)
+	for manager, names := range m.Packages {
+		if !slices.Contains([]string{"", "apt", "dnf", "zypper", "pacman"}, manager) {
+			return fmt.Errorf("\"packages\" can have apt, dnf, zypper and pacman, not %q", manager)
+		}
+		for _, p := range names {
+			if !packageName.MatchString(p) {
+				return fmt.Errorf("%q isn't the name of a package", p)
+			}
 		}
 	}
 	if m.Service != nil && m.Service.Command == "" {

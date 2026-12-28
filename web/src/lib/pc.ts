@@ -5,8 +5,7 @@ export const winPath = (host: string, share: string) => `\\\\${host.includes(':'
 export const macPath = (host: string, share: string) => `smb://${host}/${encodeURIComponent(share)}`
 
 /** Commands that connect a Linux computer to its space. */
-export const linuxMount = (c: Pc, host: string) => `sudo apt install -y cifs-utils
-sudo mkdir -p /mnt/stevedore95
+export const linuxMount = (c: Pc, host: string) => `sudo mkdir -p /mnt/stevedore95
 printf 'username=%s\\npassword=%s\\n' '${c.login}' '${c.password}' | sudo tee /etc/stevedore95-backup >/dev/null
 sudo chmod 600 /etc/stevedore95-backup
 echo '//${host}/${c.share} /mnt/stevedore95 cifs credentials=/etc/stevedore95-backup,uid=0,file_mode=0600,dir_mode=0700,noauto,nofail,_netdev,x-systemd.automount,x-systemd.idle-timeout=5min 0 0' | sudo tee -a /etc/fstab

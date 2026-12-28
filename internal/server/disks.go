@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/GAMER-H2/stevedore95/internal/disks"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
@@ -70,6 +71,9 @@ func (s *Server) diskJob(title string, erases bool, r *http.Request, fn func(con
 
 func (s *Server) diskOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	op := r.PathValue("op")
+	if s.Packages.Kind() == packages.Nix && op != "raid-check" {
+		return nil, bad("NixOS mounts disks from its configuration, so add them there, under fileSystems")
+	}
 	switch op {
 	case "mount", "unmount", "attach", "forget", "raid-check", "raid-remove", "raid-drop", "raid-forget":
 		in, err := body[struct{ Device, Target, Confirm string }](r)
@@ -210,27 +214,18 @@ func (s *Server) plan(r *http.Request) (any, error) {
 	})
 }
 
-var tools = map[string]string{"mergerfs": "mergerfs", "smartmontools": "smartmontools", "mdadm": "mdadm", "snapraid": "snapraid", "rsync": "rsync", "viewer": "xvfb"}
+var tools = []string{"mergerfs", "smartmontools", "mdadm", "snapraid", "rsync"}
 
 func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error) {
-	name := tools[r.PathValue("name")]
-	if name == "" {
-		return nil, bad("unknown tool")
-	}
-	add := func(ctx context.Context, w io.Writer, names ...string) error {
-		return s.Run.Stream(ctx, w, "", "apt-get", append([]string{"install", "-y", "--no-install-recommends", "--no-remove"}, names...)...)
-	}
-	install := func(ctx context.Context, w io.Writer) error {
-		return errors.Join(s.Run.Stream(ctx, w, "", "apt-get", "update"), add(ctx, w, name))
-	}
-	if name == "xvfb" {
-		return s.Jobs.Start("Installing the Viewer", "apt", func(ctx context.Context, w io.Writer) error {
+	name := r.PathValue("name")
+	if name == "viewer" {
+		return s.Jobs.Start("Installing the Viewer", "packages", func(ctx context.Context, w io.Writer) error {
 			had := s.Viewer != nil && s.Viewer.Installed()
-			if err := install(ctx, w); err != nil {
+			if err := s.Packages.Add(ctx, w, "screen"); err != nil {
 				return err
 			}
 			// Another sound system can be in the way. Programs work without sound too.
-			err := add(ctx, w, "pulseaudio", "libasound2-plugins")
+			err := s.Packages.Add(ctx, w, "sound")
 			if err != nil && !had {
 				fmt.Fprintln(w, "The sound couldn't be installed, so programs are silent:", err)
 				return nil
@@ -238,5 +233,8 @@ func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error
 			return err
 		})
 	}
-	return s.Jobs.Start("Installing "+name, "apt", install)
+	if !slices.Contains(tools, name) {
+		return nil, bad("unknown tool")
+	}
+	return s.Jobs.Start("Installing "+name, "packages", func(ctx context.Context, w io.Writer) error { return s.Packages.Add(ctx, w, name) })
 }

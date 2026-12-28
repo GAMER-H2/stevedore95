@@ -16,6 +16,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/notify"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
@@ -49,6 +50,9 @@ type alert struct {
 // Background runs schedules and checks until ctx ends.
 func (s *Server) Background(ctx context.Context) {
 	s.recover()
+	if s.Packages.Kind() == packages.Nix { // its service for sharing is gone after a restart
+		go s.sharingChanged()
+	}
 	go func() {
 		for { // soon after starting, when the network is there
 			select {

@@ -112,6 +112,7 @@ func main() {
 	} else {
 		bare.Ready()
 	}
+	srv.Packages = h.Packages(nil)
 	srv.Updater = h.Updater("v0.1.0")
 	srv.Updater.API = *api
 	srv.Updater.Demo = `echo "This is where the package manager runs."; printf "Do you want to continue? [Y/n] "; read x; for i in 1 2 3 4; do echo "Unpacking package $i"; sleep 1; done; echo Finished.`

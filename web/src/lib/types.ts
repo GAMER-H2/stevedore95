@@ -14,13 +14,13 @@ export interface Manifest {
   translations?: Record<string, { name?: string; description?: string }>
   window?: { page: string; width?: number; height?: number; fixed?: boolean }; terminal?: string; graphical?: string
   theme?: { css?: string; icons?: string; title?: string; preview?: string; background?: string; startMenu?: string; windows?: string; base?: string }
-  packages?: string[]; install?: string; uninstall?: string; service?: { command: string; port?: boolean }; root?: boolean; users?: 'admin' | 'all'
+  install?: string; uninstall?: string; service?: { command: string; port?: boolean }; root?: boolean; users?: 'admin' | 'all'
 }
 export interface InstalledProgram extends Manifest { source: string; installed: string; /** Of its service. */ state: string }
 /** A theme as the desktop uses it. The addresses are of this server. */
 export interface ThemeView extends Manifest { builtin: boolean; source: string; preview: string; css: string[]; icons: Record<string, string>; title: string; background: string; startMenu: '95' | 'xp' | '7'; windows: '95' | 'xp' | '7' }
 export interface ProgramLook {
-  token: string; manifest: Manifest; source: string; scripts: { name: 'install' | 'uninstall'; text: string }[]; account: string
+  token: string; manifest: Manifest; source: string; packages: string[]; scripts: { name: 'install' | 'uninstall'; text: string }[]; account: string
   /** The installed version, and where it came from if that is another address. */
   current: string; other: string
 }

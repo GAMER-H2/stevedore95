@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/docker"
+	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
@@ -35,7 +36,7 @@ type updateView struct {
 	Manager    string            `json:"manager"`
 	Managers   []string          `json:"managers"`
 	Command    string            `json:"command"`
-	Packages   []updater.Package `json:"packages"`
+	Packages   []packages.Update `json:"packages"`
 	PackagesAt time.Time         `json:"packagesAt"`
 	Reboot     bool              `json:"reboot"`
 	Upgrading  bool              `json:"upgrading"`
@@ -50,12 +51,12 @@ func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
 	v := s.updates.view
-	v.Version, v.Package, v.Failed = s.Version, s.Updater.Package(r.Context()), s.Updater.Failed()
-	v.Managers, v.Manager = s.Updater.Managers(), s.Updater.Pick(c.Manager)
-	v.Command, v.Reboot, v.Upgrading = updater.Command(v.Manager), updater.RebootNeeded(), s.Updater.Upgrading()
+	v.Version, v.Package, v.Failed = s.Version, s.Packages.Owner(r.Context(), s.Updater.Exe), s.Updater.Failed()
+	v.Managers, v.Manager = s.Packages.Managers(), s.Packages.Pick(c.Manager)
+	v.Command, v.Reboot, v.Upgrading = s.Packages.Command(v.Manager), s.Packages.RestartNeeded(), s.Updater.Upgrading()
 	v.Every = every(c)
 	if v.Packages == nil {
-		v.Packages = []updater.Package{}
+		v.Packages = []packages.Update{}
 	}
 	v.Programs = s.newPrograms()
 	return v, nil
@@ -72,7 +73,7 @@ func (s *Server) saveUpdater(_ http.ResponseWriter, r *http.Request) (any, error
 	if in.Every < -1 || in.Every > 24*30 {
 		return nil, bad("check at least once a month, or only on request")
 	}
-	if in.Manager != "" && !slices.Contains(s.Updater.Managers(), in.Manager) {
+	if in.Manager != "" && !slices.Contains(s.Packages.Managers(), in.Manager) {
 		return nil, bad("this package manager isn't installed")
 	}
 	return nil, s.Store.Update(func(c *store.Config) error {
@@ -112,12 +113,12 @@ func (s *Server) checkPackages(ctx context.Context) error {
 		return errors.New("a check is already running")
 	}
 	defer s.updates.checking.Unlock()
-	if s.Updater.Upgrading() || s.busy("apt") {
+	if s.Updater.Upgrading() || s.busy("packages") {
 		return errors.New("packages are being installed right now; check again afterwards")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	list, err := s.Updater.Packages(ctx)
+	list, err := s.Packages.Updates(ctx)
 	if err == nil || len(list) > 0 {
 		s.updates.mu.Lock()
 		s.updates.view.Packages, s.updates.view.PackagesAt = list, time.Now()
@@ -204,7 +205,7 @@ func (s *Server) found() *found {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
 	v := &s.updates.view
-	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Programs: len(s.newPrograms()), Packages: len(v.Packages), Reboot: updater.RebootNeeded()}
+	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Programs: len(s.newPrograms()), Packages: len(v.Packages), Reboot: s.Packages.RestartNeeded()}
 	if v.Release != nil && v.Release.Newer {
 		f.Release = v.Release.Version
 	}
@@ -217,7 +218,7 @@ func (s *Server) found() *found {
 }
 
 func (s *Server) installUpdate(r *http.Request) (any, error) {
-	if p := s.Updater.Package(r.Context()); p != "" {
+	if p := s.Packages.Owner(r.Context(), s.Updater.Exe); p != "" {
 		return nil, bad("Stevedore95 was installed as the package " + p + ", so it is updated together with the system")
 	}
 	s.updates.mu.Lock()
@@ -235,19 +236,19 @@ func (s *Server) installUpdate(r *http.Request) (any, error) {
 			return nil, errors.New("wait for this to finish first: " + j.Title)
 		}
 	}
-	return s.Jobs.Start("Updating Stevedore95 to "+rel.Version, "apt", func(ctx context.Context, w io.Writer) error { return s.Updater.Install(ctx, w, rel) })
+	return s.Jobs.Start("Updating Stevedore95 to "+rel.Version, "packages", func(ctx context.Context, w io.Writer) error { return s.Updater.Install(ctx, w, rel) })
 }
 
 // upgrade returns the socket of the running upgrade, or starts one.
 func (s *Server) upgrade() (string, error) {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
-	if !s.Updater.Upgrading() && s.busy("apt") {
+	if !s.Updater.Upgrading() && s.busy("packages") {
 		return "", errors.New("packages are already being installed; wait for that to finish")
 	}
-	m := s.Updater.Pick(s.Store.Get().Updater.Manager)
+	m := s.Packages.Pick(s.Store.Get().Updater.Manager)
 	if m == "" {
 		return "", errors.New("no supported package manager was found")
 	}
-	return s.Updater.Upgrade(m)
+	return s.Updater.Upgrade(s.Packages.Command(m))
 }
