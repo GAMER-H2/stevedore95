@@ -212,6 +212,7 @@ func (s *Server) Handler() http.Handler {
 	agent := func(p string, h handler) { anyone(p, withAgents(h)) }
 	agent("GET /api/agents", s.agentsNow)
 	agent("GET /api/agents/look", s.agentLook)
+	api("GET /api/agents/models", s.agentModels)
 	api("POST /api/agents/setup/{what}", s.agentSetup)
 	agent("POST /api/agents/threads", s.agentCreate)
 	agent("GET /api/agents/threads/{id}", s.agentWatch)

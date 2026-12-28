@@ -11,7 +11,7 @@
   const c = $derived(server.containers.find((x) => x.name === name))
   const stack = $derived(c && stackOf(c))
   // svelte-ignore state_referenced_locally
-  let form = $state({ title: c?.title ?? '', icon: c?.icon ?? '', url: c?.web?.url ?? '', hidden: c?.hidden ?? false })
+  let form = $state({ title: c?.title ?? '', icon: c?.icon ?? '', url: c?.web?.url ?? '', hidden: c?.hidden ?? false, open: c?.open ?? '' })
   // svelte-ignore state_referenced_locally
   const start = { ...form }
 
@@ -20,7 +20,7 @@
       // Store only what was changed, so app updates can still bring a new name or icon.
       const keep = (k: 'title' | 'icon') => (form[k].trim() === start[k] && !touched ? '' : form[k].trim())
       const touched = form.title !== start.title || form.icon !== start.icon
-      await put('/shortcuts/' + q(name), { title: keep('title'), icon: keep('icon'), url: form.url.trim(), hidden: form.hidden })
+      await put('/shortcuts/' + q(name), { title: keep('title'), icon: keep('icon'), url: form.url.trim(), hidden: form.hidden, open: form.open })
       await refreshApps()
       close(win)
     } catch (e) {
@@ -41,6 +41,9 @@
         <label for="t{win.id}">{t`Name:`}</label><input id="t{win.id}" type="text" bind:value={form.title} />
         <label for="u{win.id}">{t`Web address:`}</label><input id="u{win.id}" type="text" bind:value={form.url} placeholder={webUrl({ ...c, web: c.web?.url ? undefined : c.web }, location.hostname) ?? t`none found; enter one here`} />
         <label for="i{win.id}">{t`Icon:`}</label><input id="i{win.id}" type="text" bind:value={form.icon} placeholder={t`jellyfin, or https://...`} />
+        <label for="o{win.id}">{t`Opens in:`}</label><select id="o{win.id}" bind:value={form.open}>
+          <option value="">{server.settings?.appWindows ? t`As in Settings (window)` : t`As in Settings (browser tab)`}</option>
+          <option value="window">{t`A window on the desktop`}</option><option value="tab">{t`A new browser tab`}</option></select>
         <span></span><label class="check"><input type="checkbox" bind:checked={form.hidden} />{t`Hide from the desktop`}</label>
       </div>
     </fieldset>

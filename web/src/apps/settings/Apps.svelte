@@ -38,6 +38,9 @@
     {/each}
   </tbody></table>
 </div>
+<fieldset data-section="windows"><legend>{t`Docker apps`}</legend>
+  <label class="check"><input type="checkbox" bind:checked={form.appWindows} />{t`Open in windows on the desktop, not in new browser tabs`}</label>
+  <p class="muted" style="margin: 2px 0 0 19px">{t`To choose for a single app, right-click it and open its Properties.`}</p></fieldset>
 <fieldset><legend>{t`Folders`}</legend><div class="form">
   <label for="s{id}">{t`Apps:`}</label><input id="s{id}" type="text" bind:value={form.stacksDir} />
   <span class="help">{t`One folder per app, each with a compose file. Dockge uses /opt/stacks, so both can share it.`}</span>

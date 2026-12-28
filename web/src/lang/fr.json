@@ -1496,7 +1496,6 @@
   "Agent:": "Agent :",
   "Model:": "Modèle :",
   "Effort:": "Effort :",
-  "Models on your own computers can be used too.": "Les modèles sur vos propres ordinateurs marchent aussi.",
   "Settings...": "Paramètres...",
   "This app has no HTTPS, and browsers don't show such a page inside one that has.": "Cette app n'a pas de HTTPS, et les navigateurs n'affichent pas une telle page dans une page qui en a.",
   "Port {0} of the server can't be reached. A firewall may be blocking it.": "Le port {0} du serveur est injoignable. Un pare-feu le bloque peut-être.",
@@ -1505,7 +1504,28 @@
   "agents": "agents",
   "Local models:": "Modèles locaux :",
   "The address of Ollama, or of another server that works like OpenAI's. Leave it empty to use Ollama on this server.": "L'adresse d'Ollama, ou d'un autre serveur qui fonctionne comme celui d'OpenAI. Laissez vide pour utiliser Ollama sur ce serveur.",
-  "#agents Where": "Où"
+  "#agents Where": "Où",
+  "Open in Browser": "Ouvrir dans le navigateur",
+  "Address of the local models for this conversation:": "Adresse des modèles locaux pour cette conversation :",
+  "Local Models": "Modèles locaux",
+  "Another Address...": "Autre adresse...",
+  "Use the One in Settings": "Utiliser celle des Paramètres",
+  "Server: {0}": "Serveur : {0}",
+  "not set": "non indiqué",
+  "Enter the address of a server with local models below.": "Entrez ci-dessous l'adresse d'un serveur de modèles locaux.",
+  "Looking for models...": "Recherche de modèles...",
+  "There is no server for local models yet. Set its address in Settings, or below for this conversation only.": "Il n'y a pas encore de serveur pour les modèles locaux. Indiquez son adresse dans les Paramètres, ou ci-dessous pour cette conversation seulement.",
+  "Server:": "Serveur :",
+  "As in Settings ({0})": "Comme dans les Paramètres ({0})",
+  "Another one, for this conversation only": "Un autre, pour cette conversation seulement",
+  "Docker apps": "Applications Docker",
+  "Open in windows on the desktop, not in new browser tabs": "Ouvrir dans des fenêtres du bureau, pas dans de nouveaux onglets du navigateur",
+  "To choose for a single app, right-click it and open its Properties.": "Pour choisir pour une seule application, faites un clic droit dessus et ouvrez ses Propriétés.",
+  "Opens in:": "S'ouvre dans :",
+  "As in Settings (window)": "Comme dans les Paramètres (fenêtre)",
+  "As in Settings (browser tab)": "Comme dans les Paramètres (onglet du navigateur)",
+  "A window on the desktop": "Une fenêtre du bureau",
+  "A new browser tab": "Un nouvel onglet du navigateur"
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",
@@ -2125,6 +2145,9 @@
   "only admins can give an agent access to the server": "seuls les administrateurs peuvent donner à un agent accès au serveur",
   "this app has no web page": "cette app n'a pas de page web",
   "the address of the local models must start with http:// or https://": "l'adresse des modèles locaux doit commencer par http:// ou https://",
-  "wait for this agent to finish first, or stop it: {0}": "attendez d'abord que cet agent ait terminé, ou arrêtez-le : {0}"
+  "wait for this agent to finish first, or stop it: {0}": "attendez d'abord que cet agent ait terminé, ou arrêtez-le : {0}",
+  "no server for models answers at this address": "aucun serveur de modèles ne répond à cette adresse",
+  "the server at this address has no models yet": "le serveur à cette adresse n'a pas encore de modèles",
+  "unknown setting for the app": "réglage inconnu pour l'application"
  }
 }

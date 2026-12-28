@@ -47,7 +47,7 @@ func service(t *testing.T) *Service {
 			}
 			return a, err
 		},
-		Stacks: func() string { return root + "/stacks" }, Model: func() string { return "" }, May: func(string, string) error { return nil },
+		Stacks: func() string { return root + "/stacks" }, Model: func() string { return "" }, May: func(string, string, bool) error { return nil },
 		Peer: func(*net.UnixConn) (int, error) {
 			a, err := account.Find(os.Getenv("STEVEDORE95_TEST_ACCOUNT"))
 			return a.UID, err
@@ -114,8 +114,13 @@ func TestRealSandbox(t *testing.T) {
 	dir := project(t, s)
 	s.env = []string{"ANTHROPIC_BASE_URL=http://" + modelHost, "ANTHROPIC_API_KEY=sk-fake"}
 	for _, agent := range []string{"claude", "local"} {
+		server := ""
+		if agent == "local" { // it has a server of its own, and the one in the settings is off
+			server = s.Model()
+			s.Model = func() string { return "http://127.0.0.1:1" }
+		}
 		t.Run(agent, func(t *testing.T) {
-			v, err := s.Create("u", New{Agent: agent, Model: map[string]string{"local": "fake-local:7b"}[agent], Access: Sandbox, Folder: dir, Text: strings.Join([]string{
+			v, err := s.Create("u", New{Agent: agent, ModelServer: server, Model: map[string]string{"local": "fake-local:7b"}[agent], Access: Sandbox, Folder: dir, Text: strings.Join([]string{
 				"write: b.txt made by " + agent,
 				"run: pwd; id -u; ls -A /home /opt; cat a.txt",
 				"run: curl -sS -m 5 http://192.168.1.1/ 2>&1; curl -sS -o /dev/null -w 'outside %{http_code}\\n' -m 20 https://example.com; curl -sS -m 5 https://127.0.0.1:1/ 2>&1; ls /var/run/docker.sock 2>&1; echo fin",
@@ -152,7 +157,7 @@ func TestRealSandbox(t *testing.T) {
 			if raw, _ := os.ReadFile(dir + "/b.txt"); string(raw) != "made by "+agent+"\n" {
 				t.Errorf("%q", raw)
 			}
-			v, _ = s.Create("u", New{Agent: agent, Model: map[string]string{"local": "fake-local:7b"}[agent], Access: Sandbox, Text: "run: sleep 100"})
+			v, _ = s.Create("u", New{Agent: agent, ModelServer: server, Model: map[string]string{"local": "fake-local:7b"}[agent], Access: Sandbox, Text: "run: sleep 100"})
 			for {
 				if x, _ := s.Watch(t.Context(), "u", v.ID, -1); len(x.Items) > 1 {
 					break

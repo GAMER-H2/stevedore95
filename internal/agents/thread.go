@@ -40,6 +40,8 @@ type Thread struct {
 	Model  string `json:"model"`
 	Effort string `json:"effort"`
 	Access string `json:"access"`
+	// ModelServer is used instead of the one in the settings, if it is set.
+	ModelServer string `json:"modelServer,omitempty"`
 	// Server threads are about the server itself rather than a project.
 	Server bool   `json:"server"`
 	Folder string `json:"folder"` // that was chosen; empty for a thread that only has a folder of its own

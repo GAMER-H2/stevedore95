@@ -19,11 +19,17 @@ func mayAgents(u *store.User) error {
 }
 
 // AgentsMay is asked before each thing an agent does for a user, as rights can be taken away.
-func (s *Server) AgentsMay(user, folder string) error {
+func (s *Server) AgentsMay(user, folder string, beyond bool) error {
 	c := s.Store.Get()
 	u := c.User(user)
-	if err := mayAgents(u); err != nil || folder == "" {
+	if err := mayAgents(u); err != nil {
 		return err
+	}
+	if beyond && !u.IsAdmin() {
+		return forbidden("only admins can give an agent access to the server")
+	}
+	if folder == "" {
+		return nil
 	}
 	return allow(u, folder, write)
 }
@@ -49,6 +55,11 @@ func (s *Server) agentLook(_ http.ResponseWriter, r *http.Request) (any, error) 
 	return s.Agents.Look(r.FormValue("folder")), nil
 }
 
+// agentModels lists the local models at an address that isn't in the settings.
+func (s *Server) agentModels(_ http.ResponseWriter, r *http.Request) (any, error) {
+	return s.Agents.ModelsAt(r.Context(), r.FormValue("address"))
+}
+
 // agentSetup installs what agents need: "claude" or "codex", or the "sandbox".
 func (s *Server) agentSetup(_ http.ResponseWriter, r *http.Request) (any, error) {
 	title, what := map[string]string{"claude": "Installing Claude Code", "codex": "Installing Codex", "sandbox": "Setting up the sandbox"}[r.PathValue("what")], r.PathValue("what")
@@ -67,9 +78,6 @@ func (s *Server) agentCreate(_ http.ResponseWriter, r *http.Request) (any, error
 	in, err := body[agents.New](r)
 	if err != nil {
 		return nil, err
-	}
-	if in.Access != agents.Sandbox && !who(r).IsAdmin() {
-		return nil, forbidden("only admins can give an agent access to the server")
 	}
 	return s.Agents.Create(who(r).ID, in)
 }

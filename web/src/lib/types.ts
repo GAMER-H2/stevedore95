@@ -4,6 +4,8 @@ export interface WebLink { url?: string; scheme?: string; host?: string; port?: 
 export interface Container {
   id: string; name: string; image: string; state: string; status: string; health?: string; stack?: string; service?: string
   title: string; icon?: string; web?: WebLink; ports: string[]; hidden: boolean; update: boolean
+  /** Where its page opens; without it, as in the settings. */
+  open?: 'window' | 'tab'
 }
 export interface Stack {
   name: string; title: string; icon?: string; dir: string; files: string[]; managed: boolean; inStacks: boolean
@@ -39,6 +41,8 @@ export interface Settings {
   pins: string[]
   /** Where agents find local models. */
   modelServer: string
+  /** Docker apps open in windows of the desktop. */
+  appWindows: boolean
 }
 export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
@@ -130,12 +134,12 @@ export type AgentID = 'claude' | 'codex' | 'local'
 export type Access = 'sandbox' | 'ask' | 'full'
 export interface Agent { id: AgentID; name: string; /** Empty if it isn't installed. */ version: string; signedIn: { sandbox: boolean; server: boolean }; models: { id: string; name: string }[] }
 export interface Thread {
-  id: string; title: string; agent: AgentID; model: string; effort: string; access: Access; server: boolean; folder: string; work: string; branch?: string; session: string
+  id: string; title: string; agent: AgentID; model: string; effort: string; access: Access; /** Only if it differs from the settings. */ modelServer?: string; server: boolean; folder: string; work: string; branch?: string; session: string
   state: 'idle' | 'working' | 'waiting' | 'failed' | 'stopped'; queue?: string[]; archived: boolean; created: string; updated: string
 }
 export interface AgentItem {
   n: number; kind: 'user' | 'text' | 'tool' | 'note' | 'error'; text: string; tool?: string; output?: string; state?: 'running' | 'ask' | 'done' | 'failed' | 'refused' | ''
   asked?: { reason?: string; questions?: { text: string; options: string[] | null; many: boolean }[] }
 }
-export interface Agents { agents: Agent[]; docker: boolean; sandbox: boolean; account: string; t3: boolean; threads: Thread[] }
+export interface Agents { agents: Agent[]; docker: boolean; sandbox: boolean; account: string; /** Only for admins. */ modelServer: string; t3: boolean; threads: Thread[] }
 export interface AgentChanges { git: boolean; branch: string; into: string; open: number; commits: number; diff: string; cut: boolean; remote: boolean; request: string }

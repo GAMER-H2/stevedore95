@@ -58,7 +58,7 @@ func (s *Service) script(ctx context.Context, t Thread, line string, args ...str
 		if err := s.check(t); err != nil {
 			return "", err
 		}
-		cmd, end, err := s.box(ctx, t.User, t.Work, false, false, nil, argv...)
+		cmd, end, err := s.box(ctx, t, false, false, nil, argv...)
 		if err != nil {
 			return "", err
 		}

@@ -114,7 +114,13 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 
 ## Docker apps in a window
 
-Double-clicking an app opens it in a new browser tab. To have it in a window on the desktop, right-click it and choose *Open in Viewer*. If the desktop has HTTPS, the app needs it too.
+Double-clicking an app opens it in a new browser tab. To have it in a window on the desktop:
+
+- **once:** right-click it and choose *Open in Viewer*.
+- **always:** tick *Open in windows on the desktop* in Settings > Apps. It counts for everyone who uses the desktop.
+- **for one app:** right-click it, choose *Properties*, and pick where it opens. This goes before the choice in Settings.
+
+If the desktop has HTTPS, the app needs it too.
 
 ## Graphical programs
 
@@ -155,6 +161,8 @@ Only admins can give access to the server. A conversation can't move in or out o
 **Changes** shows what the agent changed in a Git project. Commit it, then merge it into your project, push it, or open a pull request. *Save branch* only puts the branch into your project.
 
 **Open with** goes on with the same folder elsewhere: a Terminal, the agent's own program, VS Code, Cursor or Zed on your computer over SSH, or [T3 Code](https://t3.codes) if it is installed on the server. Work from the sandbox can only be opened in the last ones after merging it, or as a branch in T3 Code.
+
+**Local models** come from the server in Settings > Apps. An admin can use another one for a single conversation: choose it below *Agent* when you start, or click *Server* below the messages later.
 
 - You can write the next message while the agent works. It gets it afterwards.
 - Archive conversations you want to keep out of the way: right-click one in the list.

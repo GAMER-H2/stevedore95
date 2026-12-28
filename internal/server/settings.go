@@ -3,12 +3,12 @@ package server
 import (
 	"errors"
 	"net/http"
-	"net/url"
 	"os/user"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/GAMER-H2/stevedore95/internal/agents"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
@@ -59,11 +59,8 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 			return nil, bad("there is no account called " + in.TerminalUser)
 		}
 	}
-	if in.ModelServer = strings.TrimRight(strings.TrimSpace(in.ModelServer), "/"); in.ModelServer != "" {
-		if u, err := url.Parse(in.ModelServer); err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
-			return nil, bad("the address of the local models must start with http:// or https://")
-		}
-		in.ModelServer = strings.TrimSuffix(in.ModelServer, "/v1")
+	if in.ModelServer, err = agents.ModelAddress(in.ModelServer); err != nil {
+		return nil, bad(err.Error())
 	}
 	if in.Sounds == nil {
 		in.Sounds = s.Store.Get().Settings.Sounds

@@ -1496,7 +1496,6 @@
   "Agent:": "エージェント:",
   "Model:": "モデル:",
   "Effort:": "思考量:",
-  "Models on your own computers can be used too.": "自分のコンピューター上のモデルも使えます。",
   "Settings...": "設定...",
   "This app has no HTTPS, and browsers don't show such a page inside one that has.": "このアプリは HTTPS に対応していません。ブラウザーは、HTTPS のページの中にそのようなページを表示しません。",
   "Port {0} of the server can't be reached. A firewall may be blocking it.": "サーバーのポート {0} に接続できません。ファイアウォールがブロックしている可能性があります。",
@@ -1505,7 +1504,28 @@
   "agents": "エージェント",
   "Local models:": "ローカルモデル:",
   "The address of Ollama, or of another server that works like OpenAI's. Leave it empty to use Ollama on this server.": "Ollama、または OpenAI と同じように動く別のサーバーのアドレスです。空のままにすると、このサーバーの Ollama を使います。",
-  "#agents Where": "場所"
+  "#agents Where": "場所",
+  "Open in Browser": "ブラウザーで開く",
+  "Address of the local models for this conversation:": "この会話で使うローカルモデルのアドレス:",
+  "Local Models": "ローカルモデル",
+  "Another Address...": "別のアドレス...",
+  "Use the One in Settings": "設定のアドレスを使う",
+  "Server: {0}": "サーバー: {0}",
+  "not set": "未設定",
+  "Enter the address of a server with local models below.": "下に、ローカルモデルがあるサーバーのアドレスを入力してください。",
+  "Looking for models...": "モデルを探しています...",
+  "There is no server for local models yet. Set its address in Settings, or below for this conversation only.": "ローカルモデルのサーバーがまだありません。設定でアドレスを指定するか、この会話だけのアドレスを下で指定してください。",
+  "Server:": "サーバー:",
+  "As in Settings ({0})": "設定のとおり ({0})",
+  "Another one, for this conversation only": "別のサーバー (この会話のみ)",
+  "Docker apps": "Docker アプリ",
+  "Open in windows on the desktop, not in new browser tabs": "ブラウザーの新しいタブではなく、デスクトップのウィンドウで開く",
+  "To choose for a single app, right-click it and open its Properties.": "アプリごとに選ぶには、アプリを右クリックしてプロパティを開いてください。",
+  "Opens in:": "開く場所:",
+  "As in Settings (window)": "設定のとおり (ウィンドウ)",
+  "As in Settings (browser tab)": "設定のとおり (ブラウザーのタブ)",
+  "A window on the desktop": "デスクトップのウィンドウ",
+  "A new browser tab": "ブラウザーの新しいタブ"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",
@@ -2125,6 +2145,9 @@
   "only admins can give an agent access to the server": "エージェントにサーバーへのアクセスを許可できるのは管理者だけです",
   "this app has no web page": "このアプリにはウェブページがありません",
   "the address of the local models must start with http:// or https://": "ローカルモデルのアドレスは http:// または https:// で始まる必要があります",
-  "wait for this agent to finish first, or stop it: {0}": "先にこのエージェントが終わるのを待つか、停止してください: {0}"
+  "wait for this agent to finish first, or stop it: {0}": "先にこのエージェントが終わるのを待つか、停止してください: {0}",
+  "no server for models answers at this address": "このアドレスでは、モデルのサーバーが応答しません",
+  "the server at this address has no models yet": "このアドレスのサーバーには、まだモデルがありません",
+  "unknown setting for the app": "アプリの不明な設定です"
  }
 }

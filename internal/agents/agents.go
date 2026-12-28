@@ -6,6 +6,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -13,6 +14,7 @@ import (
 	"io/fs"
 	"log"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,8 +39,9 @@ type Service struct {
 	Stacks func() string
 	// Model is the address of a server with local models, if the user set one. Without it, Ollama is found by itself.
 	Model func() string
-	// May checks again whether a user can use agents, and this folder.
-	May func(user, folder string) error
+	// May checks again whether a user can use agents, and this folder. beyond is for what only admins can give: access
+	// to the server, or to an address in its network.
+	May func(user, folder string, beyond bool) error
 	// Dir has the programs, the homes for the sandboxes and the copies of projects. Data has the conversations, and
 	// Sockets is for as long as the server runs.
 	Dir, Data, Sockets string
@@ -173,12 +176,14 @@ type Agent struct {
 }
 
 type Overview struct {
-	Agents  []Agent  `json:"agents"`
-	Docker  bool     `json:"docker"`
-	Sandbox bool     `json:"sandbox"` // is set up
-	Account string   `json:"account"`
-	T3      bool     `json:"t3"` // T3 Code is there
-	Threads []Thread `json:"threads"`
+	Agents  []Agent `json:"agents"`
+	Docker  bool    `json:"docker"`
+	Sandbox bool    `json:"sandbox"` // is set up
+	Account string  `json:"account"`
+	// ModelServer is where local models are looked for. Only admins see it.
+	ModelServer string   `json:"modelServer"`
+	T3          bool     `json:"t3"` // T3 Code is there
+	Threads     []Thread `json:"threads"`
 }
 
 func exists(path string) bool {
@@ -214,8 +219,19 @@ func (s *Service) Overview(ctx context.Context, user string, admin bool) (Overvi
 		}
 		o.Agents = append(o.Agents, a)
 	}
-	if s.model() != "" {
-		a := Agent{ID: "local", Name: "Local model", Version: o.Agents[1].Version, Models: s.localModels(ctx)}
+	at := s.model()
+	if admin {
+		o.ModelServer = at
+	}
+	if at != "" || admin { // who can use another address for a conversation
+		a := Agent{ID: "local", Name: "Local model", Version: o.Agents[1].Version, Models: []Model{}}
+		if at != "" {
+			ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			defer cancel()
+			if list, err := s.localModels(ctx, at); err == nil {
+				a.Models = list
+			}
+		}
 		a.SignedIn.Sandbox, a.SignedIn.Server = true, true
 		o.Agents = append(o.Agents, a)
 	}
@@ -256,20 +272,53 @@ func (s *Service) model() string {
 	return ""
 }
 
-func (s *Service) localModels(ctx context.Context) []Model {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	out := []Model{}
-	raw, err := fetchText(ctx, strings.TrimRight(s.model(), "/")+"/v1/models")
+// modelOf is the address that a thread uses.
+func (s *Service) modelOf(t Thread) string { return cmp.Or(t.ModelServer, s.model()) }
+
+// ModelAddress checks an address of local models that somebody typed. It can be empty.
+func ModelAddress(at string) (string, error) {
+	at = strings.TrimRight(strings.TrimSpace(at), "/")
+	if at == "" {
+		return "", nil
+	}
+	if u, err := url.Parse(at); err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
+		return "", errors.New("the address of the local models must start with http:// or https://")
+	}
+	return strings.TrimSuffix(at, "/v1"), nil
+}
+
+func (s *Service) localModels(ctx context.Context, at string) ([]Model, error) {
+	raw, err := fetchText(ctx, at+"/v1/models")
 	if err != nil {
-		return out
+		return nil, err
 	}
 	var m struct{ Data []struct{ ID string } }
-	json.Unmarshal(raw, &m)
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, err
+	}
+	out := []Model{}
 	for _, d := range m.Data {
 		out = append(out, Model{d.ID, d.ID})
 	}
-	return out
+	return out, nil
+}
+
+// ModelsAt lists the models of a server that isn't in the settings.
+func (s *Service) ModelsAt(ctx context.Context, at string) ([]Model, error) {
+	at, err := ModelAddress(at)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	list, err := s.localModels(ctx, at)
+	if err != nil {
+		return nil, errors.New("no server for models answers at this address")
+	}
+	if len(list) == 0 {
+		return nil, errors.New("the server at this address has no models yet")
+	}
+	return list, nil
 }
 
 func (s *Service) learn(agent string, list []Model) {
@@ -305,8 +354,8 @@ func (s *Service) Look(folder string) Look {
 
 // New is what a thread is started with.
 type New struct {
-	Agent, Model, Effort, Access, Folder, Text string
-	Server, Copy                               bool
+	Agent, Model, Effort, Access, Folder, Text, ModelServer string
+	Server, Copy                                            bool
 }
 
 func title(text string) string {
@@ -332,7 +381,7 @@ func (s *Service) engine(t Thread) (engine, string, error) {
 	case t.Agent == "codex":
 		return codex{}, "codex", nil
 	case t.Agent == "local":
-		at := s.model()
+		at := s.modelOf(t)
 		if at == "" {
 			return nil, "", errors.New("there is no server for local models in Settings")
 		}
@@ -344,9 +393,13 @@ func (s *Service) engine(t Thread) (engine, string, error) {
 	return nil, "", errors.New("unknown agent")
 }
 
+func (s *Service) may(t Thread) error {
+	return s.May(t.User, t.Folder, t.Access != Sandbox || t.ModelServer != "")
+}
+
 // check looks at everything that may have changed since the thread was made.
 func (s *Service) check(t Thread) error {
-	if err := s.May(t.User, t.Folder); err != nil {
+	if err := s.may(t); err != nil {
 		return err
 	}
 	if t.Access == Sandbox && t.Work == t.Folder {
@@ -370,9 +423,15 @@ func (s *Service) Create(user string, in New) (Thread, error) {
 	if err != nil {
 		return Thread{}, err
 	}
+	if in.ModelServer, err = ModelAddress(in.ModelServer); err != nil {
+		return Thread{}, err
+	}
+	if in.Agent != "local" {
+		in.ModelServer = ""
+	}
 	now := time.Now()
 	t := Thread{ID: strings.ToLower(rand.Text()[:16]), User: user, Title: title(in.Text), Agent: in.Agent, Model: in.Model, Effort: in.Effort,
-		Access: in.Access, Server: in.Server, State: Idle, Created: now, Updated: now}
+		Access: in.Access, ModelServer: in.ModelServer, Server: in.Server, State: Idle, Created: now, Updated: now}
 	if _, _, err := s.engine(t); err != nil {
 		return t, err
 	}
@@ -518,7 +577,7 @@ func (s *Service) command(ctx context.Context, t Thread, id string, tty bool, ar
 		return nil, nil, errors.New(tools[id].name + " isn't installed yet")
 	}
 	if t.Access == Sandbox {
-		return s.box(ctx, t.User, t.Work, tty, true, s.env, append([]string{"/opt/" + id + "/" + tools[id].bin}, args...)...)
+		return s.box(ctx, t, tty, true, s.env, append([]string{"/opt/" + id + "/" + tools[id].bin}, args...)...)
 	}
 	return s.onServer(ctx, t, append([]string{have.path}, args...))
 }
@@ -647,8 +706,8 @@ func (s *Service) Answer(user, id string, a Answer) error {
 
 // Edit are the settings of a thread that can change. What is nil stays.
 type Edit struct {
-	Title, Model, Effort, Access *string
-	Archived                     *bool
+	Title, Model, Effort, Access, ModelServer *string
+	Archived                                  *bool
 }
 
 func (s *Service) Edit(user, id string, e Edit) error {
@@ -667,12 +726,31 @@ func (s *Service) Edit(user, id string, e Edit) error {
 		return errors.New("a conversation can't move in or out of the sandbox; start a new one")
 	}
 	when := t.Updated
-	l.set(func(t *Thread) {
-		for to, from := range map[*string]*string{&t.Title: e.Title, &t.Model: e.Model, &t.Effort: e.Effort, &t.Access: e.Access} {
+	change := func(t *Thread) {
+		for to, from := range map[*string]*string{&t.Title: e.Title, &t.Model: e.Model, &t.Effort: e.Effort, &t.Access: e.Access, &t.ModelServer: e.ModelServer} {
 			if from != nil {
 				*to = strings.TrimSpace(*from)
 			}
 		}
+	}
+	if e.ModelServer != nil {
+		at, err := ModelAddress(*e.ModelServer)
+		if err != nil {
+			return err
+		}
+		if at != "" && t.Agent != "local" {
+			return errors.New("unknown setting for the agent")
+		}
+		e.ModelServer = &at
+	}
+	if e.Access != nil || e.ModelServer != nil {
+		change(&t)
+		if err := s.may(t); err != nil {
+			return err
+		}
+	}
+	l.set(func(t *Thread) {
+		change(t)
 		if e.Archived != nil {
 			t.Archived = *e.Archived
 		}
@@ -820,7 +898,7 @@ func (s *Service) Terminal(user, what, id, agent string, sandbox bool) (*exec.Cm
 		}
 	case "shell":
 		if t.Access == Sandbox {
-			cmd, end, err = s.box(ctx, user, t.Work, true, true, nil, "bash")
+			cmd, end, err = s.box(ctx, t, true, true, nil, "bash")
 		} else {
 			cmd, end, err = s.onServer(ctx, t, []string{"/bin/sh", "-c", "command -v bash >/dev/null && exec bash || exec sh"})
 		}

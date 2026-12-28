@@ -1,6 +1,9 @@
 package server_test
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,7 +45,9 @@ func (c *client) project() string {
 
 func (c *client) agent(in obj) string {
 	c.t.Helper()
-	in["agent"] = "claude"
+	if in["agent"] == nil {
+		in["agent"] = "claude"
+	}
 	code, out := c.call("POST", "/api/agents/threads", in)
 	if code != 200 {
 		c.t.Fatal(code, out)
@@ -204,6 +209,37 @@ func TestAgentRights(t *testing.T) {
 	lim.want(403, "POST", "/api/agents/setup/claude", obj{})
 	lim.want(403, "POST", mine+"/push", obj{})
 
+	// Only admins can send an agent to another address, as it could be one in their network.
+	models := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			w.WriteHeader(404)
+			return
+		}
+		io.WriteString(w, `{"data":[{"id":"small:7b"}]}`)
+	}))
+	defer models.Close()
+	ask := "/api/agents/models?address=" + models.URL
+	local := obj{"agent": "local", "model": "small:7b", "access": "sandbox", "text": "say: hi", "folder": plain, "modelServer": models.URL + "/v1/"}
+	lim.want(403, "GET", ask, nil)
+	lim.want(403, "POST", "/api/agents/threads", local)
+	c.want(200, "GET", ask, nil)
+	for _, bad := range []string{"", "ftp://a", models.URL + "/other"} {
+		if code, out := c.call("GET", "/api/agents/models?address="+bad, nil); code == 200 {
+			t.Error("models at", bad, out)
+		}
+	}
+	at := c.agent(local)
+	server := func() any { _, o := c.call("GET", at, nil); return o["modelServer"] }
+	if server() != models.URL {
+		t.Error("the thread uses", server())
+	}
+	if code, _ := c.call("PUT", at, obj{"modelServer": "nonsense"}); code == 200 || server() != models.URL {
+		t.Error("a wrong address was taken")
+	}
+	if c.want(200, "PUT", at, obj{"modelServer": ""}); server() != nil {
+		t.Error("the address stays:", server())
+	}
+
 	// Folders that would let an agent out.
 	in["access"] = "sandbox"
 	link := filepath.Join(c.host.Root, "home/user/link")
@@ -217,8 +253,14 @@ func TestAgentRights(t *testing.T) {
 	}
 	// Taking the right away counts at once.
 	_, o := lim.call("GET", "/api/agents", nil)
-	at := "/api/agents/threads/" + o["threads"].([]any)[0].(obj)["id"].(string)
+	at = "/api/agents/threads/" + o["threads"].([]any)[0].(obj)["id"].(string)
 	c.want(200, "PUT", "/api/users/"+id, obj{"name": "Lim", "role": "user", "agents": true, "folders": []obj{}})
 	lim.want(403, "POST", at+"/send", obj{"text": "say: more"})
+	// Nor does an admin who isn't one any more keep the server.
+	c.want(200, "PUT", "/api/users/"+id, obj{"name": "Lim", "role": "admin"})
+	was := lim.agent(obj{"access": "full", "text": "say: hi"})
+	c.want(200, "PUT", "/api/users/"+id, obj{"name": "Lim", "role": "user", "agents": true, "folders": []obj{}})
+	lim.want(403, "POST", was+"/send", obj{"text": "say: more"})
+	lim.want(403, "PUT", was, obj{"access": "ask"})
 	c.want(200, "DELETE", "/api/users/"+id, nil)
 }

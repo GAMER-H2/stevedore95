@@ -43,6 +43,9 @@ func (s *Server) saveShortcut(_ http.ResponseWriter, r *http.Request) (any, erro
 	if in.Icon != "" && !validIcon(in.Icon) {
 		return nil, bad("the icon must be a dashboard-icons name or an https:// address")
 	}
+	if !slices.Contains([]string{"", "window", "tab"}, in.Open) {
+		return nil, bad("unknown setting for the app")
+	}
 	return nil, s.Store.Update(func(c *store.Config) error {
 		if in == (store.Shortcut{}) {
 			delete(c.Shortcuts, r.PathValue("name"))

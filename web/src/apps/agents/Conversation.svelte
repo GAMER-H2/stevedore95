@@ -1,13 +1,14 @@
 <script lang="ts">
   // A conversation with an agent.
-  import { accessNames, act, busy, edit, efforts, modelName, nameOf } from '../../lib/agents'
+  import { accessNames, act, busy, edit, efforts, modelName, modelsAt, nameOf, serverMenu } from '../../lib/agents'
   import { get } from '../../lib/api'
   import type { ApiError } from '../../lib/api'
   import { confirm } from '../../lib/dialogs.svelte'
   import { t } from '../../lib/i18n'
   import { isAdmin } from '../../lib/session.svelte'
   import { scale } from '../../lib/look/scale.svelte'
-  import type { Access, AgentItem, Agents, Thread } from '../../lib/types'
+  import type { Access, Agent, AgentItem, Agents, Thread } from '../../lib/types'
+  import { showMenu } from '../../ui/menu.svelte'
   import Changes from './Changes.svelte'
   import Item from './Item.svelte'
   let { id, o, drafts, gone, changed }: { id: string; o: Agents; drafts: Record<string, string>; gone: () => void; changed: () => void } = $props()
@@ -20,6 +21,16 @@
   let field = $state<HTMLTextAreaElement>()
   let below = true // it stays at the end, unless someone reads further up
   const agent = $derived(o.agents.find((a) => a.id === x?.agent))
+
+  /** Of its own server for local models, if it has one. */
+  let own = $state<Agent['models']>([])
+  const at = $derived(x?.modelServer)
+  const models = $derived(at ? own : (agent?.models ?? []))
+  $effect(() => {
+    own = []
+    if (at && isAdmin()) modelsAt(at).then((list) => (own = list), () => {})
+  })
+  const host = (address: string) => address.replace(/^https?:\/\//, '')
 
   $effect(() => {
     const mine = id
@@ -94,10 +105,11 @@
           <div class="col keys"><button class="default" disabled={sending || !drafts[id]?.trim()}>{t`Send`}</button>{#if busy(x)}<button type="button" onclick={() => act(x!, 'stop')}>{t`Stop`}</button>{/if}</div></div>
         <div class="row wrap choices">
           <span class="muted">{agent ? nameOf(agent) : x.agent}</span>
+          {#if x.agent === 'local' && isAdmin()}<button type="button" class="server" title={x.modelServer || o.modelServer} onclick={(e) => showMenu(e, serverMenu(x!, o))}>{t`Server: ${host(x.modelServer || o.modelServer) || t`not set`}`}</button>{/if}
           <select aria-label={t`Model`} value={x.model} onchange={async (e) => { const model = e.currentTarget.value; if (await edit(x!, { model })) x!.model = model }}>
             {#if x.agent !== 'local'}<option value="">{t`Usual model`}</option>{/if}
-            {#each agent?.models ?? [] as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
-            {#if x.model && !agent?.models.some((m) => m.id === x!.model)}<option value={x.model}>{modelName(agent, x.model)}</option>{/if}</select>
+            {#each models as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
+            {#if x.model && !models.some((m) => m.id === x!.model)}<option value={x.model}>{modelName(agent, x.model)}</option>{/if}</select>
           <select aria-label={t`Effort`} value={x.effort} onchange={async (e) => { const effort = e.currentTarget.value; if (await edit(x!, { effort })) x!.effort = effort }}>{#each efforts as [v, name] (v)}<option value={v}>{t`Effort: ${name}`}</option>{/each}</select>
           {#if x.access === 'sandbox' || !isAdmin()}<span class="muted">{accessNames[x.access]}</span>
           {:else}<select aria-label={t`Access`} bind:value={() => x!.access, access}>{#each ['ask', 'full'] as const as a (a)}<option value={a}>{accessNames[a]}</option>{/each}</select>{/if}
@@ -112,5 +124,5 @@
   .talk { overflow: auto; padding: 8px; margin: 6px 6px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; } p { margin: 0; overflow-wrap: anywhere; }
   .talk > :global(*) { flex: none; }
   .say { flex: none; padding: 6px; gap: 6px; } .say > .row { align-items: stretch; } .say > .choices { align-items: center; } textarea { min-width: 0; }
-  .keys { gap: 4px; } .choices select { max-width: 170px; }
+  .keys { gap: 4px; } .choices select, .server { max-width: 170px; } .server { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

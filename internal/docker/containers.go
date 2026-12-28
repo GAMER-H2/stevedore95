@@ -26,6 +26,7 @@ type Container struct {
 	Web     *WebLink `json:"web,omitempty"`
 	Ports   []string `json:"ports"`
 	Hidden  bool     `json:"hidden"`
+	Open    string   `json:"open,omitempty"` // see store.Shortcut
 	Update  bool     `json:"update"`
 
 	imageID string
@@ -49,7 +50,7 @@ const (
 
 func view(c engineContainer, meta *Meta, sc store.Shortcut) Container {
 	out := Container{ID: c.ID, Image: c.Image, State: c.State, Status: c.Status,
-		Stack: c.Labels[labelProject], Service: c.Labels[labelService], Hidden: sc.Hidden,
+		Stack: c.Labels[labelProject], Service: c.Labels[labelService], Hidden: sc.Hidden, Open: sc.Open,
 		Ports: []string{}, imageID: c.ImageID}
 	if len(c.Names) > 0 {
 		out.Name = strings.TrimPrefix(c.Names[0], "/")

@@ -18,6 +18,7 @@ type Shortcut struct {
 	Icon   string `json:"icon,omitempty"`
 	URL    string `json:"url,omitempty"`
 	Hidden bool   `json:"hidden,omitempty"`
+	Open   string `json:"open,omitempty"` // "window" or "tab"; empty follows the settings
 }
 
 // Settings are the values the Settings app can change.
@@ -26,6 +27,8 @@ type Settings struct {
 	StacksDir    string `json:"stacksDir"`
 	MediaDir     string `json:"mediaDir"`
 	TerminalUser string `json:"terminalUser"`
+	// AppWindows opens Docker apps in windows of the desktop rather than tabs of the browser.
+	AppWindows bool `json:"appWindows"`
 	// ModelServer is where agents find local models, such as those of Ollama.
 	ModelServer string `json:"modelServer"`
 	// Sounds holds a file from the sounds folder for each event; "" is silence.

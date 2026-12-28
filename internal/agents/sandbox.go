@@ -148,8 +148,8 @@ func (s *Service) mark() string {
 // place is where a sandbox has the folder of its thread.
 func place(work string) string { return "/work/" + filepath.Base(work) }
 
-// box prepares a command in the sandbox of a thread. work is empty for logging in.
-func (s *Service) box(ctx context.Context, user, work string, tty, internet bool, env []string, argv ...string) (*exec.Cmd, func(), error) {
+// box prepares a command in the sandbox of a thread. Its Work is empty for logging in.
+func (s *Service) box(ctx context.Context, t Thread, tty, internet bool, env []string, argv ...string) (*exec.Cmd, func(), error) {
 	if !s.Has("docker") {
 		return nil, nil, errors.New("the sandbox needs Docker, which isn't installed")
 	}
@@ -160,7 +160,7 @@ func (s *Service) box(ctx context.Context, user, work string, tty, internet bool
 	if err != nil {
 		return nil, nil, err
 	}
-	home := s.home(user)
+	home := s.home(t.User)
 	if err := ownFolder(acc, home); err != nil {
 		return nil, nil, err
 	}
@@ -180,9 +180,9 @@ func (s *Service) box(ctx context.Context, user, work string, tty, internet bool
 		args = append(args, "--env", e)
 	}
 	dir := sandboxHome
-	if work != "" {
-		dir = place(work)
-		args = append(args, mount(work, dir, false))
+	if t.Work != "" {
+		dir = place(t.Work)
+		args = append(args, mount(t.Work, dir, false))
 	}
 	args = append(args, "--workdir", dir)
 	for id := range tools {
@@ -201,7 +201,7 @@ func (s *Service) box(ctx context.Context, user, work string, tty, internet bool
 			return nil, nil, err
 		}
 		os.Chmod(filepath.Join(sockets, "proxy.sock"), 0o666)
-		srv := &http.Server{Handler: &egress{model: s.model(), own: ownNetworks}, ReadHeaderTimeout: 30 * time.Second}
+		srv := &http.Server{Handler: &egress{model: s.modelOf(t), own: ownNetworks}, ReadHeaderTimeout: 30 * time.Second}
 		go srv.Serve(l)
 		shut = func() { srv.Close(); os.RemoveAll(sockets) }
 		args = append(args, mount(sockets, "/run/stevedore95", true), mount(s.Exe, "/usr/local/bin/stevedore95", true))

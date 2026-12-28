@@ -59,7 +59,7 @@
 <svelte:window onblur={blurred} />
 <div class="toolbar">
   <button class="tool" onclick={again}>{t`Reload`}</button>
-  <button class="tool" disabled={!app} onclick={() => app && launch(app)}>{t`Open in browser`}</button>
+  <button class="tool" disabled={!app} onclick={() => app && launch(app, 'tab')}>{t`Open in browser`}</button>
 </div>
 {#if error}
   <div class="body"><p class="row"><Icon name="warning" size={32} /><span class="grow selectable">{error}</span></p></div>

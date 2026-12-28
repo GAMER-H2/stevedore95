@@ -300,6 +300,35 @@ func TestStoreInstallToRemoval(t *testing.T) {
 	}
 }
 
+func TestAppsOpenWhereTheyShould(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	_, set := c.call("GET", "/api/settings", nil)
+	if set["appWindows"] != false {
+		t.Error("windows aren't the default:", set["appWindows"])
+	}
+	set["appWindows"] = true
+	c.want(200, "PUT", "/api/settings", set)
+	if _, set = c.call("GET", "/api/settings", nil); set["appWindows"] != true {
+		t.Error("the setting wasn't kept")
+	}
+	if v := c.job("POST", "/api/catalog/navidrome", map[string]any{}); v["status"] != "done" {
+		t.Fatal(v)
+	}
+	app := func() map[string]any {
+		_, out := c.call("GET", "/api/apps", nil)
+		return out["containers"].([]any)[0].(map[string]any)
+	}
+	at := "/api/shortcuts/" + app()["name"].(string)
+	for _, x := range []struct{ set, want any }{{"tab", "tab"}, {"window", "window"}, {"", nil}} {
+		c.want(200, "PUT", at, map[string]any{"open": x.set})
+		if got := app()["open"]; got != x.want {
+			t.Errorf("opens in %v, want %v", got, x.want)
+		}
+	}
+	c.want(400, "PUT", at, map[string]any{"open": "elsewhere"})
+}
+
 func TestInvalidComposeLeavesNothingBehind(t *testing.T) {
 	t.Parallel()
 	c := setup(t).login()

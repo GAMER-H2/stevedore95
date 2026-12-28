@@ -22,7 +22,7 @@ const pretendEnv = "STEVEDORE95_PRETEND_AGENT"
 
 // Agents makes the service for AI agents. The program that calls it plays the agent too, so it has to begin with
 // IfAgent.
-func (h *Host) Agents(st *store.Store, may func(user, folder string) error) *agents.Service {
+func (h *Host) Agents(st *store.Store, may func(user, folder string, beyond bool) error) *agents.Service {
 	exe, _ := os.Executable()
 	return &agents.Service{Run: h, Has: func(string) bool { return true }, May: may, Exe: exe, Peer: nil,
 		Account: func() (*account.Account, error) {

@@ -1496,7 +1496,6 @@
   "Agent:": "智能体：",
   "Model:": "模型：",
   "Effort:": "投入程度：",
-  "Models on your own computers can be used too.": "也可以使用您自己电脑上的模型。",
   "Settings...": "设置...",
   "This app has no HTTPS, and browsers don't show such a page inside one that has.": "此应用没有 HTTPS，浏览器不会在 HTTPS 页面中显示这样的页面。",
   "Port {0} of the server can't be reached. A firewall may be blocking it.": "无法连接到服务器的端口 {0}。可能被防火墙阻止了。",
@@ -1505,7 +1504,28 @@
   "agents": "智能体",
   "Local models:": "本地模型：",
   "The address of Ollama, or of another server that works like OpenAI's. Leave it empty to use Ollama on this server.": "Ollama 或其他与 OpenAI 兼容的服务器的地址。留空则使用此服务器上的 Ollama。",
-  "#agents Where": "位置"
+  "#agents Where": "位置",
+  "Open in Browser": "在浏览器中打开",
+  "Address of the local models for this conversation:": "此对话使用的本地模型地址：",
+  "Local Models": "本地模型",
+  "Another Address...": "其他地址...",
+  "Use the One in Settings": "使用设置中的地址",
+  "Server: {0}": "服务器：{0}",
+  "not set": "未设置",
+  "Enter the address of a server with local models below.": "请在下方输入本地模型服务器的地址。",
+  "Looking for models...": "正在查找模型...",
+  "There is no server for local models yet. Set its address in Settings, or below for this conversation only.": "还没有本地模型服务器。请在设置中指定其地址，或在下方仅为此对话指定。",
+  "Server:": "服务器：",
+  "As in Settings ({0})": "按照设置（{0}）",
+  "Another one, for this conversation only": "其他服务器（仅用于此对话）",
+  "Docker apps": "Docker 应用",
+  "Open in windows on the desktop, not in new browser tabs": "在桌面窗口中打开，而不是在新的浏览器标签页中打开",
+  "To choose for a single app, right-click it and open its Properties.": "要为单个应用选择，请右键单击它并打开其属性。",
+  "Opens in:": "打开位置：",
+  "As in Settings (window)": "按照设置（窗口）",
+  "As in Settings (browser tab)": "按照设置（浏览器标签页）",
+  "A window on the desktop": "桌面窗口",
+  "A new browser tab": "新的浏览器标签页"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -2125,6 +2145,9 @@
   "only admins can give an agent access to the server": "只有管理员才能授予智能体对服务器的访问权限",
   "this app has no web page": "此应用没有网页",
   "the address of the local models must start with http:// or https://": "本地模型的地址必须以 http:// 或 https:// 开头",
-  "wait for this agent to finish first, or stop it: {0}": "请先等待此智能体完成，或将其停止：{0}"
+  "wait for this agent to finish first, or stop it: {0}": "请先等待此智能体完成，或将其停止：{0}",
+  "no server for models answers at this address": "此地址没有模型服务器响应",
+  "the server at this address has no models yet": "此地址的服务器还没有模型",
+  "unknown setting for the app": "应用的设置未知"
  }
 }

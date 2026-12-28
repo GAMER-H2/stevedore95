@@ -1,9 +1,10 @@
 // Shared by the parts of Agents: names, menus and what a conversation can be opened with.
-import { api, post, q } from './api'
+import { api, get, post, q } from './api'
 import { confirm, prompt, showError } from './dialogs.svelte'
 import { basename } from './format'
 import { t, tr } from './i18n'
 import { follow } from './jobs.svelte'
+import { openSettings } from './programs'
 import { isAdmin, session } from './session.svelte'
 import type { Access, Agent, Agents, JobView, Thread } from './types'
 import type { MenuItem } from '../ui/menu.svelte'
@@ -30,6 +31,27 @@ export async function act(x: Thread, op: string, body: object = {}): Promise<boo
   }
 }
 export const edit = (x: Thread, change: object) => api('PUT', `/agents/threads/${x.id}`, change).then(() => true, (e) => (showError(e, x.title), false))
+
+/** The local models at an address that isn't in Settings. */
+export const modelsAt = (address: string) => get<Agent['models']>('/agents/models?address=' + q(address))
+
+/** Which server with local models a conversation uses. */
+export function serverMenu(x: Thread, o: Agents): MenuItem[] {
+  const move = async (modelServer: string, models: Agent['models']) => {
+    const model = !models.length || models.some((m) => m.id === x.model) ? x.model : models[0]!.id
+    await edit(x, { modelServer, model })
+  }
+  const ask = async () => {
+    const to = (await prompt(t`Address of the local models for this conversation:`, t`Local Models`, x.modelServer || o.modelServer))?.trim()
+    if (to) await modelsAt(to).then((list) => move(to, list), (e) => showError(e, t`Local Models`))
+  }
+  return [
+    { label: t`Another Address...`, run: ask },
+    { label: t`Use the One in Settings`, disabled: !x.modelServer, run: () => move('', o.agents.find((a) => a.id === 'local')?.models ?? []) },
+    null,
+    { label: t`Settings`, run: () => openSettings('apps', 'agents') },
+  ]
+}
 
 export async function setup(what: string): Promise<boolean> {
   try {
