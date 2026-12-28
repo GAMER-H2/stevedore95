@@ -43,6 +43,10 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 - **A store app:** copy a file in `catalog`, change its `x-stevedore95` block, and run `make test check-catalog`.
 - **A theme** that comes with Stevedore95: a folder in `themes`, made as [docs/themes.md](docs/themes.md) says.
 
+## Licence
+
+Stevedore95 is under the [GPL, version 3](LICENSE), and so is what you add to it. A new library or font needs a licence that fits, and its text in `licenses` (`libraries.txt` for what is compiled in).
+
 ## Texts and translations
 
 Everything the desktop shows exists in every language, so a change that adds or alters a text also updates `web/src/lang`. Tests fail until it does.

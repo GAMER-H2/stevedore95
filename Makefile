@@ -26,7 +26,7 @@ release: web
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$(LDFLAGS)" -o release/stevedore95/stevedore95-linux-amd64 ./cmd/stevedore95
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "$(LDFLAGS)" -o release/stevedore95/stevedore95-linux-arm64 ./cmd/stevedore95
 	cp packaging/install.sh packaging/uninstall.sh packaging/stevedore95.service release/stevedore95/
-	cp -r licenses release/stevedore95/
+	cp -r LICENSE licenses release/stevedore95/
 	tar -czf release/stevedore95.tar.gz -C release stevedore95
 	packaging/offline.sh
 

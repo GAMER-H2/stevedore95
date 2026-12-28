@@ -99,5 +99,8 @@ To change Stevedore95 itself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-Stevedore95 has no licence yet. The fonts and libraries in it have
-[their own](licenses). Not affiliated with Microsoft.
+Copyright (C) 2026 GAMER-H2. Stevedore95 is free software under the
+[GNU General Public License, version 3](LICENSE): use, change and share it, and publish
+the source of any changed version you pass on under the same licence. It comes with no
+warranty. The fonts and libraries in it have [their own licences](licenses). Not
+affiliated with Microsoft.
