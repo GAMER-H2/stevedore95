@@ -28,7 +28,7 @@ type Prefs struct {
 	ClockSeconds bool   `json:"clockSeconds"`
 	ClockDate    string `json:"clockDate"`
 	OtherZone    string `json:"otherZone"`  // shown next to the server's time in the Calendar
-	WindowDrag   string `json:"windowDrag"` // outline or full
+	WindowDrag   string `json:"windowDrag"` // theme (as the theme does it), frame (only an outline) or full
 	Language     string `json:"language"`   // empty follows the browser
 	Tiling       bool   `json:"tiling"`
 	// Keys holds changed keyboard shortcuts by action; "" turns one off.
@@ -47,7 +47,7 @@ type Prefs struct {
 	Pins []string `json:"pins"`
 }
 
-var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "outline"}.Fill()
+var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "theme"}.Fill()
 
 var (
 	fits      = []string{"fill", "fit", "stretch", "tile", "centre"}
@@ -75,8 +75,8 @@ type User struct {
 
 // Fill adds values for preferences newer than the user's last save.
 func (p Prefs) Fill() Prefs {
-	if p.WindowDrag == "" {
-		p.WindowDrag = "outline"
+	if p.WindowDrag == "" || p.WindowDrag == "outline" { // the default before themes had a say
+		p.WindowDrag = "theme"
 	}
 	if p.ClockDate == "" {
 		p.ClockDate = "none"
@@ -110,7 +110,7 @@ func (p Prefs) Check() error {
 	if p.Theme != "" && !programID.MatchString(p.Theme) {
 		return errors.New("unknown theme")
 	}
-	if p.WindowDrag != "outline" && p.WindowDrag != "full" {
+	if !slices.Contains([]string{"theme", "frame", "full"}, p.WindowDrag) {
 		return errors.New("unknown way of moving windows")
 	}
 	if !slices.Contains(dates, p.ClockDate) {

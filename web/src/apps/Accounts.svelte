@@ -3,10 +3,11 @@
   import { t } from '../lib/i18n'
   import { api, get, post, q } from '../lib/api'
   import { confirm, password, showError } from '../lib/dialogs.svelte'
-  import { session } from '../lib/session.svelte'
+  import { isAdmin, session } from '../lib/session.svelte'
   import { roleNames, type User } from '../lib/types'
   import { open } from '../lib/wm.svelte'
-  import Icon from '../ui/Icon.svelte'
+  import Face from '../ui/Face.svelte'
+  import Pictured from './Pictured.svelte'
 
   let users = $state<User[]>([])
   let picked = $state('')
@@ -17,7 +18,7 @@
   const mine = $derived(!!u && (owner || u.role === 'user' || u.id === me.id))
 
   const load = () => get<User[]>('/users').then((l) => (users = l), showError)
-  load()
+  if (isAdmin()) load()
   const edit = (user?: User) => open('account', { user, done: load }, { title: user ? t`${user.name} Properties` : t`New User` })
 
   async function remove() {
@@ -39,11 +40,13 @@
   }
 </script>
 
+<fieldset><legend>{t`Your picture`}</legend><Pictured user={me} done={isAdmin() ? load : undefined} /></fieldset>
+{#if isAdmin()}
 <div class="sunken grow list-box">
   <table class="list"><thead><tr><th>{t`Name`}</th><th>{t`Type`}</th><th>{t`Access`}</th></tr></thead><tbody>
     {#each users as x (x.id)}
       <tr class={{ sel: picked === x.id }} onclick={() => (picked = x.id)} ondblclick={() => mine && edit(x)}>
-        <td><Icon name="user" /> {x.name || t`(no name yet)`}{x.id === me.id ? t` (you)` : ''}</td><td>{roleNames[x.role]}</td>
+        <td><Face user={x} /> {x.name || t`(no name yet)`}{x.id === me.id ? t` (you)` : ''}</td><td>{roleNames[x.role]}</td>
         <td>{x.role !== 'user' ? t`Everything` : [x.folders.length === 1 ? t`1 folder` : t`${x.folders.length} folders`, x.runApps && t`start and stop apps`].filter(Boolean).join(', ')}</td></tr>
     {/each}
   </tbody></table>
@@ -55,7 +58,9 @@
   {#if owner}<button disabled={u?.role !== 'admin'} title={t`Select an admin first`} onclick={transfer}>{t`Make owner...`}</button>{/if}
 </div>
 <p class="muted" style="margin: 10px 0 0">{owner ? t`You are the owner. Only you can make other people admins. Admins control the whole server.` : t`Only the owner can make people admins. Admins control the whole server.`}</p>
+{:else}<p class="muted">{t`Some themes show it in the Start menu.`}</p>{/if}
 
 <style>
+  fieldset { margin: 0 0 8px; }
   .list-box { min-height: 100px; overflow: auto; padding: 2px; flex: 1; }
 </style>

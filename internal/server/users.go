@@ -21,20 +21,21 @@ type publicUser struct {
 	Role    string         `json:"role"`
 	Folders []store.Folder `json:"folders"`
 	RunApps bool           `json:"runApps"`
+	Picture string         `json:"picture"` // the PNG itself, as a data: address; or empty
 }
 
-func public(u *store.User) *publicUser {
+func (s *Server) public(u *store.User) *publicUser {
 	if u == nil {
 		return nil
 	}
-	return &publicUser{u.ID, u.Name, u.Role, append([]store.Folder{}, u.Folders...), u.RunApps}
+	return &publicUser{u.ID, u.Name, u.Role, append([]store.Folder{}, u.Folders...), u.RunApps, s.picture(u.ID)}
 }
 
 func (s *Server) users(http.ResponseWriter, *http.Request) (any, error) {
 	c := s.Store.Get()
 	out := []*publicUser{}
 	for i := range c.Users {
-		out = append(out, public(&c.Users[i]))
+		out = append(out, s.public(&c.Users[i]))
 	}
 	return out, nil
 }
@@ -87,7 +88,7 @@ func (s *Server) addUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 		u := store.NewUser(name, in.Role, hash)
 		u.Folders, u.RunApps = in.Folders, in.RunApps
 		c.Users = append(c.Users, u)
-		made = public(&u)
+		made = s.public(&u)
 		return nil
 	})
 	if err == nil {
@@ -178,6 +179,7 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 	}
 	if gone != nil && gone.ID != "" {
 		os.RemoveAll(s.wallpaperDir(gone))
+		os.Remove(s.pictureFile(gone.ID))
 	}
 	s.sharingChanged()
 	return nil, nil

@@ -182,8 +182,8 @@ func start() error {
 
 		Programs: &programs.Service{Store: st, Run: runner, Has: run.Has, Dir: "/opt/stevedore95/programs", Private: filepath.Join(*data, "programs"), Version: version},
 
-		Wallpapers: filepath.Join(*data, "wallpapers"),
-		Sounds:     sounds,
+		Wallpapers: filepath.Join(*data, "wallpapers"), Pictures: filepath.Join(*data, "pictures"),
+		Sounds: sounds,
 	}
 	srv.Home = server.HomeOf
 	srv.Tailscale = &tailscale.Service{Run: runner, Has: run.Has, Sockets: tailscale.Sockets, Installer: tailscale.Installer, Sysctl: "/etc/sysctl.d"}

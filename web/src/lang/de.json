@@ -418,9 +418,7 @@
   "No times yet": "Noch keine Zeiten",
   "CPU: {0}%": "CPU: {0} %",
   "Memory: {0}%": "Speicher: {0} %",
-  "Network: down {0}/s (solid), up {1}/s (dashed)": "Netzwerk: ab {0}/s (durchgezogen), auf {1}/s (gestrichelt)",
   "Top of graph: {0}/s. The last five minutes are shown.": "Oberkante: {0}/s. Gezeigt werden die letzten fünf Minuten.",
-  "Totals": "Gesamt",
   "Memory": "Speicher",
   "{0} of {1}": "{0} von {1}",
   "Swap": "Auslagerung",
@@ -430,7 +428,6 @@
   "Temperature": "Temperatur",
   "no sensor": "kein Sensor",
   "Up time": "Laufzeit",
-  "Reading...": "Wird gelesen...",
   "Mount": "Einbinden",
   "{0} will appear as a folder on the server, now and at every startup. Nothing on it is changed.": "{0} erscheint jetzt und bei jedem Start als Ordner auf dem Server. Der Inhalt wird nicht verändert.",
   "If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.": "Fehlt diese Festplatte einmal, startet der Server trotzdem. Der leere Ordner ist schreibgeschützt, damit Apps nicht versehentlich die Systemfestplatte füllen.",
@@ -986,7 +983,6 @@
   "Stevedore95 is taking long to restart. Reload this page in a minute.": "Der Neustart von Stevedore95 dauert lange. Laden Sie diese Seite in einer Minute neu.",
   "Internet Explorer": "Internet Explorer",
   "Task Manager": "Task-Manager",
-  "System Monitor": "Systemmonitor",
   "Unpin from Taskbar": "Von Taskleiste lösen",
   "Pin to Taskbar": "An Taskleiste anheften",
   "Move Left": "Nach links",
@@ -1354,7 +1350,19 @@
   "Remove Theme": "Design entfernen",
   "Install theme...": "Design installieren...",
   "All Programs": "Alle Programme",
-  "Search programs and files": "Programme und Dateien suchen"
+  "Search programs and files": "Programme und Dateien suchen",
+  "Picture": "Bild",
+  "Your picture": "Ihr Bild",
+  "Some themes show it in the Start menu.": "Einige Designs zeigen es im Startmenü.",
+  "This file can't be shown as a picture.": "Diese Datei kann nicht als Bild angezeigt werden.",
+  "Choose a Picture": "Bild auswählen",
+  "As the theme does it": "Wie im Design vorgesehen",
+  "Open Link": "Link öffnen",
+  "Copy Link": "Link kopieren",
+  "Select All": "Alles auswählen",
+  "Command+click to open {0}": "Befehl+Klick öffnet {0}",
+  "Ctrl+click to open {0}": "Strg+Klick öffnet {0}",
+  "Change picture...": "Bild ändern..."
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",
@@ -1909,6 +1917,8 @@
   "a theme can't have packages, scripts or a service": "ein Design kann keine Pakete, Skripte oder Dienste haben",
   "\"background\" must be a colour such as #008080": "\"background\" muss eine Farbe wie #008080 sein",
   "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" muss \"95\", \"xp\" oder \"7\" sein",
-  "unknown theme": "unbekanntes Design"
+  "unknown theme": "unbekanntes Design",
+  "this picture can't be used": "dieses Bild kann nicht verwendet werden",
+  "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" muss \"95\", \"xp\" oder \"7\" sein"
  }
 }

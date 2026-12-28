@@ -60,6 +60,8 @@ type Server struct {
 	Icons   *IconCache
 	// Wallpapers holds a folder of pictures and videos for each user.
 	Wallpapers string
+	// Pictures holds the picture of each user.
+	Pictures string
 	// Sounds is the folder of system sounds, shared by all users.
 	Sounds    string
 	Shares    *shares.Service
@@ -229,6 +231,8 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/users/{id}", s.saveUser)
 	api("DELETE /api/users/{id}", s.deleteUser)
 	api("POST /api/users/{id}/transfer", s.transfer)
+	anyone("PUT /api/users/{id}/picture", s.savePicture)
+	anyone("DELETE /api/users/{id}/picture", s.deletePicture)
 
 	anyone("GET /api/usage", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Docker.Usage(r.Context()) })
 	api("GET /api/processes", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.procs.List(r.Context()) })
@@ -380,7 +384,7 @@ func (s *Server) static() http.Handler {
 func (s *Server) session(_ http.ResponseWriter, r *http.Request) (any, error) {
 	c := s.Store.Get()
 	u := s.auth.user(bearer(r))
-	return map[string]any{"setup": len(c.Users) == 0, "naming": c.Unnamed() != nil, "loggedIn": u != nil, "user": public(u),
+	return map[string]any{"setup": len(c.Users) == 0, "naming": c.Unnamed() != nil, "loggedIn": u != nil, "user": s.public(u),
 		"serverName": c.Settings.ServerName, "started": s.started}, nil
 }
 

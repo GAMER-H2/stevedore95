@@ -80,6 +80,17 @@ table.list th { background: linear-gradient(#fbfaf5, #ebeadb 82%, #e0dcc8 88%, #
 .tree .place:hover:not(.sel) { background: #ffffff38; }
 .tip, .note { border-radius: 3px; }
 
+/* Lists of drop-down fields */
+.droplist { box-shadow: inset 0 0 0 1px #000; } .droplist .option { padding: 1px 4px; }
+/* Menus fade in, and lists slide open. For windows, a title bar flies to the taskbar and back. */
+.menu, .start .programs { animation: xp-fade .16s linear; }
+.start.columns { animation: xp-rise .14s ease-out; }
+.droplist { animation: xp-slide .12s linear; } .droplist.up { animation-name: xp-slide-up; }
+@keyframes xp-fade { from { opacity: 0; } }
+@keyframes xp-rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 -8px 0 0); } }
+@keyframes xp-slide { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes xp-slide-up { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+
 /* Scroll bars */
 .sb-track { background: linear-gradient(90deg, #f3f1ec, #fefefb); } .wide > .sb-track { background: linear-gradient(#f3f1ec, #fefefb); }
 .sb-track.down { background: #d9d5c8; }

@@ -26,8 +26,7 @@ const all: Program[] = [
   { id: 'alerts', label: t`Alerts`, icon: 'warning', run: () => openOnce('alerts'), admin: true, words: 'alerts notifications warnings email phone ntfy smart health' },
   { id: 'updater', label: t`Updater`, icon: 'update', run: () => openOnce('updater'), admin: true, words: 'updater update upgrade check new version packages apt nala docker images' },
   { id: 'terminal', label: t`Terminal`, icon: 'terminal', run: () => open('terminal', { kind: 'host' }), admin: true, words: 'terminal shell bash command prompt console ssh dos' },
-  { id: 'tasks', label: t`Task Manager`, icon: 'tasks', run: () => openOnce('tasks'), words: 'task manager processes apps end kill' },
-  { id: 'monitor', label: t`System Monitor`, icon: 'monitor', run: () => openOnce('monitor'), words: 'system monitor cpu ram memory network temperature performance stats' },
+  { id: 'tasks', label: t`Task Manager`, icon: 'tasks', run: () => openOnce('tasks'), words: 'task manager processes apps end kill system monitor cpu ram memory network temperature performance stats' },
   { id: 'settings', label: t`Settings`, icon: 'settings', run: () => openOnce('settings'), words: 'settings control panel options preferences' },
   { id: 'notepad', label: t`Notepad`, icon: 'notepad', run: () => open('notepad'), admin: true, words: 'notepad text editor new file write' },
   { id: 'calendar', label: t`Calendar`, icon: 'calendar', run: () => openOnce('calendar'), words: 'calendar date time clock month year day zone world' },
@@ -72,9 +71,10 @@ export const program = (id: string) => programs().find((p) => p.id === id)!
 /** Shows a page of Settings, also when the window is already open. */
 export const openSettings = (tab: string) => void (openOnce('settings').props.tab = tab)
 
-export const pins = () => (server.settings?.pins ?? []).flatMap((id) => programs().filter((p) => p.id === id))
+/** The System Monitor is a part of the Task Manager now. */
+const ids = () => [...new Set((server.settings?.pins ?? []).map((id) => (id === 'monitor' ? 'tasks' : id)))]
+export const pins = () => ids().flatMap((id) => programs().filter((p) => p.id === id))
 const save = (list: string[]) => saveSettings({ ...server.settings!, pins: list }).catch(showError)
-const ids = () => server.settings?.pins ?? []
 
 export const pinItem = (id: string): MenuItem =>
   ids().includes(id) ? { label: t`Unpin from Taskbar`, run: () => save(ids().filter((x) => x !== id)) } : { label: t`Pin to Taskbar`, run: () => save([...ids(), id]) }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { dialogs, type Dialog } from '../lib/dialogs.svelte'
+  import { leave } from '../lib/motion'
   import { play } from '../lib/sounds.svelte'
   import Icon from './Icon.svelte'
   const top = $derived(dialogs.list.at(-1))
@@ -19,7 +20,7 @@
   {#key top.id}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
     <div class="shade" onpointerdown={(e) => e.target === e.currentTarget && (e.preventDefault(), play('beep'))}>
-      <div class="box dialog" role="alertdialog" aria-label={top.title} tabindex="-1" {@attach autofocus} onkeydown={(e) => key(e, top)}>
+      <div class="box dialog" out:leave|global role="alertdialog" aria-label={top.title} tabindex="-1" {@attach autofocus} onkeydown={(e) => key(e, top)}>
         <div class="title">{top.title}</div>
         <div class="main">
           <Icon name={top.icon} size={32} />

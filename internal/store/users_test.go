@@ -31,3 +31,13 @@ func TestLanguages(t *testing.T) {
 		t.Error("an unknown language is accepted")
 	}
 }
+
+func TestWindowDragOfOlderVersions(t *testing.T) {
+	for was, want := range map[string]string{"": "theme", "outline": "theme", "full": "full", "frame": "frame"} {
+		p := DefaultPrefs
+		p.WindowDrag = was
+		if p = p.Fill(); p.WindowDrag != want || p.Check() != nil {
+			t.Errorf("%q turns into %q", was, p.WindowDrag)
+		}
+	}
+}

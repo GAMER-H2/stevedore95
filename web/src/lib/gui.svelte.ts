@@ -214,7 +214,7 @@ function cursor(m: { text?: string; data?: string; hx?: number; hy?: number }) {
 // --- the clipboard
 
 let later = ''
-function copy(text: string) {
+export function copy(text: string) {
   later = text
   give()
 }

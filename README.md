@@ -13,7 +13,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **Disk Protection:** [SnapRAID](https://www.snapraid.it), so that a failed disk doesn't mean lost files.
 - **Alerts:** failing or missing disks, failed backups and more, on the desktop and, if you like, on your phone or by email.
 - **Updater:** new versions of Stevedore95, of your Docker apps and of the server's packages, in one place.
-- **Terminal**, **System Monitor** and **Settings**, with live stats in the taskbar and a clock that can show seconds, the day and the date (Settings > Display).
+- **Terminal** and **Settings**, with live stats in the taskbar and a clock that can show seconds, the day and the date (Settings > Display).
 - **Windows:** move them as an outline or with their contents, tile them automatically, and control them from the keyboard. Shortcuts use Alt+Shift by default (Alt+Shift+C centres, Alt+Shift+Enter maximises); change them in Settings > Keyboard.
 - **Any screen:** zoom in with the browser, or pick a size in Settings > Display. Text, icons and lines are redrawn on whole pixels, so they stay sharp.
 - **Languages:** English (UK and US), German, Spanish, French, Japanese, Korean and Simplified Chinese, with pixel fonts to match. Each user picks their own in Settings > Display; by default it follows the browser. There is also Wingdings.
@@ -22,7 +22,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
 - **Calendar:** click the clock for the month or the whole year, with the time in another time zone next to the server's.
 - **Programs from others:** give Program Installer the address of a program and it is added to the Start menu. [Making one](docs/programs.md) takes a folder with a page or a command, and a small file that describes it.
-- **Themes:** Windows 95, Windows XP and Windows 7 Aero, each with its own windows, Start menu, icons and fonts. Every user picks one in Settings > Theme. Admins can install more by their address, and [making one](docs/themes.md) takes a style sheet and, if you like, some icons.
+- **Themes:** Windows 95, Windows XP and Windows 7 Aero, each with its own windows, Start menu, icons, fonts and way of moving windows. Every user picks one in Settings > Theme, and a picture for the Start menu in Settings > Accounts. Admins can install more by their address, and [making one](docs/themes.md) takes a style sheet and, if you like, some icons.
 - **Minesweeper**, with best times shared between users.
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.

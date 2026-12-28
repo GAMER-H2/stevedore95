@@ -27,15 +27,15 @@
   --button-edge-default: inset 0 0 0 1px #3c7fb1, inset 0 0 0 2px #46d8fbcc;
   --progress: linear-gradient(#fff9, #fff3 48%, #0000 49%), linear-gradient(90deg, #0bb52d, #23d64a 50%, #0bb52d);
   --progress-full: linear-gradient(#fff9, #fff3 48%, #0000 49%), linear-gradient(90deg, #c81e10, #ee4630 50%, #c81e10);
-  --glass: linear-gradient(115deg, #fff0 18%, #ffffff5c 24%, #ffffff24 38%, #fff0 38.2%, #fff0 60%, #ffffff30 66%, #fff0 74%), linear-gradient(#a9cdeccc, #8db8dfb8);
+  --glass: linear-gradient(115deg, #fff0 18%, #ffffff5c 24%, #ffffff24 38%, #fff0 38.2%, #fff0 60%, #ffffff30 66%, #fff0 74%), linear-gradient(#b4d6f470, #8fbce65c);
 }
 button { transition: box-shadow .15s; }
 button:disabled:not(.tool) { color: #838383; text-shadow: none; background: #f4f4f4; box-shadow: inset 0 0 0 1px #adb2b5; }
 button:focus-visible { outline-color: #0009; }
 
 /* Windows and message boxes */
-.window, .box, .find { padding: 0 8px 8px; border-radius: 8px; background: var(--glass); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px #1c2a38b0, inset 0 0 0 2px #ffffffb0, 0 2px 14px 2px #0008; }
-.window:not(.active) { background: linear-gradient(#ffffff60, #ffffff30), linear-gradient(#c3d5e6d0, #b5cadfc0); box-shadow: inset 0 0 0 1px #4a5a6a90, inset 0 0 0 2px #ffffff90, 0 1px 7px #0005; }
+.window, .box, .find { padding: 0 8px 8px; border-radius: 8px; background: var(--glass); backdrop-filter: blur(7px); box-shadow: inset 0 0 0 1px #1c2a38b0, inset 0 0 0 2px #ffffffb0, 0 2px 14px 2px #0008; }
+.window:not(.active) { background: linear-gradient(#ffffff48, #ffffff20), linear-gradient(#c3d5e658, #b5cadf48); box-shadow: inset 0 0 0 1px #4a5a6a90, inset 0 0 0 2px #ffffff90, 0 1px 7px #0005; }
 .window.max { padding: 0; border-radius: 0; box-shadow: none; }
 .window > .title, .box > .title, .find > .title { height: 30px; margin: 0; padding: 0 0 2px 2px; gap: 6px; align-items: center; font-weight: 400; line-height: 28px; background: none; color: #000; text-shadow: 0 0 5px #fff, 0 0 8px #fff, 0 0 11px #fff; }
 .window:not(.active) > .title { color: #3c4650; }
@@ -84,6 +84,10 @@ input[type='range']::-moz-range-thumb { border-radius: 2px 2px 5px 5px; backgrou
 .bar { padding: 1px; border-radius: 3px; background: linear-gradient(#f3f3f3, #dadada 48%, #c9c9c9 49%, #dcdcdc); box-shadow: inset 0 0 0 1px #a6a6a6; }
 .bar > i { border-radius: 2px; }
 .menu { padding: 3px; background: linear-gradient(90deg, #f1f1f1 27px, #e2e3e3 27px, #e2e3e3 28px, #f5f5f5 28px); }
+/* Lists of drop-down fields */
+.droplist { padding: 1px; box-shadow: inset 0 0 0 1px #7f9db9, 2px 2px 4px #0004; background: #fff; }
+.droplist .option { min-height: 19px; padding: 2px 6px; border-radius: 2px; }
+.droplist .option.sel { box-shadow: inset 0 0 0 1px #aecff7; }
 .menu button { min-height: 22px; padding: 3px 24px 3px 32px; border-radius: 3px; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { box-shadow: inset 0 0 0 1px #aecff7; background: linear-gradient(#f3f8fe, #d6e8fb); }
 .menu hr { height: 1px; margin: 3px 1px 3px 28px; background: #d9dbdc; }
@@ -113,7 +117,7 @@ table.list tr:hover:not(.sel) td { background: #f2f9ff; }
 .sb-arrow.down { box-shadow: inset 0 0 0 1px #2c628b; }
 
 /* The taskbar */
-.taskbar { padding: 0 0 0 4px; gap: 3px; background: linear-gradient(#ffffff59, #ffffff1f 4%, #ffffff14 48%, #0000 50%), #16344fd0; backdrop-filter: blur(10px); box-shadow: inset 0 1px #0a1a2a, inset 0 2px #ffffff66; color: #fff; }
+.taskbar { padding: 0 0 0 4px; gap: 3px; background: linear-gradient(#ffffff59, #ffffff1f 4%, #ffffff14 48%, #0000 50%), #14304a80; backdrop-filter: blur(7px); box-shadow: inset 0 1px #0a1a2a, inset 0 2px #ffffff66; color: #fff; }
 .taskbar > .sep { display: none; }
 .taskbar > .startbtn, .taskbar > .startbtn.on { position: relative; width: 40px; height: 40px; min-width: 40px; margin: 0 6px 0 2px; padding: 0; border-radius: 50%; background: radial-gradient(circle at 50% 108%, #7fe0ff, #2a86c8cc 34%, #0000 66%), radial-gradient(circle at 50% 30%, #6a9fcf, #1a4a80 55%, #0a2444); box-shadow: inset 0 0 0 1px #0a1a2a, inset 0 0 0 2px #ffffff70, 0 0 5px #000a; }
 .taskbar > .startbtn::after { content: ''; position: absolute; inset: 3px 5px 50%; border-radius: 50% 50% 40% 40%; background: linear-gradient(#ffffffb0, #ffffff20); pointer-events: none; }
@@ -132,11 +136,11 @@ table.list tr:hover:not(.sel) td { background: #f2f9ff; }
 .taskbar .tool.alert { height: 32px; }
 
 /* The Start menu */
-.start.columns { left: 0; bottom: calc(40px - 1px); padding: 7px; border-radius: 7px 7px 0 0; background: linear-gradient(#ffffff50, #ffffff10 30%, #0000), #1c4468d8; backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px #0a1a2a, inset 0 0 0 2px #ffffff60, 0 0 10px #0008; color: #fff; width: 440px; }
+.start.columns { left: 0; bottom: calc(40px - 1px); padding: 7px; border-radius: 7px 7px 0 0; background: linear-gradient(#ffffff50, #ffffff10 30%, #0000), #16395cc4; backdrop-filter: blur(9px); box-shadow: inset 0 0 0 1px #0a1a2a, inset 0 0 0 2px #ffffff60, 0 0 10px #0008; color: #fff; width: 440px; }
 .start .head { position: absolute; right: 0; top: -26px; width: 42%; padding: 0; flex-direction: column; gap: 4px; }
 .start .head b { flex: none; max-width: 90%; font-weight: 400; text-shadow: 0 1px 2px #000; }
 .start .face { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 4px; background: linear-gradient(#e8f6ff, #9fc8e8); box-shadow: 0 0 0 1px #0a1a2a, 0 0 0 4px #ffffff70, 0 0 0 5px #0a1a2a90; }
-.start .face img { width: 40px; height: 40px; }
+.start .face img { width: 40px; height: 40px; } .start .face img.own { width: 48px; height: 48px; border-radius: 3px; }
 .start .brand { margin: auto 0 38px; padding-top: 8px; align-self: center; opacity: .9; }
 .start .left { flex: 1 1 58%; padding: 5px; border-radius: 4px; background: #fff; color: #000; box-shadow: 0 0 0 1px #0a1a2a90; }
 .start .left .list { min-height: 296px; }
@@ -169,6 +173,20 @@ table.list tr:hover:not(.sel) td { background: #f2f9ff; }
 @keyframes seven-glow { from { filter: drop-shadow(0 0 2px #7fd0ff60); } to { filter: drop-shadow(0 0 16px #7fd0ff); } }
 @keyframes seven-boot { from { translate: -70px; } to { translate: 180px; } }
 @media (prefers-reduced-motion: reduce) { .boot .mid > img:first-child { animation: none; } }
+
+/* Windows appear, close and move away. lib/motion.ts says where the button on the taskbar is. */
+.window.opening, .box.dialog { animation: seven-open .22s cubic-bezier(.1, .8, .2, 1) both; }
+.window.closing, .box.dialog.closing { animation: seven-close .16s ease-in both; }
+.window.minimising { animation: seven-down .24s cubic-bezier(.4, 0, .9, .6) both; }
+.window.restoring { animation: seven-down .24s cubic-bezier(.4, 0, .9, .6) reverse both; }
+@keyframes seven-open { from { opacity: 0; transform: perspective(1200px) rotateX(6deg) scale(.88); } to { opacity: 1; transform: none; } }
+@keyframes seven-close { from { opacity: 1; transform: none; } to { opacity: 0; transform: perspective(1200px) rotateX(5deg) scale(.9); } }
+@keyframes seven-down { from { opacity: 1; transform: none; } 60% { opacity: .7; } to { opacity: 0; transform: translate(var(--task-x, 0), var(--task-y, 60vh)) scale(.14); } }
+.menu, .droplist { animation: seven-fade .12s ease-out; } .start.columns { animation: seven-fade .15s ease-out; }
+@keyframes seven-fade { from { opacity: 0; } }
+/* Where a window will be when it is let go at the edge of the screen */
+.snap { border-radius: 6px; background: linear-gradient(115deg, #fff0 18%, #ffffff50 26%, #fff0 40%), #a9d3f560; backdrop-filter: blur(4px); box-shadow: inset 0 0 0 1px #1c2a38a0, inset 0 0 0 2px #ffffffb0; animation: seven-snap .2s cubic-bezier(.1, .8, .2, 1); }
+@keyframes seven-snap { from { opacity: 0; transform: scale(.7); } }
 
 /* Narrow screens only have the icons */
 .w760 .taskbar .task, .w760 .taskbar .task.on { flex-basis: 36px; min-width: 30px; padding: 3px 7px; }

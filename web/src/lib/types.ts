@@ -13,12 +13,12 @@ export interface Manifest {
   id: string; name: string; version: string; author?: string; description?: string; website?: string; icon?: string; words?: string
   translations?: Record<string, { name?: string; description?: string }>
   window?: { page: string; width?: number; height?: number; fixed?: boolean }; terminal?: string; graphical?: string
-  theme?: { css?: string; icons?: string; title?: string; preview?: string; background?: string; startMenu?: string; base?: string }
+  theme?: { css?: string; icons?: string; title?: string; preview?: string; background?: string; startMenu?: string; windows?: string; base?: string }
   packages?: string[]; install?: string; uninstall?: string; service?: { command: string; port?: boolean }; root?: boolean; users?: 'admin' | 'all'
 }
 export interface InstalledProgram extends Manifest { source: string; installed: string; /** Of its service. */ state: string }
 /** A theme as the desktop uses it. The addresses are of this server. */
-export interface ThemeView extends Manifest { builtin: boolean; source: string; preview: string; css: string[]; icons: Record<string, string>; title: string; background: string; startMenu: '95' | 'xp' | '7' }
+export interface ThemeView extends Manifest { builtin: boolean; source: string; preview: string; css: string[]; icons: Record<string, string>; title: string; background: string; startMenu: '95' | 'xp' | '7'; windows: '95' | 'xp' | '7' }
 export interface ProgramLook {
   token: string; manifest: Manifest; source: string; scripts: { name: 'install' | 'uninstall'; text: string }[]; account: string
   /** The installed version, and where it came from if that is another address. */
@@ -31,7 +31,7 @@ export interface Settings {
   background: string; pattern: string; clock24: boolean; clockSeconds: boolean; clockDate: string; otherZone: string
   /** Empty follows the browser. */
   language: string
-  windowDrag: 'outline' | 'full'; tiling: boolean; keys: Record<string, string>
+  windowDrag: 'theme' | 'frame' | 'full'; tiling: boolean; keys: Record<string, string>
   wallpaper: string; wallpaperFit: 'fill' | 'fit' | 'stretch' | 'tile' | 'centre'; wallpaperSound: boolean
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
   /** A file for each event; '' was silenced on purpose. */
@@ -46,7 +46,7 @@ export interface Stats extends Sample {
 }
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }
 export interface Folder { path: string; write: boolean }
-export interface User { id: string; name: string; role: 'owner' | 'admin' | 'user'; folders: Folder[]; runApps: boolean }
+export interface User { id: string; name: string; role: 'owner' | 'admin' | 'user'; folders: Folder[]; runApps: boolean; /** A data: address, or empty. */ picture: string }
 export const roleNames = { owner: t`Owner`, admin: t`Admin`, user: t`Limited user` }
 export interface Usage { id: string; name: string; cpu: number; mem: number; procs: number; down: number; up: number; read: number; write: number; error?: string }
 export interface Process { pid: number; name: string; user: string; cpu: number; mem: number; command: string; container?: string; started: number; kernel: boolean }

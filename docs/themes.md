@@ -43,6 +43,7 @@ Install it again after a change; desktops that use it get the new look after rel
 | `preview` | a picture for Settings, 600 x 378 pixels |
 | `background` | the colour of the desktop, such as `#101830`. Users who picked a colour of their own keep it |
 | `startMenu` | `"95"` for one list, `"xp"` or `"7"` for two columns |
+| `windows` | how windows move: `"95"` (an outline while dragging, title bars that fly to the taskbar), `"xp"` (the same, but windows are dragged whole) or `"7"` (windows fade and zoom, and snap to the edges of the screen). With `"7"` the desktop also goes on under the taskbar, so that it can be see-through |
 | `base` | `"windows-xp"` or `"windows-7"`: start with that theme, and change only what is different |
 
 ## Styles
@@ -87,12 +88,14 @@ Surfaces can be a colour or a gradient. `--face`, `--field`, `--light`, `--hi`, 
 
 | Part | |
 |---|---|
-| `.window` | also `.active`, `.max` and `.fixed`; in it `> .title` and `> .content` |
+| `.window` | also `.active`, `.max` and `.fixed`, and `.opening`, `.closing`, `.minimising` and `.restoring` while it does that; in it `> .title` and `> .content` |
 | `.window > .title button` | `.min`, `.big`, `.restore` and `.x` |
 | `.box` | message boxes and the page to log on, with a `.title` and `.main`; `.find` is the box to search in a text |
 | `.taskbar` | with `.startbtn`, `.tasks`, `.task` (`.on` for the active window) and `.notify`, the corner with the clock |
-| `.start` | the Start menu. In one list: `.side` and `.entries`. In two columns: `.columns`, `.head`, `.face`, `.left`, `.right`, `.more`, `.foot`. `.programs` is the menu next to it |
+| `.start` | the Start menu. In one list: `.side` and `.entries`. In two columns: `.columns`, `.head`, `.face` (`img.own` in it is the user's own picture), `.left`, `.right`, `.more`, `.foot`. `.programs` is the menu next to it |
 | `.menu` | other menus |
+| `.droplist` | the open list of a drop-down field, with `.option` (`.sel`, `.off`) |
+| `.snap` | where a window will go when it is let go at an edge |
 | `.desktop`, `.icon` | with `.pic` and `.label`; `.sel` if selected |
 | `.tabs`, `.sheet` | tabs and the page below them |
 | `button.default`, `button.tool` | the main button, and flat ones |
@@ -105,13 +108,20 @@ On a narrow screen the desktop has the classes `w760`, `w620`, `w560`, `w480` an
 
 Windows fit their content again when the frame of a theme is thicker or thinner, so a title bar can have any height. Your browser's tools for developers show the names of everything else. Those may change in later versions; the variables and the parts above stay.
 
+**Animations** of windows are CSS animations on those four classes. The desktop waits until they end, for half a second at most. `--task-x` and `--task-y` are the way from the window to its button on the taskbar:
+
+```css
+@keyframes away { to { transform: translate(var(--task-x), var(--task-y)) scale(.2); opacity: 0; } }
+.window.minimising { animation: away .2s ease-in both; }
+```
+
 Programs in windows get the theme too, with the same variables and controls.
 
 ## Icons
 
 Name a picture like the icon it replaces: `icons/computer.svg`. SVG looks best because icons are shown at 16 to 128 pixels; a PNG should have at least 64 x 64. If the drawing is too fine for menus, add a simpler one in the folder `16`: `icons/16/computer.svg`. Icons you leave out stay as they are.
 
-`backup`, `calendar`, `computer`, `crate`, `desktop`, `disk`, `error`, `file`, `film`, `folder`, `ie`, `info`, `installer`, `link`, `logo`, `logoff`, `mines`, `monitor`, `network`, `newApps`, `newSecurity`, `newSelf`, `newSystem`, `notepad`, `pdf`, `picture`, `pool`, `programs`, `question`, `search`, `settings`, `share`, `shield`, `shutdown`, `sound`, `tasks`, `terminal`, `up`, `update`, `updated`, `user`, `viewer`, `warning`, `wizard`.
+`backup`, `calendar`, `computer`, `crate`, `desktop`, `disk`, `error`, `file`, `film`, `folder`, `ie`, `info`, `installer`, `link`, `logo`, `logoff`, `mines`, `network`, `newApps`, `newSecurity`, `newSelf`, `newSystem`, `notepad`, `pdf`, `picture`, `pool`, `programs`, `question`, `search`, `settings`, `share`, `shield`, `shutdown`, `sound`, `tasks`, `terminal`, `up`, `update`, `updated`, `user`, `viewer`, `warning`, `wizard`.
 
 Icons of apps come from the apps.
 

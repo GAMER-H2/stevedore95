@@ -124,7 +124,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="tasks" oncontextmenu={(e) => e.target === e.currentTarget && showMenu(e, [{ label: t`Show Desktop`, run: showDesktop }, { label: server.settings?.tiling ? t`Turn Off Auto Tiling` : t`Tile Windows Automatically`, run: () => setTilingPref(!server.settings?.tiling) }, null, { label: t`Task Manager`, run: () => openOnce('tasks') }])}>
     {#each wm.windows as w (w.id)}
-      <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} data-spring={wm.active === w.id && !w.min ? undefined : ''} onclick={() => task(w)}
+      <button class={['task', { on: wm.active === w.id && !w.min }]} title={w.title} data-task={w.id} data-spring={wm.active === w.id && !w.min ? undefined : ''} onclick={() => task(w)}
         oncontextmenu={(e) => showMenu(e, [{ label: w.min ? t`Restore` : t`Minimise`, run: () => (w.min ? focus(w) : minimise(w)) }, ...pinTask(w), null, { label: t`Close`, bold: true, run: () => close(w) }])}>
         {#if w.image}<AppIcon src={w.image} size={16} />{:else}<Icon name={w.icon} />{/if}<span>{w.title}</span>
       </button>
@@ -133,7 +133,7 @@
   {#if s?.alerts}<button class="tool alert" title={s.alerts === 1 ? t`1 thing needs attention` : t`${s.alerts} things need attention`} aria-label={t`Alerts`} onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
   <div class="notify">
   {#if updates}<button class="updates" title={updates.text} aria-label={t`Updates`} onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: t`Open Updater`, bold: true, run: () => openOnce('updater') }, { label: t`Check for Updates Now`, run: () => (check('release'), check('apps'), check('packages')) }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button><div class="sep"></div>{/if}
-  <button class="tray" onclick={() => openOnce('monitor')} oncontextmenu={(e) => showMenu(e, [{ label: t`System Monitor`, bold: true, run: () => openOnce('monitor') }, { label: t`Task Manager`, run: () => openOnce('tasks') }, { label: t`Show Desktop`, run: showDesktop }])}
+  <button class="tray" onclick={() => openOnce('tasks')} oncontextmenu={(e) => showMenu(e, [{ label: t`Task Manager`, bold: true, run: () => openOnce('tasks') }, { label: t`Show Desktop`, run: showDesktop }])}
     title={s ? t`CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s` : ''}>
     {#if s}
       {#each [[t`CPU`, cpu], [t`RAM`, ram], [t`HDD`, disk]] as [name, value] (name)}

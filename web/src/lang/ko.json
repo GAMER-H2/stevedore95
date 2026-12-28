@@ -418,9 +418,7 @@
   "No times yet": "아직 기록 없음",
   "CPU: {0}%": "CPU: {0}%",
   "Memory: {0}%": "메모리: {0}%",
-  "Network: down {0}/s (solid), up {1}/s (dashed)": "네트워크: 받기 {0}/s(실선), 보내기 {1}/s(점선)",
   "Top of graph: {0}/s. The last five minutes are shown.": "그래프 최대: {0}/s. 최근 5분을 표시합니다.",
-  "Totals": "합계",
   "Memory": "메모리",
   "{0} of {1}": "{1} 중 {0}",
   "Swap": "스왑",
@@ -430,7 +428,6 @@
   "Temperature": "온도",
   "no sensor": "센서 없음",
   "Up time": "작동 시간",
-  "Reading...": "읽는 중...",
   "Mount": "마운트",
   "{0} will appear as a folder on the server, now and at every startup. Nothing on it is changed.": "{0}이(가) 지금, 그리고 시작할 때마다 서버의 폴더로 나타납니다. 내용은 바뀌지 않습니다.",
   "If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.": "이 디스크가 없어져도 서버는 시작됩니다. 빈 폴더는 쓰기 금지되므로 앱이 실수로 시스템 디스크를 채우지 않습니다.",
@@ -986,7 +983,6 @@
   "Stevedore95 is taking long to restart. Reload this page in a minute.": "Stevedore95가 다시 시작하는 데 오래 걸립니다. 잠시 후 이 페이지를 다시 불러오세요.",
   "Internet Explorer": "Internet Explorer",
   "Task Manager": "작업 관리자",
-  "System Monitor": "시스템 모니터",
   "Unpin from Taskbar": "작업 표시줄에서 제거",
   "Pin to Taskbar": "작업 표시줄에 고정",
   "Move Left": "왼쪽으로 이동",
@@ -1354,7 +1350,19 @@
   "Remove Theme": "테마 제거",
   "Install theme...": "테마 설치...",
   "All Programs": "모든 프로그램",
-  "Search programs and files": "프로그램 및 파일 검색"
+  "Search programs and files": "프로그램 및 파일 검색",
+  "Picture": "그림",
+  "Your picture": "내 그림",
+  "Some themes show it in the Start menu.": "일부 테마에서는 시작 메뉴에 표시됩니다.",
+  "This file can't be shown as a picture.": "이 파일은 그림으로 표시할 수 없습니다.",
+  "Choose a Picture": "그림 선택",
+  "As the theme does it": "테마에 맞게",
+  "Open Link": "링크 열기",
+  "Copy Link": "링크 복사",
+  "Select All": "모두 선택",
+  "Command+click to open {0}": "Command+클릭하여 {0} 열기",
+  "Ctrl+click to open {0}": "Ctrl+클릭하여 {0} 열기",
+  "Change picture...": "그림 바꾸기..."
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",
@@ -1909,6 +1917,8 @@
   "a theme can't have packages, scripts or a service": "테마에는 패키지, 스크립트 또는 서비스를 넣을 수 없습니다",
   "\"background\" must be a colour such as #008080": "\"background\"는 #008080과 같은 색이어야 합니다",
   "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\"는 \"95\", \"xp\" 또는 \"7\"이어야 합니다",
-  "unknown theme": "알 수 없는 테마"
+  "unknown theme": "알 수 없는 테마",
+  "this picture can't be used": "이 그림은 사용할 수 없습니다",
+  "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\"는 \"95\", \"xp\" 또는 \"7\"이어야 합니다"
  }
 }

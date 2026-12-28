@@ -17,7 +17,6 @@
   import Installer from '../apps/Installer.svelte'
   import Job from '../apps/Job.svelte'
   import Mines from '../apps/Mines.svelte'
-  import Monitor from '../apps/Monitor.svelte'
   import Mount from '../apps/Mount.svelte'
   import Notepad from '../apps/Notepad.svelte'
   import Pc from '../apps/Pc.svelte'
@@ -50,7 +49,7 @@
   import type { Container, FileEntry } from '../lib/types'
   import { dropped } from '../lib/upload'
   import { play, preload } from '../lib/sounds.svelte'
-  import { useTheme } from '../lib/theme.svelte'
+  import { theme, useTheme } from '../lib/theme.svelte'
   import { d, scale } from '../lib/scale.svelte'
   import { restore, speak } from '../lib/reload'
   import { onKey } from '../lib/shortcuts.svelte'
@@ -67,7 +66,7 @@
 
   const apps: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
     explorer: Explorer, settings: Settings, browser: Browser, notepad: Notepad, viewer: Viewer, properties: Properties,
-    compose: Compose, monitor: Monitor, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
+    compose: Compose, job: Job, format: Format, mount: Mount, pool: Pool, health: Health, tasks: Tasks, account: Account, picker: Picker, mines: Mines,
     folder: Folder, sharing: Sharing, share: Share, backups: Backups, backup: Backup, restore: Restore, pc: Pc, protect: Protect, raid: Raid, replace: Replace, setup: Setup, welcome: Welcome, alerts: Alerts, updater: Updater, calendar: Calendar, installer: Installer, program: Program, gui: Gui, guis: Guis,
   }
   // xterm is large, so it only loads with the first terminal.
@@ -91,6 +90,7 @@
   ])
   const chosen = $derived(items.filter((i) => i.file && selected.includes(i.id)).map((i) => i.file!))
   /** Nothing of the desktop can be seen, so its animations can rest. */
+  const glass = $derived(theme.windows === '7')
   const covered = $derived(wm.windows.some((w) => !w.min && (w.max || tileOf(w))))
   /** A shutdown planned with a delay, for example "sudo shutdown -r +10". */
   const planned = $derived.by(() => {
@@ -233,6 +233,8 @@
     for (const type of ['mousedown', 'mouseup', 'auxclick'] as const) addEventListener(type, side, true)
     return () => (['mousedown', 'mouseup', 'auxclick'] as const).forEach((type) => removeEventListener(type, side, true))
   })
+  /** Where the browser's own menu is of use, to copy and paste. */
+  const TEXT = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, .cm-content, .xterm'
   $effect(() => {
     let stopGui = () => {}, left = false
     loadDesktop().then(() => {
@@ -250,7 +252,12 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="desktop pattern-{server.settings?.pattern ?? 'none'}" style:background-color={server.settings?.background}
+<!-- With glass, it goes on under the taskbar. -->
+<div class={['wall', { under: glass }, `pattern-${server.settings?.pattern ?? 'none'}`]} style:background-color={server.settings?.background}>
+  {#if server.settings}<Background look={server.settings} w={wm.area.w} h={glass ? scale.h : wm.area.h} {covered} />{/if}
+</div>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="desktop"
   data-drop={desk.path || undefined} ondragover={fileOver} ondrop={fileDrop}
   onpointerdown={(e) => {
     if (e.target !== e.currentTarget) return
@@ -258,8 +265,7 @@
     wm.active = 0
     band(e, (names) => (selected = names), selected)
   }}
-  oncontextmenu={(e) => (e.target === e.currentTarget ? desktopMenu(e) : e.preventDefault())}>
-  {#if server.settings}<Background look={server.settings} w={wm.area.w} h={wm.area.h} {covered} />{/if}
+  oncontextmenu={(e) => (e.target === e.currentTarget ? desktopMenu(e) : (e.target as Element).closest(TEXT) || e.preventDefault())}>
   {#each items as item (item.id)}
     {const cell = $derived(cells[item.id]!)}
     {const c = $derived(item.container)}
@@ -297,6 +303,7 @@
         <Window {win} content={apps[win.app]} />
       {/if}
     {/each}
+    {#if wm.snap}<div class="snap" style:left="{wm.snap.x}px" style:top="{wm.snap.y}px" style:width="{wm.snap.w}px" style:height="{wm.snap.h}px" style:z-index={1e6 - 1 + (wm.windows.find((w) => w.id === wm.active)?.z ?? 0)}></div>{/if}
     {#if wm.ghost}<div class="ghost" style:left="{wm.ghost.x}px" style:top="{wm.ghost.y}px" style:width="{wm.ghost.w}px" style:height="{wm.ghost.h}px"></div>{/if}
   </div>
 </div>
@@ -310,10 +317,12 @@
 {/if}
 
 <style>
-  .desktop { position: absolute; inset: 0 0 var(--taskbar); overflow: hidden; }
+  .desktop { position: absolute; inset: 0 0 var(--taskbar); }
+  .wall { position: absolute; inset: 0 0 var(--taskbar); overflow: hidden; } .wall.under { bottom: 0; }
   .windows { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .windows > :global(.window) { pointer-events: auto; }
   .ghost { position: absolute; z-index: 4000000; pointer-events: none; padding: 4px; background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .snap { position: absolute; pointer-events: none; background: #ffffff40; box-shadow: inset 0 0 0 1px var(--dark); }
   .icon, .icon:not(:disabled):active { position: absolute; width: 82px; min-width: 0; height: 84px; padding: 8px 4px 0; flex-direction: column; justify-content: flex-start; gap: 5px; background: none; box-shadow: none; color: var(--desk-text); touch-action: none; }
   .icon:focus-visible { outline: 0; }
   .pic { position: relative; width: 32px; height: 32px; }

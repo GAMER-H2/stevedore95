@@ -13,5 +13,5 @@
     "zh": { "description": "蓝色标题栏、绿色“开始”按钮和两栏菜单。" }
   },
   "icon": "icons/logo.svg",
-  "theme": { "css": "theme.css", "icons": "icons", "title": "title.svg", "preview": "preview.png", "background": "#004e98", "startMenu": "xp" }
+  "theme": { "css": "theme.css", "icons": "icons", "title": "title.svg", "preview": "preview.png", "background": "#004e98", "startMenu": "xp", "windows": "xp" }
 }

@@ -10,18 +10,27 @@
   import { theme } from '../lib/theme.svelte'
   import { wm } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
+  import Face from './Face.svelte'
   import Icon from './Icon.svelte'
   import { showMenu } from './menu.svelte'
   import Wordmark from './Wordmark.svelte'
 
   let { within, pick, big, more = $bindable() }: { within: (p: Program) => boolean; pick: (run: () => unknown) => void; big: 16 | 32; more: boolean } = $props()
   const seven = $derived(theme.startMenu === '7')
-  const aside = new Set(['files', 'computer', 'settings', 'monitor'])
+  const aside = new Set(['files', 'computer', 'settings', 'tasks'])
   const left = $derived(programs().filter((p) => !within(p) && !aside.has(p.id)))
-  const right = $derived(['computer', 'files', 'sharing', 'monitor', 'settings'].map(program).filter(Boolean))
+  const right = $derived(['computer', 'files', 'sharing', 'tasks', 'settings'].map(program).filter(Boolean))
   const menu = (e: MouseEvent, p: Program) => showMenu(e, [{ label: t`Open`, bold: true, run: () => pick(p.run) }, null, pinItem(p.id)])
   /** With the mouse, the list opens next to the menu without a click. */
-  const over = (e: PointerEvent, on: boolean) => !seven && e.pointerType === 'mouse' && (more = on)
+  let timer = 0
+  function over(e: PointerEvent, on: boolean) {
+    clearTimeout(timer)
+    if (seven || e.pointerType !== 'mouse' || more === on) return
+    // The way to the list leads over other things, so it stays open for a moment.
+    if (on) more = true
+    else timer = window.setTimeout(() => (more = false), 500)
+  }
+  $effect(() => () => clearTimeout(timer))
 </script>
 
 {#snippet rest()}
@@ -35,7 +44,7 @@
 {/snippet}
 
 <nav class="start columns s{theme.startMenu}">
-  <div class="head"><span class="face"><Icon name="user" size={32} /></span><b>{session.user?.name}</b>{#if !seven}<span class="brand"><Wordmark /></span>{/if}</div>
+  <div class="head"><button class="face" title={t`Change picture...`} aria-label={t`Change picture...`} onclick={() => pick(() => openSettings(t`Accounts`))}><Face user={session.user} size={32} /></button><b>{session.user?.name}</b>{#if !seven}<span class="brand"><Wordmark /></span>{/if}</div>
   <div class="both">
     <div class="left">
       {#if seven && more}<div class="list all">{@render rest()}</div>
@@ -56,7 +65,8 @@
     <button onclick={() => pick(logoff)}><Icon name="logoff" size={seven ? 16 : 24} /><span>{t`Log Off`}</span></button>
     {#if isAdmin()}<button onclick={() => pick(shutdown)}><Icon name="shutdown" size={seven ? 16 : 24} /><span>{t`Shut Down`}</span></button>{/if}
   </div>
-  {#if more && !seven}<div class="programs panel">{@render rest()}</div>{/if}
+  {#if more && !seven}<!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="programs panel" onpointerenter={(e) => over(e, true)}>{@render rest()}</div>{/if}
 </nav>
 
 <style>
@@ -64,6 +74,7 @@
   .head { display: flex; align-items: center; gap: 8px; flex: none; padding: 8px; } .head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .brand { flex: none; } .brand :global(.wordmark) { width: 108px; height: 16px; }
   .both { display: flex; flex: 1; min-height: 0; } .left, .right { display: flex; flex-direction: column; flex: 1 1 50%; min-width: 0; padding: 6px; }
+  .face { width: auto; min-height: 0; padding: 0; flex: none; }
   .left { background: var(--field); color: var(--field-text); }
   .list { flex: 1; min-height: 0; overflow: auto; }
   button { width: 100%; min-width: 0; min-height: 24px; justify-content: flex-start; padding: 3px 6px; gap: 8px; text-align: left; background: none; box-shadow: none; outline: 0; }
@@ -75,6 +86,6 @@
   .more { flex: none; justify-content: flex-end; font-weight: 700; } i { width: 0; height: 0; border: 5px solid transparent; border-left-color: currentColor; border-right: 0; } i.back { rotate: 180deg; }
   .ask { flex: none; justify-content: space-between; margin-top: 6px; background: var(--field); color: var(--muted); box-shadow: var(--sunken); }
   .foot { display: flex; flex: none; justify-content: flex-end; gap: 6px; padding: 6px; } .foot button { width: auto; }
-  .programs { position: absolute; left: calc(50% + 20px); bottom: 48px; min-width: 200px; padding: 3px; max-height: calc(var(--vh) - 90px); overflow-y: auto; }
+  .programs { position: absolute; left: calc(50% - 8px); bottom: 44px; min-width: 200px; padding: 3px; max-height: calc(var(--vh) - 90px); overflow-y: auto; }
   :global(.w420) .programs { left: 40px; }
 </style>

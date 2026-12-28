@@ -418,9 +418,7 @@
   "No times yet": "尚无成绩",
   "CPU: {0}%": "CPU: {0}%",
   "Memory: {0}%": "内存: {0}%",
-  "Network: down {0}/s (solid), up {1}/s (dashed)": "网络: 接收 {0}/s (实线)，发送 {1}/s (虚线)",
   "Top of graph: {0}/s. The last five minutes are shown.": "图表顶端: {0}/s。图表显示最近五分钟。",
-  "Totals": "总计",
   "Memory": "内存",
   "{0} of {1}": "{0}，共 {1}",
   "Swap": "交换空间",
@@ -430,7 +428,6 @@
   "Temperature": "温度",
   "no sensor": "没有传感器",
   "Up time": "运行时间",
-  "Reading...": "正在读取...",
   "Mount": "挂载",
   "{0} will appear as a folder on the server, now and at every startup. Nothing on it is changed.": "{0} 会作为服务器上的文件夹出现，现在以及每次启动时都是如此。其中的内容不会改变。",
   "If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.": "即使此磁盘缺失，服务器仍能启动。空文件夹受写保护，应用不会误把系统磁盘写满。",
@@ -986,7 +983,6 @@
   "Stevedore95 is taking long to restart. Reload this page in a minute.": "Stevedore95 重新启动所用的时间较长。请稍后重新加载此页面。",
   "Internet Explorer": "Internet Explorer",
   "Task Manager": "任务管理器",
-  "System Monitor": "系统监视器",
   "Unpin from Taskbar": "从任务栏移除",
   "Pin to Taskbar": "固定到任务栏",
   "Move Left": "左移",
@@ -1354,7 +1350,19 @@
   "Remove Theme": "删除主题",
   "Install theme...": "安装主题...",
   "All Programs": "所有程序",
-  "Search programs and files": "搜索程序和文件"
+  "Search programs and files": "搜索程序和文件",
+  "Picture": "图片",
+  "Your picture": "您的图片",
+  "Some themes show it in the Start menu.": "有些主题会在“开始”菜单中显示它。",
+  "This file can't be shown as a picture.": "此文件无法显示为图片。",
+  "Choose a Picture": "选择图片",
+  "As the theme does it": "由主题决定",
+  "Open Link": "打开链接",
+  "Copy Link": "复制链接",
+  "Select All": "全选",
+  "Command+click to open {0}": "按住 Command 并单击可打开 {0}",
+  "Ctrl+click to open {0}": "按住 Ctrl 并单击可打开 {0}",
+  "Change picture...": "更改图片..."
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -1909,6 +1917,8 @@
   "a theme can't have packages, scripts or a service": "主题不能包含软件包、脚本或服务",
   "\"background\" must be a colour such as #008080": "\"background\" 必须是颜色，例如 #008080",
   "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" 必须是 \"95\"、\"xp\" 或 \"7\"",
-  "unknown theme": "未知主题"
+  "unknown theme": "未知主题",
+  "this picture can't be used": "无法使用这张图片",
+  "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" 必须是 \"95\"、\"xp\" 或 \"7\""
  }
 }

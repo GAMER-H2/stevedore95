@@ -418,9 +418,7 @@
   "No times yet": "Pas encore de temps",
   "CPU: {0}%": "CPU : {0} %",
   "Memory: {0}%": "Mémoire : {0} %",
-  "Network: down {0}/s (solid), up {1}/s (dashed)": "Réseau : réception {0}/s (trait plein), envoi {1}/s (pointillé)",
   "Top of graph: {0}/s. The last five minutes are shown.": "Haut du graphique : {0}/s. Les cinq dernières minutes sont affichées.",
-  "Totals": "Totaux",
   "Memory": "Mémoire",
   "{0} of {1}": "{0} sur {1}",
   "Swap": "Échange",
@@ -430,7 +428,6 @@
   "Temperature": "Température",
   "no sensor": "pas de capteur",
   "Up time": "En marche depuis",
-  "Reading...": "Lecture...",
   "Mount": "Monter",
   "{0} will appear as a folder on the server, now and at every startup. Nothing on it is changed.": "{0} apparaîtra comme un dossier sur le serveur, maintenant et à chaque démarrage. Rien n'y est modifié.",
   "If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.": "Si ce disque manque un jour, le serveur démarre quand même. Le dossier vide est protégé en écriture, pour que les applications ne remplissent pas le disque système par erreur.",
@@ -986,7 +983,6 @@
   "Stevedore95 is taking long to restart. Reload this page in a minute.": "Stevedore95 met longtemps à redémarrer. Rechargez cette page dans une minute.",
   "Internet Explorer": "Internet Explorer",
   "Task Manager": "Gestionnaire des tâches",
-  "System Monitor": "Moniteur système",
   "Unpin from Taskbar": "Détacher de la barre des tâches",
   "Pin to Taskbar": "Épingler à la barre des tâches",
   "Move Left": "Déplacer à gauche",
@@ -1354,7 +1350,19 @@
   "Remove Theme": "Supprimer le thème",
   "Install theme...": "Installer un thème...",
   "All Programs": "Tous les programmes",
-  "Search programs and files": "Rechercher des programmes et fichiers"
+  "Search programs and files": "Rechercher des programmes et fichiers",
+  "Picture": "Image",
+  "Your picture": "Votre image",
+  "Some themes show it in the Start menu.": "Certains thèmes l'affichent dans le menu Démarrer.",
+  "This file can't be shown as a picture.": "Ce fichier ne peut pas être affiché comme image.",
+  "Choose a Picture": "Choisir une image",
+  "As the theme does it": "Selon le thème",
+  "Open Link": "Ouvrir le lien",
+  "Copy Link": "Copier le lien",
+  "Select All": "Tout sélectionner",
+  "Command+click to open {0}": "Commande+clic pour ouvrir {0}",
+  "Ctrl+click to open {0}": "Ctrl+clic pour ouvrir {0}",
+  "Change picture...": "Changer l'image..."
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",
@@ -1909,6 +1917,8 @@
   "a theme can't have packages, scripts or a service": "un thème ne peut pas avoir de paquets, de scripts ou de service",
   "\"background\" must be a colour such as #008080": "\"background\" doit être une couleur telle que #008080",
   "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" doit être \"95\", \"xp\" ou \"7\"",
-  "unknown theme": "thème inconnu"
+  "unknown theme": "thème inconnu",
+  "this picture can't be used": "cette image ne peut pas être utilisée",
+  "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" doit être \"95\", \"xp\" ou \"7\""
  }
 }

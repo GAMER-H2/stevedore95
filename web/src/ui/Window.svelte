@@ -1,11 +1,12 @@
 <script lang="ts">
   import { t } from '../lib/i18n'
-  import type { Component } from 'svelte'
+  import { tick, untrack, type Component } from 'svelte'
   import { d, scale } from '../lib/scale.svelte'
+  import { aim, fly, grow, leave, moves, played, taskRect } from '../lib/motion'
   import { server } from '../lib/state.svelte'
   import { theme } from '../lib/theme.svelte'
   import { layout, moveEdge, type Rect } from '../lib/tiling'
-  import { close, focus, minimise, reframe, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
+  import { close, dock, focus, fresh, minimise, reframe, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
 
@@ -15,15 +16,74 @@
   const tile = $derived(tileOf(win))
   let box = $state<HTMLElement>()
   let inner = $state<HTMLElement>()
+  let title = $state<HTMLElement>()
+
+  // --- appearing, moving away and changing size
+  /** What it is doing, as a class for the styles. */
+  let phase = $state('')
+  /** Not shown. This follows win.min when the animation is over. */
+  // svelte-ignore state_referenced_locally
+  let away = $state(win.min)
+  // svelte-ignore state_referenced_locally
+  let wasMin = win.min, wasMax = win.max, turn = 0, dragging = false
+  async function act(name: string) {
+    const mine = ++turn
+    phase = name
+    await played(box!)
+    if (mine !== turn) return false
+    phase = ''
+    return true
+  }
+  /** The title bar flies to its new place, and then the rest is there. */
+  async function flight(from: DOMRect | undefined) {
+    const mine = ++turn
+    phase = 'flying'
+    await tick()
+    if (from && title) await fly(title, from, title.getBoundingClientRect())
+    if (mine === turn) phase = ''
+  }
+  async function hide() {
+    const from = title!.getBoundingClientRect()
+    aim(box!, win.id)
+    if (!(await act('minimising')) || !win.min) return
+    away = true
+    const to = moves() !== '7' && taskRect(win.id)
+    if (to) fly(title!, from, to)
+  }
+  async function show() {
+    away = false
+    if (moves() !== '7') await flight(taskRect(win.id))
+    await tick()
+    if (win.min || !box) return
+    aim(box, win.id)
+    act('restoring')
+  }
+  $effect(() => {
+    if (fresh.delete(win.id)) untrack(() => act('opening'))
+  })
+  $effect(() => {
+    if (win.min === wasMin) return
+    wasMin = win.min
+    untrack(() => (win.min ? hide() : show()))
+  })
+  $effect.pre(() => {
+    if (win.max === wasMax) return
+    wasMax = win.max
+    if (!box || !title || away || dragging) return
+    const from = box.getBoundingClientRect(), bar = title.getBoundingClientRect()
+    if (moves() === '7') tick().then(() => box && grow(box, from))
+    else untrack(() => flight(bar))
+  })
+
   // A theme can have a wider frame or a higher title. The contents keep their room.
   $effect(() => {
     void [theme.stamp, scale.k]
-    if (win.max || win.min || !box || !inner) return
+    if (win.max || away || !box || !inner) return
     reframe(box.offsetWidth - inner.offsetWidth, box.offsetHeight - inner.offsetHeight)
   })
   const rect = $derived(tile ?? win)
   const whole = Math.round // so that the contents stay sharp
-  const outline = $derived(server.settings?.windowDrag !== 'full')
+  const outline = $derived(server.settings?.windowDrag === 'frame' || (server.settings?.windowDrag !== 'full' && moves() === '95'))
   /** How far a tile is being dragged from its place, with "show contents" on. */
   let shift = $state<[number, number] | null>(null)
 
@@ -63,18 +123,43 @@
   }
 
   function drag(e: PointerEvent) {
-    if (win.max || (e.target as HTMLElement).closest('button')) return
-    if (tile) return dragTile(e, tile)
-    const from: Rect = { x: win.x, y: win.y, w: win.w, h: win.h }
+    /** As in Windows 7: the edges of the screen take windows, and dragging gives them their size back. */
+    const snaps = moves() === '7' && !win.fixed && wm.area.w >= d(700)
+    if ((win.max && !snaps) || (e.target as HTMLElement).closest('button')) return
+    if (tile && !win.max) return dragTile(e, tile)
+    const was = { x: win.x, y: win.y, w: win.w, h: win.h, max: win.max, before: win.before }
+    let from: Rect = { x: win.x, y: win.y, w: win.w, h: win.h }
+    const old = !snaps ? undefined : win.max ? from : win.before
+    const px = e.clientX / scale.z, shown = win.max ? wm.area : from
+    if (old) from = { ...old, x: px - old.w * Math.min(1, Math.max(0, (px - shown.x) / shown.w)), y: shown.y }
     let to = from
-    track(e, (dx, dy) => {
+    track(e, (dx, dy, m) => {
+      if (old && !dragging) {
+        dragging = true
+        Object.assign(win, from, { max: false, before: undefined })
+      }
+      dragging = true
       // Always leave some of the title bar where it can be grabbed again.
       to = { ...from, x: Math.max(60 - from.w, Math.min(wm.area.w - 60, from.x + dx)), y: Math.max(0, Math.min(wm.area.h - 20, from.y + dy)) }
+      if (snaps) {
+        const { w, h } = wm.area, x = m.clientX, half = Math.floor(w / 2)
+        wm.snap = m.clientY <= 1 ? { ...wm.area } : x <= 1 ? { x: 0, y: 0, w: half, h } : x >= innerWidth - 2 ? { x: w - half, y: 0, w: half, h } : null
+      }
       if (outline) wm.ghost = to
       else Object.assign(win, to)
     }, (ok) => {
-      Object.assign(win, ok ? to : from)
-      if (ok) win.before = undefined
+      const at = wm.snap
+      wm.snap = null
+      if (!ok) Object.assign(win, was)
+      else {
+        Object.assign(win, to, { before: undefined })
+        if (at) {
+          const now = box!.getBoundingClientRect()
+          dock(win, at, { ...to, y: Math.max(to.y, d(20)) })
+          tick().then(() => box && grow(box, now))
+        }
+      }
+      tick().then(() => (dragging = false))
     })
   }
 
@@ -134,14 +219,14 @@
 </script>
 
 <div
-  bind:this={box} class={['window', { max: win.max, active, fixed: win.fixed }]} data-win={win.id} role="dialog" aria-label={win.title} tabindex="-1"
-  style:display={win.min ? 'none' : 'flex'} style:z-index={shift ? 3e6 : tile && !win.max ? win.z : win.z + 1e6}
+  bind:this={box} out:leave|global={{ id: win.id }} class={['window', phase, { max: win.max, active, fixed: win.fixed }]} data-win={win.id} role="dialog" aria-label={win.title} tabindex="-1"
+  style:display={away ? 'none' : 'flex'} style:z-index={shift ? 3e6 : tile && !win.max ? win.z : win.z + 1e6}
   style:translate={shift ? `${shift[0]}px ${shift[1]}px` : null}
   style:left="{whole(rect.x)}px" style:top="{whole(rect.y)}px" style:width="{whole(rect.w)}px" style:height="{whole(rect.h)}px"
   onpointerdowncapture={() => !active && focus(win)}
 >
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class={['title', { active }]} onpointerdown={drag} ondblclick={(e) => !win.fixed && !(e.target as HTMLElement).closest('button') && (win.max = !win.max)}>
+  <div bind:this={title} class={['title', { active }]} onpointerdown={drag} ondblclick={(e) => !win.fixed && !(e.target as HTMLElement).closest('button') && (win.max = !win.max)}>
     {#if win.image}<AppIcon src={win.image} size={16} />{:else}<Icon name={win.icon} />{/if}
     <span>{win.title}</span>
     <button class="min" aria-label={t`Minimise`} onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>

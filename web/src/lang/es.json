@@ -418,9 +418,7 @@
   "No times yet": "Sin tiempos todavía",
   "CPU: {0}%": "CPU: {0} %",
   "Memory: {0}%": "Memoria: {0} %",
-  "Network: down {0}/s (solid), up {1}/s (dashed)": "Red: bajada {0}/s (continua), subida {1}/s (discontinua)",
   "Top of graph: {0}/s. The last five minutes are shown.": "Máximo del gráfico: {0}/s. Se muestran los últimos cinco minutos.",
-  "Totals": "Totales",
   "Memory": "Memoria",
   "{0} of {1}": "{0} de {1}",
   "Swap": "Intercambio",
@@ -430,7 +428,6 @@
   "Temperature": "Temperatura",
   "no sensor": "sin sensor",
   "Up time": "Encendido",
-  "Reading...": "Leyendo...",
   "Mount": "Montar",
   "{0} will appear as a folder on the server, now and at every startup. Nothing on it is changed.": "{0} aparecerá como una carpeta en el servidor, ahora y en cada arranque. No se cambia nada de su contenido.",
   "If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.": "Si este disco llega a faltar, el servidor arranca igualmente. La carpeta vacía está protegida contra escritura, para que las aplicaciones no llenen el disco del sistema por error.",
@@ -986,7 +983,6 @@
   "Stevedore95 is taking long to restart. Reload this page in a minute.": "Stevedore95 tarda mucho en reiniciarse. Recargue esta página dentro de un minuto.",
   "Internet Explorer": "Internet Explorer",
   "Task Manager": "Administrador de tareas",
-  "System Monitor": "Monitor del sistema",
   "Unpin from Taskbar": "Quitar de la barra de tareas",
   "Pin to Taskbar": "Anclar a la barra de tareas",
   "Move Left": "Mover a la izquierda",
@@ -1354,7 +1350,19 @@
   "Remove Theme": "Quitar tema",
   "Install theme...": "Instalar tema...",
   "All Programs": "Todos los programas",
-  "Search programs and files": "Buscar programas y archivos"
+  "Search programs and files": "Buscar programas y archivos",
+  "Picture": "Imagen",
+  "Your picture": "Su imagen",
+  "Some themes show it in the Start menu.": "Algunos temas la muestran en el menú Inicio.",
+  "This file can't be shown as a picture.": "Este archivo no se puede mostrar como imagen.",
+  "Choose a Picture": "Elegir una imagen",
+  "As the theme does it": "Como lo haga el tema",
+  "Open Link": "Abrir enlace",
+  "Copy Link": "Copiar enlace",
+  "Select All": "Seleccionar todo",
+  "Command+click to open {0}": "Comando+clic para abrir {0}",
+  "Ctrl+click to open {0}": "Ctrl+clic para abrir {0}",
+  "Change picture...": "Cambiar imagen..."
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",
@@ -1909,6 +1917,8 @@
   "a theme can't have packages, scripts or a service": "un tema no puede tener paquetes, scripts ni un servicio",
   "\"background\" must be a colour such as #008080": "\"background\" debe ser un color como #008080",
   "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" debe ser \"95\", \"xp\" o \"7\"",
-  "unknown theme": "tema desconocido"
+  "unknown theme": "tema desconocido",
+  "this picture can't be used": "esta imagen no se puede usar",
+  "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" debe ser \"95\", \"xp\" o \"7\""
  }
 }

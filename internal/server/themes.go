@@ -26,6 +26,7 @@ type themeView struct {
 	Title      string            `json:"title"`
 	Background string            `json:"background"`
 	StartMenu  string            `json:"startMenu"`
+	Windows    string            `json:"windows"`
 }
 
 func (s *Server) themeView(id string) (themeView, error) {
@@ -50,10 +51,10 @@ func (s *Server) themeView(id string) (themeView, error) {
 	}
 	t := v.Theme
 	v.Manifest.Theme = nil // the rest is all there is to know
-	v.CSS, v.Icons, v.StartMenu, v.Background = []string{}, map[string]string{}, "95", "#008080"
+	v.CSS, v.Icons, v.StartMenu, v.Windows, v.Background = []string{}, map[string]string{}, "95", "95", "#008080"
 	if t.Base != "" && !v.Builtin {
 		if b, err := s.themeView(t.Base); err == nil {
-			v.CSS, v.Icons, v.StartMenu, v.Background, v.Title, v.Preview = b.CSS, b.Icons, b.StartMenu, b.Background, b.Title, b.Preview
+			v.CSS, v.Icons, v.StartMenu, v.Windows, v.Background, v.Title, v.Preview = b.CSS, b.Icons, b.StartMenu, b.Windows, b.Background, b.Title, b.Preview
 		}
 	}
 	address := func(name string) string {
@@ -81,6 +82,9 @@ func (s *Server) themeView(id string) (themeView, error) {
 	}
 	if t.StartMenu != "" {
 		v.StartMenu = t.StartMenu
+	}
+	if t.Windows != "" {
+		v.Windows = t.Windows
 	}
 	return v, nil
 }

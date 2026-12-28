@@ -65,6 +65,7 @@ type Theme struct {
 	Preview    string `json:"preview,omitempty"`    // for the list in Settings
 	Background string `json:"background,omitempty"` // colour of an empty desktop
 	StartMenu  string `json:"startMenu,omitempty"`  // 95, xp or 7
+	Windows    string `json:"windows,omitempty"`    // how windows move, open and close: 95, xp or 7
 	Base       string `json:"base,omitempty"`       // a built-in theme that this one changes
 }
 
@@ -158,6 +159,9 @@ func (m *Manifest) Check() error {
 		}
 		if !slices.Contains([]string{"", "95", "xp", "7"}, t.StartMenu) {
 			return errors.New(`"startMenu" must be "95", "xp" or "7"`)
+		}
+		if !slices.Contains([]string{"", "95", "xp", "7"}, t.Windows) {
+			return errors.New(`"windows" must be "95", "xp" or "7"`)
 		}
 		files = append(files, t.CSS, t.Icons, t.Title, t.Preview)
 	}

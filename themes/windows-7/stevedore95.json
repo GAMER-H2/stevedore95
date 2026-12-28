@@ -13,5 +13,5 @@
     "zh": { "description": "玻璃般的窗口边框和任务栏、柔和的光线以及圆形的“开始”按钮。" }
   },
   "icon": "icons/logo.svg",
-  "theme": { "css": "theme.css", "icons": "icons", "title": "title.svg", "preview": "preview.png", "background": "#1f6fb5", "startMenu": "7" }
+  "theme": { "css": "theme.css", "icons": "icons", "title": "title.svg", "preview": "preview.png", "background": "#1f6fb5", "startMenu": "7", "windows": "7" }
 }

@@ -6,7 +6,7 @@ import { flip, grow, ids, insert, layout, neighbour, remove, swap, type Rect, ty
 
 export type AppName =
   | 'explorer' | 'terminal' | 'settings' | 'browser' | 'notepad' | 'viewer' | 'properties'
-  | 'compose' | 'monitor' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
+  | 'compose' | 'job' | 'format' | 'mount' | 'pool' | 'health' | 'tasks' | 'account' | 'picker' | 'mines'
   | 'folder' | 'sharing' | 'share' | 'backups' | 'backup' | 'restore' | 'pc' | 'protect' | 'raid' | 'replace' | 'setup' | 'alerts' | 'updater' | 'calendar'
   | 'welcome' | 'installer' | 'program' | 'gui' | 'guis'
 
@@ -41,9 +41,8 @@ const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: n
   viewer: { title: t`Preview`, icon: 'picture', w: 720, h: 540 },
   properties: { title: t`Properties`, icon: 'crate', w: 400, h: 440, fixed: true },
   compose: { title: t`Compose Editor`, icon: 'notepad', w: 700, h: 540 },
-  monitor: { title: t`System Monitor`, icon: 'monitor', w: 460, h: 440 },
-  tasks: { title: t`Task Manager`, icon: 'tasks', w: 640, h: 460 },
-  account: { title: t`User`, icon: 'user', w: 440, h: 380, fixed: true },
+  tasks: { title: t`Task Manager`, icon: 'tasks', w: 680, h: 600 },
+  account: { title: t`User`, icon: 'user', w: 440, h: 460, fixed: true },
   picker: { title: t`Open`, icon: 'folder', w: 420, h: 400, fixed: true },
   mines: { title: t`Minesweeper`, icon: 'mines', w: 208, h: 300, fixed: true },
   job: { title: t`Working...`, icon: 'settings', w: 460, h: 300 },
@@ -84,6 +83,8 @@ export const wm = $state({
   extra: [0, 0] as [number, number],
   /** The outline shown while a window is moved or resized. */
   ghost: null as Rect | null,
+  /** Where the window being moved would snap to. */
+  snap: null as Rect | null,
 })
 
 const tiles = $derived(wm.tiling && wm.area.w >= px(700) ? layout(wm.tree, wm.area) : new Map<number, Rect>())
@@ -92,6 +93,8 @@ export const tileOf = (w: Win): Rect | undefined => tiles.get(w.id)
 export const rectOf = (w: Win): Rect => (w.max ? wm.area : (tiles.get(w.id) ?? { x: w.x, y: w.y, w: w.w, h: w.h }))
 
 let nextId = 1
+/** Windows that were just opened, rather than having come back with the page. */
+export const fresh = new Set<number>()
 let topZ = 1
 
 /** What differs from the program's usual window. */
@@ -108,6 +111,7 @@ export function open(app: AppName, props: Record<string, any> = {}, over: Over =
     x: Math.max(0, Math.min((vw - w) / 2 - 60 + step, vw - w)), y: Math.max(0, Math.min((vh - h) / 2 - 70 + step, vh - h)),
   })
   const win = wm.windows.at(-1)!
+  fresh.add(win.id)
   focus(win)
   return win
 }
@@ -177,7 +181,7 @@ export function keepInside(grow?: number) {
 }
 
 /** What can be opened again after the page was loaded again. Other windows are dialogs in the middle of something. */
-const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'monitor', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar', 'program', 'guis'])
+const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser', 'notepad', 'viewer', 'properties', 'compose', 'health', 'tasks', 'mines', 'sharing', 'backups', 'protect', 'alerts', 'updater', 'calendar', 'program', 'guis'])
 export function snapshot() {
   const windows = wm.windows.filter((w) => lasting.has(w.app) && w.props.kind !== 'upgrade')
   return {
@@ -240,6 +244,16 @@ export function restore(w: Win) {
   else if (w.before) {
     Object.assign(w, w.before)
     w.before = undefined
+  }
+}
+
+/** Puts a window at the edge it was dragged to. It gets its old place back when it is dragged away again. */
+export function dock(w: Win, r: Rect, before: Rect) {
+  Object.assign(w, before)
+  if (r.w === wm.area.w && r.h === wm.area.h) w.max = true
+  else {
+    w.before = undefined
+    place(w, r)
   }
 }
 

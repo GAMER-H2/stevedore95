@@ -418,9 +418,7 @@
   "No times yet": "まだ記録がありません",
   "CPU: {0}%": "CPU: {0}%",
   "Memory: {0}%": "メモリ: {0}%",
-  "Network: down {0}/s (solid), up {1}/s (dashed)": "ネットワーク: 受信 {0}/s (実線)、送信 {1}/s (破線)",
   "Top of graph: {0}/s. The last five minutes are shown.": "グラフの上端: {0}/s。直近 5 分間を表示しています。",
-  "Totals": "合計",
   "Memory": "メモリ",
   "{0} of {1}": "{0} / {1}",
   "Swap": "スワップ",
@@ -430,7 +428,6 @@
   "Temperature": "温度",
   "no sensor": "センサーなし",
   "Up time": "稼働時間",
-  "Reading...": "読み取っています...",
   "Mount": "マウント",
   "{0} will appear as a folder on the server, now and at every startup. Nothing on it is changed.": "{0} は、今すぐ、そして起動のたびにサーバー上のフォルダとして表示されます。中身は変更されません。",
   "If this disk ever goes missing, the server still starts. The empty folder is write-protected, so apps can't fill up the system disk by mistake.": "このディスクがなくなってもサーバーは起動します。空のフォルダは書き込み禁止になるため、アプリが誤ってシステムディスクをいっぱいにすることはありません。",
@@ -986,7 +983,6 @@
   "Stevedore95 is taking long to restart. Reload this page in a minute.": "Stevedore95 の再起動に時間がかかっています。1 分後にこのページを再読み込みしてください。",
   "Internet Explorer": "Internet Explorer",
   "Task Manager": "タスクマネージャ",
-  "System Monitor": "システムモニタ",
   "Unpin from Taskbar": "タスクバーから外す",
   "Pin to Taskbar": "タスクバーに固定",
   "Move Left": "左へ移動",
@@ -1354,7 +1350,19 @@
   "Remove Theme": "テーマの削除",
   "Install theme...": "テーマのインストール...",
   "All Programs": "すべてのプログラム",
-  "Search programs and files": "プログラムとファイルの検索"
+  "Search programs and files": "プログラムとファイルの検索",
+  "Picture": "画像",
+  "Your picture": "自分の画像",
+  "Some themes show it in the Start menu.": "一部のテーマではスタート メニューに表示されます。",
+  "This file can't be shown as a picture.": "このファイルは画像として表示できません。",
+  "Choose a Picture": "画像の選択",
+  "As the theme does it": "テーマに合わせる",
+  "Open Link": "リンクを開く",
+  "Copy Link": "リンクをコピー",
+  "Select All": "すべて選択",
+  "Command+click to open {0}": "Command + クリックで {0} を開く",
+  "Ctrl+click to open {0}": "Ctrl + クリックで {0} を開く",
+  "Change picture...": "画像の変更..."
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",
@@ -1909,6 +1917,8 @@
   "a theme can't have packages, scripts or a service": "テーマにパッケージ、スクリプト、サービスを含めることはできません",
   "\"background\" must be a colour such as #008080": "\"background\" は #008080 のような色でなければなりません",
   "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" は \"95\"、\"xp\"、\"7\" のいずれかでなければなりません",
-  "unknown theme": "不明なテーマです"
+  "unknown theme": "不明なテーマです",
+  "this picture can't be used": "この画像は使えません",
+  "\"windows\" must be \"95\", \"xp\" or \"7\"": "\"windows\" は \"95\"、\"xp\"、\"7\" のいずれかでなければなりません"
  }
 }

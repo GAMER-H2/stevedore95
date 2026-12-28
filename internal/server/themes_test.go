@@ -38,8 +38,8 @@ func TestThemes(t *testing.T) {
 	if !strings.HasPrefix(icons["folder"].(string), "/themes/night/") || !strings.HasPrefix(icons["user"].(string), "/themes/windows-xp/") || icons["16/disk"] == nil || icons["readme"] != nil {
 		t.Error("wrong icons:", icons["folder"], icons["user"], icons["16/disk"], icons["readme"])
 	}
-	if v["background"] != "#102030" || v["startMenu"] != "xp" || v["source"] != "" {
-		t.Error(v["background"], v["startMenu"], v["source"])
+	if v["background"] != "#102030" || v["startMenu"] != "xp" || v["windows"] != "xp" || v["source"] != "" {
+		t.Error(v["background"], v["startMenu"], v["windows"], v["source"])
 	}
 	own := css[1].(string)
 	if code, text, h := get(own); code != 200 || text != themeCSS || !strings.HasPrefix(h.Get("Content-Type"), "text/css") || !strings.Contains(h.Get("Cache-Control"), "immutable") || !strings.Contains(h.Get("Content-Security-Policy"), "sandbox") {
@@ -85,6 +85,7 @@ func TestWrongThemesAreRefused(t *testing.T) {
 		"is missing":            `"theme":{"css":"b.css"}`,
 		`needs "css"`:           `"theme":{}`,
 		`"base" must be`:        `"theme":{"base":"windows-98"}`,
+		`"windows" must be`:     `"theme":{"css":"a.css","windows":"98"}`,
 		"must be a colour":      `"theme":{"css":"a.css","background":"red"}`,
 		"folder icons is":       `"theme":{"icons":"icons"}`,
 		"isn't a picture":       `"theme":{"css":"a.css","preview":"a.txt"}`,

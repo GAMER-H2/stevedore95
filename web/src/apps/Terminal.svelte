@@ -2,9 +2,12 @@
   import { t, tr } from '../lib/i18n'
   import { untrack } from 'svelte'
   import { FitAddon } from '@xterm/addon-fit'
+  import { WebLinksAddon } from '@xterm/addon-web-links'
   import { Terminal } from '@xterm/xterm'
   import '@xterm/xterm/css/xterm.css'
+  import { copy } from '../lib/gui.svelte'
   import { q, ticket } from '../lib/api'
+  import { showMenu } from '../ui/menu.svelte'
   import { scale } from '../lib/scale.svelte'
   import { Bar } from '../lib/scrollbars'
   import { close, wm, type Win } from '../lib/wm.svelte'
@@ -20,6 +23,36 @@
   let ws: WebSocket | undefined
   let gone = false
   let typed = false // since connecting
+
+  // --- links and the right mouse button
+  const mac = /Mac|iP(hone|ad)/.test(navigator.platform)
+  let link = $state('') // under the mouse
+  let opened = 0
+  function openLink(url: string) {
+    if (!/^https?:\/\//i.test(url) || performance.now() - opened < 500) return
+    opened = performance.now()
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+  const links = {
+    activate: (e: MouseEvent, url: string) => void ((e.ctrlKey || e.metaKey) && openLink(url)),
+    hover: (_: MouseEvent, url: string) => void (link = url),
+    leave: () => void (link = ''),
+  }
+  function menu(e: MouseEvent) {
+    // On a Mac, a click with Ctrl is a right click.
+    if (link && e.ctrlKey) return e.preventDefault(), openLink(link)
+    // Browsers let a page paste only over HTTPS. Without it, their own menu can.
+    if (!navigator.clipboard?.readText) return
+    const url = link, text = term.getSelection()
+    const back = () => term.focus()
+    showMenu(e, [
+      ...(url ? [{ label: t`Open Link`, bold: true, run: () => openLink(url) }, { label: t`Copy Link`, run: () => (copy(url), back()) }, null] : []),
+      { label: t`Copy`, disabled: !text, run: () => (copy(text), back()) },
+      { label: t`Paste`, disabled: kind === 'logs' || ended, run: () => navigator.clipboard.readText().then((s) => term.paste(s), () => {}).finally(back) },
+      null,
+      { label: t`Select All`, run: () => (term.selectAll(), back()) },
+    ])
+  }
 
   async function connect() {
     ended = false
@@ -75,10 +108,12 @@
         black: '#000000', red: '#c00000', green: '#00a800', yellow: '#a87000', blue: '#3a5fd9', magenta: '#a800a8', cyan: '#00a8a8', white: '#c0c0c0',
         brightBlack: '#808080', brightRed: '#ff5555', brightGreen: '#55ff55', brightYellow: '#ffff55', brightBlue: '#7a96ff', brightMagenta: '#ff55ff', brightCyan: '#55ffff', brightWhite: '#ffffff',
       },
+      linkHandler: links,
       overviewRuler: { width: 1 }, // the space for its own scroll bar, which isn't used
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
+    term.loadAddon(new WebLinksAddon(links.activate, links))
     term.open(el)
     refit = () => {
       if (!el?.offsetWidth) return
@@ -118,7 +153,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="term"><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
+<div class="term" oncontextmenu={menu} title={link ? (mac ? t`Command+click to open ${link}` : t`Ctrl+click to open ${link}`) : undefined}><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
 {#if ended}
   <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>{t`Reconnect`}</button></div>
 {/if}

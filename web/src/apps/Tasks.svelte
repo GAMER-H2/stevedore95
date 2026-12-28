@@ -3,11 +3,12 @@
   import { containerAction } from '../lib/actions'
   import { get, post } from '../lib/api'
   import { confirm, showError } from '../lib/dialogs.svelte'
-  import { bytes, percent } from '../lib/format'
+  import { bytes } from '../lib/format'
   import { isAdmin, session } from '../lib/session.svelte'
   import { poll, server } from '../lib/state.svelte'
   import type { Process, Usage } from '../lib/types'
   import AppIcon from '../ui/AppIcon.svelte'
+  import Graphs from '../ui/Graphs.svelte'
   import { showMenu } from '../ui/menu.svelte'
 
   let tab = $state<'apps' | 'procs'>('apps')
@@ -66,7 +67,8 @@
   const pct = (n: number) => (n < 0.05 ? '0' : n < 10 ? n.toFixed(1) : Math.round(n)) + '%'
 </script>
 
-<div class="col tasks">
+<div class="col manager">
+  <Graphs />
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected={tab === 'apps'} class={{ sel: tab === 'apps' }} onclick={() => ((tab = 'apps'), (picked = ''))}>{t`Apps`}</button>
     {#if isAdmin()}<button role="tab" aria-selected={tab === 'procs'} class={{ sel: tab === 'procs' }} onclick={() => ((tab = 'procs'), (picked = ''))}>{t`Processes`}</button>{/if}
@@ -105,12 +107,11 @@
       {:else}<button disabled={!proc || proc.kernel} onclick={() => proc && endProcess(proc)}>{t`End Process`}</button>{/if}
     </div>
   </div>
-  <div class="status"><span class="grow">{tab === 'apps' ? t`Apps: ${appRows.length}` : t`Processes: ${procRows.length}`}</span>
-    <span>{t`CPU: ${Math.round(server.stats?.cpu ?? 0)}%`}</span><span>{t`Memory: ${percent(server.stats?.memUsed ?? 0, server.stats?.memTotal ?? 0)}%`}</span></div>
+  <div class="status"><span class="grow">{tab === 'apps' ? t`Apps: ${appRows.length}` : t`Processes: ${procRows.length}`}</span></div>
 </div>
 
 <style>
-  .tasks { flex: 1; padding: 6px 6px 0; }
+  .manager { flex: 1; min-height: 0; padding: 6px 6px 0; }
   .sheet { flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; }
   .scroll { flex: 1; min-height: 0; overflow: auto; padding: 2px; }
   .num { text-align: right !important; font-variant-numeric: tabular-nums; }

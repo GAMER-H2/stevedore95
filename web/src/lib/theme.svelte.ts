@@ -8,7 +8,7 @@ import type { ThemeView } from './types'
 
 const KEY = 's95-theme' // for the page to log on, and so that the desktop has its look from the first moment
 const KEPT = 's95-theme-data'
-const none = { id: '', icons: {} as Record<string, string>, title: '', background: '#008080', startMenu: '95' as ThemeView['startMenu'], css: '' }
+const none = { id: '', icons: {} as Record<string, string>, title: '', background: '#008080', startMenu: '95' as ThemeView['startMenu'], windows: '95' as ThemeView['windows'], css: '' }
 
 export const theme = $state({ ...none, /** Counts up with every change. */ stamp: 0 })
 
@@ -30,7 +30,7 @@ async function load(id: string): Promise<typeof none> {
     if (!r.ok) throw new Error(r.statusText)
     return themeCss(await r.text(), at)
   }))
-  return { id, icons: v.icons, title: v.title, background: v.background, startMenu: v.startMenu, css: css.join('\n') }
+  return { id, icons: v.icons, title: v.title, background: v.background, startMenu: v.startMenu, windows: v.windows, css: css.join('\n') }
 }
 
 /** Changes the look. With again, also if it is the same theme: it may have a new version. */

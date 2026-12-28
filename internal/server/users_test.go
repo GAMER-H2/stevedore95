@@ -225,7 +225,7 @@ func TestDesktopPreferences(t *testing.T) {
 	owner.add("sam", "user", nil)
 	u := owner.as("sam", "pw")
 	_, set := u.call("GET", "/api/settings", nil)
-	if set["windowDrag"] != "outline" || set["tiling"] != false || len(set["keys"].(obj)) != 0 {
+	if set["windowDrag"] != "theme" || set["tiling"] != false || len(set["keys"].(obj)) != 0 {
 		t.Fatal("defaults", set)
 	}
 	set["windowDrag"], set["tiling"], set["keys"] = "full", true, obj{"centre": "Ctrl+Alt+KeyC", "close": ""}
@@ -235,7 +235,7 @@ func TestDesktopPreferences(t *testing.T) {
 	if off, ok := keys["close"]; now["windowDrag"] != "full" || now["tiling"] != true || keys["centre"] != "Ctrl+Alt+KeyC" || !ok || off != "" {
 		t.Fatal("not saved", now)
 	}
-	if _, other := owner.call("GET", "/api/settings", nil); other["windowDrag"] != "outline" || other["tiling"] != false || len(other["keys"].(obj)) != 0 {
+	if _, other := owner.call("GET", "/api/settings", nil); other["windowDrag"] != "theme" || other["tiling"] != false || len(other["keys"].(obj)) != 0 {
 		t.Fatal("leaked to another user", other)
 	}
 	set["windowDrag"] = "sideways"

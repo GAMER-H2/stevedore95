@@ -28,7 +28,7 @@
   import { showMenu } from '../ui/menu.svelte'
 
   let { win, tab: wanted }: { win: Win; tab?: string } = $props()
-  const tabs = isAdmin() ? [t`Display`, t`Theme`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`General`, t`Apps`, t`Docker`, 'Tailscale', t`Accounts`, t`Password`, t`About`] : [t`Display`, t`Theme`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`Password`, t`About`]
+  const tabs = isAdmin() ? [t`Display`, t`Theme`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`General`, t`Apps`, t`Docker`, 'Tailscale', t`Accounts`, t`Password`, t`About`] : [t`Display`, t`Theme`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`Accounts`, t`Password`, t`About`]
   const tab = $derived(tabs.includes(wanted!) ? wanted! : tabs[0]!) // the name was in another language
   // svelte-ignore state_referenced_locally
   let form = $state({ ...server.settings! })
@@ -182,7 +182,8 @@
       <p class="muted">{t`To save power, effects and video wallpapers pause while windows cover the whole desktop or this browser tab is hidden.`}</p>
     {:else if tab === t`Windows`}
       <fieldset><legend>{t`Moving and resizing`}</legend>
-        <label class="check"><input type="radio" name="d{win.id}" value="outline" bind:group={form.windowDrag} />{t`Show only an outline, like Windows 95`}</label>
+        <label class="check"><input type="radio" name="d{win.id}" value="theme" bind:group={form.windowDrag} />{t`As the theme does it`}</label>
+        <label class="check" style="margin-top: 8px"><input type="radio" name="d{win.id}" value="frame" bind:group={form.windowDrag} />{t`Show only an outline, like Windows 95`}</label>
         <label class="check" style="margin-top: 8px"><input type="radio" name="d{win.id}" value="full" bind:group={form.windowDrag} />{t`Show the window's contents`}</label></fieldset>
       <fieldset><legend>{t`Auto tiling`}</legend>
         <label class="check"><input type="checkbox" bind:checked={form.tiling} />{t`Tile windows automatically`}</label>

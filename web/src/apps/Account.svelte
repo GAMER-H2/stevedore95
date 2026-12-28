@@ -6,11 +6,14 @@
   import { session } from '../lib/session.svelte'
   import type { Folder, User } from '../lib/types'
   import { close, type Win } from '../lib/wm.svelte'
+  import Pictured from './Pictured.svelte'
   let { win, user, done }: { win: Win; user?: User; done: () => void } = $props()
   // svelte-ignore state_referenced_locally
   let form = $state({ name: user?.name ?? '', password: '', role: user?.role ?? 'user', runApps: user?.runApps ?? false })
   // svelte-ignore state_referenced_locally
   let folders = $state<Folder[]>(user?.folders.map((f) => ({ ...f })) ?? [])
+  // svelte-ignore state_referenced_locally
+  let pictured = $state(user)
   let busy = $state(false)
   const self = $derived(user?.id === session.user?.id)
 
@@ -32,6 +35,7 @@
 </script>
 
 <form class="body col" onsubmit={save}>
+  {#if pictured && !self}<fieldset style="margin: 0 0 12px"><legend>{t`Picture`}</legend><Pictured user={pictured} done={(u) => ((pictured = u), done())} /></fieldset>{/if}
   <div class="form">
     <label for="n{win.id}">{t`User name:`}</label><input id="n{win.id}" type="text" bind:value={form.name} maxlength="32" autocomplete="off" required />
     {#if !self}
