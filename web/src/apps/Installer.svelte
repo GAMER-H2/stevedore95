@@ -1,14 +1,15 @@
 <script lang="ts">
   // "Program Installer": like Run, but with the address of a program that others made.
   import { t, tr } from '../lib/i18n'
-  import { post } from '../lib/api'
-  import { showError } from '../lib/dialogs.svelte'
+  import { get, post } from '../lib/api'
+  import { confirm, showError } from '../lib/dialogs.svelte'
   import { follow } from '../lib/jobs.svelte'
-  import { aboutOf, nameOf, startProgram } from '../lib/programs'
+  import { aboutOf, nameOf, openSettings, startProgram } from '../lib/programs'
   import { refreshApps, server } from '../lib/state.svelte'
-  import type { JobView, ProgramLook } from '../lib/types'
-  import { close, open, wm, type Win } from '../lib/wm.svelte'
-  import { d } from '../lib/scale.svelte'
+  import { useTheme } from '../lib/theme.svelte'
+  import { pickTheme } from '../lib/themes'
+  import type { JobView, ProgramLook, ThemeView } from '../lib/types'
+  import { close, open, sizeTo, wm, type Win } from '../lib/wm.svelte'
   import Icon from '../ui/Icon.svelte'
   let { win, source = '', now = false }: { win: Win; source?: string; now?: boolean } = $props()
   const KEY = 's95-programs'
@@ -26,8 +27,8 @@
   const m = $derived(found?.manifest)
 
   function height(h: number) {
-    win.h = d(h)
-    win.y = Math.max(0, Math.min(win.y, innerHeight - win.h))
+    sizeTo(win, undefined, h)
+    win.y = Math.max(0, Math.min(win.y, wm.area.h - win.h))
   }
   async function look() {
     if (!address.trim() || busy) return
@@ -49,6 +50,7 @@
       close(win)
       if (await follow(job)) {
         await refreshApps()
+        if (manifest.theme) return void (await themed(manifest.id, !!found!.current))
         const p = server.programs.find((p) => p.id === manifest.id), done = wm.windows.find((w) => w.app === 'job' && w.props.task.id === job.id)
         if (!p || found!.current) return
         if (done) close(done) // the program itself shows that it worked
@@ -59,13 +61,21 @@
       back()
     }
   }
+  /** A theme isn't started, but used. */
+  async function themed(id: string, again: boolean) {
+    if (server.settings?.theme === id) return void (await useTheme(id, true))
+    openSettings(t`Theme`)
+    if (again || !(await confirm(t`Use the theme ${nameOf(found!.manifest)} now?`, t`Theme`))) return
+    const v = await get<ThemeView>(`/themes/${id}`)
+    await pickTheme(id, v.background)
+  }
   function back() {
     busy = false
     found = null
     height(164)
   }
   const browse = () => open('folder', { start: address.startsWith('/') ? address : '/', done: (p: string) => (address = p) })
-  const kind = $derived(!m ? '' : m.graphical ? t`Opens its own windows in the Viewer` : m.terminal ? t`Runs in a terminal window` : t`Has a window on this desktop`)
+  const kind = $derived(!m ? '' : m.theme ? t`Adds a look for the desktop, which every user can pick in Settings > Theme` : m.graphical ? t`Opens its own windows in the Viewer` : m.terminal ? t`Runs in a terminal window` : t`Has a window on this desktop`)
   $effect(() => {
     if (now) look()
   })
@@ -74,7 +84,7 @@
 {#if !found}
   <form class="body col" onsubmit={(e) => (e.preventDefault(), look())}>
     <div class="row head"><Icon name="installer" size={32} />
-      <span class="grow">{t`Type the address of a program for Stevedore95, or its folder on this server, and it will be installed for you.`}</span></div>
+      <span class="grow">{t`Type the address of a program or theme for Stevedore95, or its folder on this server, and it will be installed for you.`}</span></div>
     <div class="row"><label for="p{win.id}">{t`Open:`}</label>
       <!-- svelte-ignore a11y_autofocus -->
       <input id="p{win.id}" class="grow readable" type="text" bind:value={address} disabled={busy} list="l{win.id}" autofocus onfocus={(e) => e.currentTarget.select()} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://github.com/..." />
@@ -93,10 +103,10 @@
       {#if m.install}<li>{t`Runs the install script below`}</li>{/if}
       {#if m.service}<li>{t`Keeps a service running: ${m.service.command}`}</li>{/if}
       {#if m.graphical || m.terminal}<li>{t`Starts: ${m.graphical || m.terminal}`}</li>{/if}
-      <li>{t`Runs as the account ${found.account}`}</li>
+      {#if !m.theme}<li>{t`Runs as the account ${found.account}`}</li>{/if}
       {#if m.users === 'all' && m.window}<li>{t`Every user can open it`}</li>{/if}
     </ul></fieldset>
-    <div class="row warn"><Icon name="warning" size={32} /><span class="grow">{m.root ? t`This program wants to run as root: it can change everything on this server. Only install it if you trust its author.` : t`Programs can read and change what the account ${found.account} can. Only install it if you trust its author.`}
+    <div class="row warn"><Icon name={m.theme ? 'info' : 'warning'} size={32} /><span class="grow">{m.theme ? t`Themes only have styles and pictures. They can't run anything on the server, or load anything from the internet.` : m.root ? t`This program wants to run as root: it can change everything on this server. Only install it if you trust its author.` : t`Programs can read and change what the account ${found.account} can. Only install it if you trust its author.`}
       {#if found.other}{t`The installed one came from another address: ${found.other}`}{/if}</span></div>
     {#if found.scripts.length}<pre class="sunken grow selectable">{#each found.scripts as s (s.name)}{`# ${s.name === 'install' ? m.install : m.uninstall}\n${s.text.trimEnd()}\n\n`}{/each}</pre>{:else}<span class="grow"></span>{/if}
     <div class="row end"><button onclick={back} disabled={busy}>{t`Back`}</button><button class="default" onclick={install} disabled={busy}>{t`Install`}</button><button onclick={() => close(win)}>{t`Cancel`}</button></div>

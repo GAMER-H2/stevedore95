@@ -1,0 +1,31 @@
+/* Everything here changes the look of Windows 95. What isn't mentioned stays as it is.
+   docs/themes.md lists the variables, and the names of the parts of the desktop. */
+:root {
+  /* Surfaces, and the four colours of their edges */
+  --face: #fff;
+  --light: #e0e0e0;
+  --hi: #fff;
+  --shadow: #808080;
+  --dark: #000;
+
+  /* Selected things and title bars */
+  --title: #000;
+  --title-text: #fff;
+  --select: #000;
+  --select-text: #ff0;
+
+  --field: #f00;
+  --field-text: #fff;
+  --desk-text: #000;
+  --art: #f00;
+}
+
+/* A rule wins over the desktop's own, however simple it is. */
+.window, .box { background: #f00; }
+.window > .content { background: var(--face); }
+.taskbar { background: #f00; color: #fff; }
+.taskbar .notify button { color: #fff; }
+.start .side { background: #000; color: #ff0; }
+
+/* These are easier to read in the usual colours. */
+.sunken .muted, .hit .kind, .sunken a { color: inherit; }

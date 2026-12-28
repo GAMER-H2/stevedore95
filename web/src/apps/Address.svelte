@@ -82,7 +82,7 @@
 {/if}
 
 <style>
-  p { margin: 0; } .ok { display: flex; gap: 10px; align-items: center; } .btn { color: #000; text-decoration: none; }
-  .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
+  p { margin: 0; } .ok { display: flex; gap: 10px; align-items: center; } .btn { color: var(--text); text-decoration: none; }
+  .note { padding: 6px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
   .form input { max-width: 260px; }
 </style>

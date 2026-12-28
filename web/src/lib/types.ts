@@ -13,9 +13,12 @@ export interface Manifest {
   id: string; name: string; version: string; author?: string; description?: string; website?: string; icon?: string; words?: string
   translations?: Record<string, { name?: string; description?: string }>
   window?: { page: string; width?: number; height?: number; fixed?: boolean }; terminal?: string; graphical?: string
+  theme?: { css?: string; icons?: string; title?: string; preview?: string; background?: string; startMenu?: string; base?: string }
   packages?: string[]; install?: string; uninstall?: string; service?: { command: string; port?: boolean }; root?: boolean; users?: 'admin' | 'all'
 }
 export interface InstalledProgram extends Manifest { source: string; installed: string; /** Of its service. */ state: string }
+/** A theme as the desktop uses it. The addresses are of this server. */
+export interface ThemeView extends Manifest { builtin: boolean; source: string; preview: string; css: string[]; icons: Record<string, string>; title: string; background: string; startMenu: '95' | 'xp' | '7' }
 export interface ProgramLook {
   token: string; manifest: Manifest; source: string; scripts: { name: 'install' | 'uninstall'; text: string }[]; account: string
   /** The installed version, and where it came from if that is another address. */
@@ -23,6 +26,8 @@ export interface ProgramLook {
 }
 export interface Settings {
   serverName: string; stacksDir: string; mediaDir: string; terminalUser: string; hideNonWeb: boolean
+  /** Empty is Windows 95. */
+  theme: string
   background: string; pattern: string; clock24: boolean; clockSeconds: boolean; clockDate: string; otherZone: string
   /** Empty follows the browser. */
   language: string

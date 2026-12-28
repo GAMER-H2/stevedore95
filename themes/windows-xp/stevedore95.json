@@ -1,0 +1,17 @@
+{
+  "id": "windows-xp",
+  "name": "Windows XP",
+  "version": "1.0",
+  "author": "Stevedore95",
+  "description": "Blue title bars, a green Start button and a menu with two columns.",
+  "translations": {
+    "de": { "description": "Blaue Titelleisten, eine grüne Start-Schaltfläche und ein Menü mit zwei Spalten." },
+    "es": { "description": "Barras de título azules, un botón Inicio verde y un menú de dos columnas." },
+    "fr": { "description": "Des barres de titre bleues, un bouton Démarrer vert et un menu à deux colonnes." },
+    "ja": { "description": "青いタイトル バー、緑のスタート ボタン、2 列のメニューです。" },
+    "ko": { "description": "파란색 제목 표시줄, 초록색 시작 단추, 두 열로 된 메뉴입니다." },
+    "zh": { "description": "蓝色标题栏、绿色“开始”按钮和两栏菜单。" }
+  },
+  "icon": "icons/logo.svg",
+  "theme": { "css": "theme.css", "icons": "icons", "title": "title.svg", "preview": "preview.png", "background": "#004e98", "startMenu": "xp" }
+}

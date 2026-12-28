@@ -312,7 +312,7 @@
   .tree { width: 128px; flex: none; padding: 4px 2px; overflow: auto; }
   .place, .place:not(:disabled):active { width: 100%; min-width: 0; justify-content: flex-start; padding: 2px 4px; background: none; box-shadow: none; }
   .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .place.sel { background: var(--select); color: #fff; }
+  .place.sel { background: var(--select); color: var(--select-text); }
   .files { flex: 1; min-width: 0; padding: 2px; overflow: auto; outline: 0; }
   .files.dropping { background: #d0e0ff; }
   .note { padding: 12px; }
@@ -320,7 +320,7 @@
   .entry, .entry:not(:disabled):active { min-width: 0; width: 84px; padding: 6px 3px; flex-direction: column; justify-content: flex-start; gap: 4px; background: none; box-shadow: none; }
   .entry.cut, tr.cut { opacity: .5; }
   .name { max-width: 100%; padding: 1px 3px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .entry.sel .name { background: var(--select); color: #fff; }
+  .entry.sel .name { background: var(--select); color: var(--select-text); }
   .pic { position: relative; } .arrow { position: absolute; left: 0; bottom: 0; }
   .num { text-align: right; }
   :global(.w560) .tree { display: none; }

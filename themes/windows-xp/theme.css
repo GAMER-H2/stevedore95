@@ -1,0 +1,136 @@
+/* Windows XP, "Luna" in blue. docs/themes.md explains the variables and names used here. */
+@font-face { font-family: 'S95 Luna'; src: url(fonts/sans.woff2) format('woff2'); }
+@font-face { font-family: 'S95 Luna'; src: url(fonts/sans-bold.woff2) format('woff2'); font-weight: 700; }
+
+:root {
+  --font: Tahoma, 'S95 Luna', Meiryo, 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC';
+  --font-mono: 'Lucida Console', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono';
+  --smooth: auto;
+  --title-font: 'Trebuchet MS', Tahoma, 'S95 Luna';
+  --muted: #5a5847; --link: #0046d5;
+  --face: #ece9d8; --light: #f4f2e8; --hi: #fff; --shadow: #aca899; --dark: #716f64;
+  --select: #316ac5; --title-text: #fff; --art: linear-gradient(#7ba2e7, #3a5fc8); --tip-line: #716f64;
+  --title: linear-gradient(#0997ff, #0053ee 8%, #0050ee 40%, #0066ff 88%, #0066ff 93%, #005bff 95%, #003dd7 97%);
+  --round: 3px; --edge: 1px;
+  --raised: inset 0 0 0 1px #aca899;
+  --pressed: inset 0 0 0 1px #716f64;
+  --sunken: inset 0 0 0 1px #7f9db9;
+  --thin: inset 0 0 0 1px #c8c4b4;
+  --window: inset 0 0 0 1px #aca899, 2px 2px 4px #0006;
+  --button: linear-gradient(#fff, #f3f2ea 50%, #ecebe5 86%, #d8d0c4);
+  --button-down: linear-gradient(#cdcac3, #e3e3db 8%, #e5e5de 94%, #f2f2f1);
+  --button-edge: inset 0 0 0 1px #003c74;
+  --button-edge-hover: inset 0 0 0 1px #003c74, inset 0 2px 0 1px #fdd889, inset 0 -2px 0 1px #e59700, inset 0 0 0 3px #fbc761;
+  --button-edge-down: inset 0 0 0 1px #003c74;
+  --button-edge-default: inset 0 0 0 1px #003c74, inset 0 2px 0 1px #cee7ff, inset 0 -2px 0 1px #6982ee, inset 0 0 0 3px #98b8ea;
+  --progress: linear-gradient(#b5f0ae, #2fcf3a 45%, #25b530 60%, #8ee68a);
+  --progress-full: linear-gradient(#ffb8a8, #e23a1c 45%, #c02a10 60%, #ff9a86);
+  --bar: linear-gradient(#5a9cf8, #2d6be4 9%, #2560d8 24%, #245cdb 70%, #1f54cc 90%, #1941a5);
+}
+button:disabled:not(.tool) { text-shadow: none; box-shadow: inset 0 0 0 1px #c9c7ba; background: #f5f4ea; }
+button:focus-visible { outline-offset: -4px; }
+
+/* Windows and message boxes */
+.window, .box, .find { padding: 0 4px 4px; border-radius: 8px 8px 0 0; background: var(--face); box-shadow: inset 0 0 0 1px #0029b8, inset 0 0 0 2px #1a66f0, inset 0 0 0 4px #0b52dd, 2px 2px 6px #0005; }
+.window:not(.active) { box-shadow: inset 0 0 0 1px #5a74c0, inset 0 0 0 4px #7a96df; }
+.window.max { padding: 0; border-radius: 0; box-shadow: none; }
+.window > .title, .box > .title, .find > .title { height: 29px; margin: 0 -4px; padding: 0 5px 0 7px; gap: 5px; border-radius: 8px 8px 0 0; font: 700 13px/29px var(--title-font); background: var(--title); color: #fff; text-shadow: 1px 1px #0f1089; }
+.window:not(.active) > .title { background: linear-gradient(#9db9f0, #7a96df 10%, #7f9fe6 60%, #8aa6ea 92%, #6a83cc); color: #d8e4f8; text-shadow: none; }
+.window.max > .title { margin: 0; border-radius: 0; }
+.window > .content { margin-top: 0; }
+.window > .title button, .find > .title button { width: 21px; height: 21px; margin: 0; border-radius: 3px; color: #fff; background: radial-gradient(circle at 25% 20%, #9fc0fa, #3c76ee 45%, #1a4fd8 80%, #2f6ef0); box-shadow: inset 0 0 0 1px #fff, inset 0 0 2px 1px #0a30a8; }
+.window > .title button:hover, .find > .title button:hover { filter: brightness(1.18); }
+.window > .title button:active, .find > .title button:active { filter: brightness(.8); padding: 0; }
+.window > .title .x, .find > .title .x { background: radial-gradient(circle at 25% 20%, #f8b8a0, #e4532c 45%, #c1330c 80%, #e2633c); }
+.window:not(.active) > .title button { opacity: .75; }
+
+/* Pages with tabs */
+.tabs { padding-left: 3px; }
+.tabs button, .tabs button:not(:disabled):active { min-height: 20px; border-radius: 3px 3px 0 0; margin: 2px 1px 0 0; background: linear-gradient(#fff, #f6f5ef 60%, #e6e3d6); box-shadow: inset 0 0 0 1px #91a7b4; }
+.tabs button:hover { box-shadow: inset 0 3px #ffc73c, inset 0 0 0 1px #91a7b4; }
+.tabs button.sel, .tabs button.sel:not(:disabled):active { margin: 0 -1px -1px -2px; padding: 4px 10px 5px; background: #fbfbfc; box-shadow: inset 0 1px #e68b2c, inset 0 3px #ffc73c, inset 1px 0 #919b9c, inset -1px 0 #919b9c; }
+.sheet { background: #fbfbfc; box-shadow: inset 0 0 0 1px #919b9c; }
+.sheet legend { background: #fbfbfc; }
+fieldset { border-radius: 4px; box-shadow: inset 0 0 0 1px #d0d0bf; }
+legend { color: #0046d5; }
+
+/* Controls */
+input[type='checkbox'], input[type='radio'] { background: linear-gradient(135deg, #dcdcd7, #fff); box-shadow: inset 0 0 0 1px #1c5180; }
+input[type='checkbox']:hover:not(:disabled), input[type='radio']:hover:not(:disabled) { box-shadow: inset 0 0 0 1px #1c5180, inset 0 0 0 3px #fbc761; }
+input[type='checkbox']:checked { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13'%3E%3Cpath fill='none' stroke='%2321a121' stroke-width='2.2' d='M3 6.2l2.4 2.6L10 3.6'/%3E%3C/svg%3E") center / 100% 100%, linear-gradient(135deg, #dcdcd7, #fff); }
+input[type='radio']:checked::before { width: 5px; height: 5px; background: radial-gradient(circle at 30% 30%, #8bea7a, #21a121 70%); }
+select { border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 17'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1' y2='1'%3E%3Cstop stop-color='%23e1eafe'/%3E%3Cstop offset='1' stop-color='%23aec8f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='.5' y='.5' width='15' height='16' rx='1.500' fill='url(%23a)' stroke='%239cb4e8'/%3E%3Cpath fill='none' stroke='%234d6185' stroke-width='2' d='M4.500 7L8 10.500 11.500 7'/%3E%3C/svg%3E") no-repeat right 2px center / 16px 17px, var(--field); }
+input[type='range']::-webkit-slider-runnable-track { background: #f0f0ea; box-shadow: inset 0 0 0 1px #9d9c99; border-radius: 2px; }
+input[type='range']::-moz-range-track { background: #f0f0ea; box-shadow: inset 0 0 0 1px #9d9c99; border-radius: 2px; }
+input[type='range']::-webkit-slider-thumb { border-radius: 2px 2px 5px 5px; background: linear-gradient(#f8f8f5, #dcdad0 85%, #35c33f 85%); box-shadow: inset 0 0 0 1px #778892; }
+input[type='range']::-moz-range-thumb { border-radius: 2px 2px 5px 5px; background: linear-gradient(#f8f8f5, #dcdad0 85%, #35c33f 85%); box-shadow: inset 0 0 0 1px #778892; }
+.bar { border-radius: 3px; box-shadow: inset 0 0 0 1px #686868, inset 0 2px 2px #0002; }
+.bar > i { mask: repeating-linear-gradient(90deg, #000 0 8px, #0000 8px 10px); }
+.menu { background: #fff; padding: 2px; }
+.menu hr { background: #aca899; height: 1px; margin: 3px 0 3px 18px; }
+.toolbar { background: linear-gradient(#fbfaf5, #efedde 60%, #e2dfcd); box-shadow: inset 0 -1px #c8c4b4; padding: 3px 4px; }
+button.tool { border-radius: 3px; }
+button.tool:not(:disabled):hover { background: linear-gradient(#fdfdfb, #f0eee2); box-shadow: inset 0 0 0 1px #cecebd; }
+button.tool:not(:disabled):active, button.tool.on { background: #e2dfd2; box-shadow: inset 0 0 0 1px #9a9a8a; }
+.sep, .menu hr, hr { filter: none; }
+.status > * { box-shadow: inset -1px 0 #d0cebf; } .status { box-shadow: inset 0 1px #c8c4b4; padding-top: 3px; }
+table.list th { background: linear-gradient(#fbfaf5, #ebeadb 82%, #e0dcc8 88%, #cbc7b8); box-shadow: inset -1px 0 #c7c5b2, inset 1px 0 #fff; }
+.tree { background: linear-gradient(#7ba2e7, #6375d6); color: #fff; box-shadow: none; padding: 8px 6px; }
+.tree .place { border-radius: 3px; padding: 4px 6px; }
+.tree .place:hover:not(.sel) { background: #ffffff38; }
+.tip, .note { border-radius: 3px; }
+
+/* Scroll bars */
+.sb-track { background: linear-gradient(90deg, #f3f1ec, #fefefb); } .wide > .sb-track { background: linear-gradient(#f3f1ec, #fefefb); }
+.sb-track.down { background: #d9d5c8; }
+.sb-thumb, .sb-arrow { border-radius: 3px; background: linear-gradient(90deg, #d2defd, #c1d3fb 60%, #b0c6f6); box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px #a5bbef; }
+.wide .sb-thumb, .wide .sb-arrow { background: linear-gradient(#d2defd, #c1d3fb 60%, #b0c6f6); }
+.sb-thumb:hover, .sb-arrow:hover { filter: brightness(1.05) saturate(1.3); }
+.sb-arrow.down, .sb-thumb.down { filter: brightness(.9); box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px #8ea6e0; }
+.sb-arrow::before { background: #4d6185; }
+
+/* The taskbar */
+.taskbar { padding: 0; gap: 4px; background: var(--bar); box-shadow: inset 0 1px #7db0ff66; color: #fff; }
+.taskbar > .sep { display: none; }
+.taskbar > .startbtn, .taskbar > .startbtn.on { height: 30px; padding: 0 20px 2px 9px; gap: 6px; border-radius: 0 13px 13px 0; color: #fff; background: linear-gradient(#8fd98a, #4aa744 9%, #3c9838 22%, #3d9a39 70%, #2f7f2c 88%, #1f5f1d); box-shadow: inset -2px 0 3px #1c5a1a, inset 0 0 0 1px #2c7a2a66, 2px 0 4px #0006; }
+.startbtn b { font: italic 700 18px/26px var(--title-font); text-shadow: 1px 1px 2px #0009; }
+.startbtn img { width: 20px; height: 20px; }
+.taskbar > .startbtn:hover { filter: brightness(1.1); } .taskbar > .startbtn.on { filter: brightness(.86); }
+.taskbar .tasks { padding: 0 2px; }
+.taskbar .task { height: 24px; padding: 2px 8px; color: #fff; border-radius: 3px; background: linear-gradient(#6aa5fb, #3c81f3 14%, #3a7bee 70%, #3270e2); box-shadow: inset 0 0 0 1px #2a5fd033, inset 1px 1px #8fbcff66; }
+.taskbar .task:hover { background: linear-gradient(#8abaff, #5795f7 14%, #4f8df5 70%, #4381ea); }
+.taskbar .task.on, .taskbar .task:active { padding: 2px 8px; font-weight: 400; background: linear-gradient(#1a45a8, #1e52b7 14%, #2059c4 70%, #2560cf); box-shadow: inset 1px 1px 2px #0a2468; }
+.taskbar .tool:hover:not(:disabled), .taskbar .tool:active:not(:disabled) { background: #ffffff2e; box-shadow: none; }
+.taskbar .notify { height: 30px; align-items: center; padding: 0 4px 0 2px; background: linear-gradient(#5cc5f8, #18a0ec 9%, #0f8fe4 24%, #1193e8 70%, #0d7fd0 90%, #0a64ad); box-shadow: inset 1px 0 #0a5aa8, inset 2px 0 #63cdf9; }
+.taskbar .notify button { color: #fff; }
+.taskbar .notify .sep { background: #ffffff30; width: 1px; }
+.taskbar .meter { box-shadow: inset 0 0 0 1px #0a4a86; border-radius: 1px; }
+
+/* The Start menu */
+.start.columns { width: 412px; border-radius: 8px 8px 0 0; background: #4282d6; box-shadow: inset 0 0 0 1px #0c3fae, 3px -1px 6px #0006; overflow: visible; }
+.start .head { padding: 7px 10px; border-radius: 8px 8px 0 0; color: #fff; background: linear-gradient(#2a86ee, #1868ce 10%, #1564c8 50%, #1d72dc 85%, #0e5bc0); box-shadow: inset 0 -2px #e78a2c99; }
+.start .head b { font: 700 14px/18px var(--title-font); text-shadow: 1px 1px 2px #0009; }
+.start .face { display: grid; padding: 3px; border-radius: 4px; background: linear-gradient(#e8f1ff, #a9c4ea); box-shadow: 0 0 0 1px #0b3f97; }
+.start .both { margin: 0 2px; }
+.start .left { background: #fff; color: #000; } .start .right { background: #d3e5fa; color: #0a246a; box-shadow: inset 1px 0 #95bdee; }
+.start .right button { font-weight: 700; }
+.start hr { height: 1px; margin: 5px 8px; background: linear-gradient(90deg, #0000, #b0b8c8, #0000); }
+.start .more { justify-content: center; } .start .more i { border-width: 6px; border-left-color: #3c9838; border-right: 0; }
+.start .foot { padding: 6px 8px; background: linear-gradient(#2a7de0, #1868ce 15%, #1564c8 85%, #0e55b4); }
+.start .foot button { color: #fff; } .start .foot button:hover { background: #ffffff2e; }
+.start .programs { background: #fff; box-shadow: inset 0 0 0 1px #aca899, 3px 3px 5px #0006; border-radius: 0; }
+
+/* The desktop */
+.icon .label { border-radius: 2px; } .icon:not(.sel) .label { text-shadow: 1px 1px 2px #000, 0 0 3px #0008; }
+.icon.sel .label { outline: 0; }
+.icon.sel .pic > img { filter: brightness(.75) sepia(.6) hue-rotate(185deg) saturate(2.4); }
+.notice, .offline { border-radius: 6px; box-shadow: 2px 2px 4px #0006; }
+
+/* Logging on, starting and shutting down */
+.login, .leaving.empty { background: linear-gradient(#00309c 0 12%, #fff6 12% calc(12% + 1px), #5a7edc calc(12% + 1px) calc(88% - 2px), #e68b2c calc(88% - 2px) 88%, #00309c 88%), #5a7edc; }
+.login::before { content: ''; position: absolute; inset: 12% 0; background: radial-gradient(circle at 20% 0, #ffffff55, #0000 60%); pointer-events: none; }
+.login > *, .leaving > .box { position: relative; }
+.boot { background: #000; } .boot .mid { color: #fff; }
+.boot .track { inset: auto auto 18% calc(50% - 75px); width: 150px; height: 16px; padding: 2px; border-radius: 5px; background: #000; box-shadow: inset 0 0 0 1px #b2b2b2; }
+.boot .track i { inset: 3px auto 3px 3px; width: 34px; background: repeating-linear-gradient(90deg, #0000 0 10px, #000 10px 12px), linear-gradient(#5a7df5, #a8bcff 30%, #2849d8 70%, #16309c); animation: xp-boot 2s linear infinite; }
+@keyframes xp-boot { from { translate: -40px; } to { translate: 152px; } }

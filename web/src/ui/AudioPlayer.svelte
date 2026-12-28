@@ -49,8 +49,8 @@
   .case { margin: auto; width: min(400px, 100%); padding: 12px; display: flex; flex-direction: column; gap: 9px; }
   .lcd { position: relative; height: 62px; background: #000; box-shadow: var(--sunken); color: #80ff00; font: 700 44px/62px var(--mono), monospace; text-align: center; overflow: hidden; }
   .lcd > * { position: absolute; inset: 0; } .dim8 { opacity: .13; }
-  .lcd .state { inset: auto 8px 5px auto; font: 11px/1 var(--ui), Arial, sans-serif; }
-  .track { padding: 4px 6px; background: #fff; box-shadow: var(--sunken); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lcd .state { inset: auto 8px 5px auto; font: var(--font-size)/1 var(--ui), Arial, sans-serif; }
+  .track { padding: 4px 6px; background: var(--field); color: var(--field-text); box-shadow: var(--sunken); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .keys button, .keys button:not(:disabled):active { min-width: 0; width: 30px; height: 26px; padding: 0; } .keys button.wide { width: 52px !important; }
   .vol { width: 90px; } .long { min-width: 34px; text-align: right; }
 </style>

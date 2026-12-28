@@ -45,9 +45,9 @@
 </script>
 
 {#if off}
-  <div class="off"><p>{t`It's now safe to turn off`}<br />{t`your server.`}</p></div>
+  <div class="leaving off"><p>{t`It's now safe to turn off`}<br />{t`your server.`}</p></div>
 {:else if stage !== 'desktop'}
-  <div class="empty">{#if stage === 'box'}<div class="box" role="alertdialog" aria-label={look.title}>
+  <div class="leaving empty">{#if stage === 'box'}<div class="box" role="alertdialog" aria-label={look.title}>
     <div class="title">{look.title}</div>
     <div class="row main"><Icon name={look.icon} size={32} /><div>
       {#if session.leaving === 'update'}<p>{session.step}</p><p class="muted">{t`Your apps keep running, and your open windows come back.`}</p>
@@ -63,7 +63,7 @@
   .off { background: #000; } .off p { font: 700 clamp(22px, 5vw, 44px)/1.4 var(--web,) Arial, sans-serif; color: #ff8a00; text-align: center; }
   .empty { background: #008080; }
   .box { width: min(360px, 96%); padding: 3px; background: var(--face); box-shadow: var(--window); }
-  .title { padding: 2px 4px; background: var(--title); color: #fff; font-weight: 700; }
+  .title { padding: 2px 4px; background: var(--title); color: var(--title-text); font-weight: 700; }
   .main { gap: 14px; padding: 16px 12px 6px; align-items: flex-start; }
   .bar { margin: 6px 12px 14px; overflow: hidden; } .bar i { width: 30%; animation: slide 2s steps(14) infinite alternate; }
   @keyframes slide { to { translate: 233%; } }

@@ -80,6 +80,6 @@
   .cols { display: flex; gap: 8px; }
   .papers { flex: 1; min-width: 0; height: 90px; overflow: auto; padding: 2px; }
   .papers button, .papers button:not(:disabled):active { display: block; width: 100%; min-height: 16px; padding: 1px 4px; text-align: left; background: none; box-shadow: none; overflow: hidden; text-overflow: ellipsis; }
-  .papers button.sel { background: var(--select); color: #fff; }
+  .papers button.sel { background: var(--select); color: var(--select-text); }
   .side { gap: 5px; }
 </style>

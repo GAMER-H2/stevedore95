@@ -93,7 +93,7 @@
 {/if}
 
 <style>
-  .all { flex: 1; padding: 6px; } .foot { padding-top: 6px; } .login { margin-bottom: 12px; padding: 8px; background: var(--tip); border: 1px solid #000; gap: 4px 10px; } .login b { overflow-wrap: anywhere; }
+  .all { flex: 1; padding: 6px; } .foot { padding-top: 6px; } .login { margin-bottom: 12px; padding: 8px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); gap: 4px 10px; } .login b { overflow-wrap: anywhere; }
   ol { margin: 4px 0 10px; padding-left: 20px; } li { margin-bottom: 3px; } p { margin: 0 0 8px; }
   pre { padding: 6px; margin: 0 0 10px; overflow-x: auto; }
 </style>

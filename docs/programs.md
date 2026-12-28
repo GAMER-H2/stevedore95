@@ -8,6 +8,8 @@ A program is a folder with a file called `stevedore95.json` that says what it is
 - a command in a **terminal** window;
 - a **graphical** Linux program, whose windows appear through the Viewer.
 
+A folder can also be a [theme](themes.md), which changes the look of the desktop.
+
 ## Start one
 
     stevedore95 programs new my-program       # a working example to change
@@ -49,7 +51,7 @@ Installing it again replaces the old version and keeps what it saved. The [examp
 | `users` | `"all"` lets limited users open it too; otherwise only admins can. For programs with a `window` |
 | `root` | `true` runs everything as root. Only ask for this if there is no other way |
 
-Exactly one of `window`, `terminal` and `graphical` is needed. A program needs no files besides `stevedore95.json` if a package has everything:
+Exactly one of `window`, `terminal` and `graphical` is needed, or `theme` for a [theme](themes.md). A program needs no files besides `stevedore95.json` if a package has everything:
 
 ```json
 { "id": "gimp", "name": "GIMP", "version": "1", "packages": ["gimp"], "graphical": "gimp" }
@@ -73,7 +75,7 @@ Requests from the page carry the headers `X-Stevedore95-User` (percent-encoded),
 
 ## The page
 
-Add this first, and the page looks like the desktop, with the same buttons, lists and fonts, at any size:
+Add this first, and the page looks like the desktop, with the same buttons, lists and fonts, at any size and in every theme. Use its variables for colours of your own, such as `var(--field)` and `var(--field-text)`:
 
 ```html
 <script src="/stevedore95.js"></script>

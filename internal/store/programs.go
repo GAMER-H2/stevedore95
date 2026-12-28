@@ -34,6 +34,7 @@ type Manifest struct {
 	Window    *ProgramWindow `json:"window,omitempty"`
 	Terminal  string         `json:"terminal,omitempty"`  // a command in a terminal window
 	Graphical string         `json:"graphical,omitempty"` // a command that opens windows of its own, shown in the Viewer
+	Theme     *Theme         `json:"theme,omitempty"`     // or it is a look for the desktop, see docs/themes.md
 
 	Packages  []string `json:"packages,omitempty"` // of Ubuntu, installed first
 	Install   string   `json:"install,omitempty"`  // scripts in the program's folder
@@ -53,6 +54,18 @@ type ProgramWindow struct {
 	Width  int    `json:"width,omitempty"`
 	Height int    `json:"height,omitempty"`
 	Fixed  bool   `json:"fixed,omitempty"` // can't be resized
+}
+
+// Theme changes the look of the desktop. It has no commands of its own. All
+// names are of files or folders in the theme.
+type Theme struct {
+	CSS        string `json:"css,omitempty"`
+	Icons      string `json:"icons,omitempty"`      // folder with pictures named like the icons they replace
+	Title      string `json:"title,omitempty"`      // the lettering of the logo
+	Preview    string `json:"preview,omitempty"`    // for the list in Settings
+	Background string `json:"background,omitempty"` // colour of an empty desktop
+	StartMenu  string `json:"startMenu,omitempty"`  // 95, xp or 7
+	Base       string `json:"base,omitempty"`       // a built-in theme that this one changes
 }
 
 // Service is a command that keeps running and answers HTTP for the program's page.
@@ -80,6 +93,7 @@ type Program struct {
 
 var (
 	programID   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,29}$`)
+	themeColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 	packageName = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]+$`)
 )
 
@@ -114,13 +128,13 @@ func (m *Manifest) Check() error {
 		return errors.New(`"website" must start with https://`)
 	}
 	n := 0
-	for _, on := range []bool{m.Window != nil, m.Terminal != "", m.Graphical != ""} {
+	for _, on := range []bool{m.Window != nil, m.Terminal != "", m.Graphical != "", m.Theme != nil} {
 		if on {
 			n++
 		}
 	}
 	if n != 1 {
-		return errors.New(`it needs exactly one of "window", "terminal" and "graphical"`)
+		return errors.New(`it needs exactly one of "window", "terminal", "graphical" and "theme"`)
 	}
 	files := []string{m.Icon, m.Install, m.Uninstall}
 	if m.Window != nil {
@@ -131,6 +145,21 @@ func (m *Manifest) Check() error {
 			return errors.New("the window can't be larger than 4000 pixels")
 		}
 		files = append(files, m.Window.Page)
+	}
+	if t := m.Theme; t != nil {
+		if len(m.Packages) > 0 || m.Install != "" || m.Uninstall != "" || m.Service != nil || m.Root {
+			return errors.New("a theme can't have packages, scripts or a service")
+		}
+		if t.CSS == "" && t.Icons == "" && t.Base == "" {
+			return errors.New(`"theme" needs "css" or "icons"`)
+		}
+		if t.Background != "" && !themeColour.MatchString(t.Background) {
+			return errors.New(`"background" must be a colour such as #008080`)
+		}
+		if !slices.Contains([]string{"", "95", "xp", "7"}, t.StartMenu) {
+			return errors.New(`"startMenu" must be "95", "xp" or "7"`)
+		}
+		files = append(files, t.CSS, t.Icons, t.Title, t.Preview)
 	}
 	for _, f := range files {
 		if f != "" && (!fs.ValidPath(f) || path.Clean(f) == ".") {
@@ -148,11 +177,13 @@ func (m *Manifest) Check() error {
 	if !slices.Contains([]string{"", "admin", "all"}, m.Users) {
 		return errors.New(`"users" must be "admin" or "all"`)
 	}
-	if m.Users == "all" && m.Window == nil {
+	if m.Users == "all" && m.Window == nil && m.Theme == nil {
 		return errors.New(`only programs with a "window" can be for all users`)
 	}
 	return nil
 }
 
-// For reports whether a user may use the program. Terminals and the Viewer are for admins only.
-func (m *Manifest) For(u *User) bool { return u.IsAdmin() || m.Users == "all" && m.Window != nil }
+// For reports whether a user may use the program. Themes are for everyone; terminals and the Viewer are for admins only.
+func (m *Manifest) For(u *User) bool {
+	return u.IsAdmin() || m.Theme != nil || m.Users == "all" && m.Window != nil
+}

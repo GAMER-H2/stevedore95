@@ -19,7 +19,7 @@
   {#key top.id}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
     <div class="shade" onpointerdown={(e) => e.target === e.currentTarget && (e.preventDefault(), play('beep'))}>
-      <div class="box" role="alertdialog" aria-label={top.title} tabindex="-1" {@attach autofocus} onkeydown={(e) => key(e, top)}>
+      <div class="box dialog" role="alertdialog" aria-label={top.title} tabindex="-1" {@attach autofocus} onkeydown={(e) => key(e, top)}>
         <div class="title">{top.title}</div>
         <div class="main">
           <Icon name={top.icon} size={32} />
@@ -40,7 +40,7 @@
 <style>
   .shade { position: fixed; inset: 0; z-index: 90000; display: grid; place-items: center; }
   .box { width: max-content; min-width: 260px; max-width: min(440px, 96vw); padding: 3px; background: var(--face); box-shadow: var(--window); outline: 0; }
-  .title { padding: 2px 4px; background: var(--title); color: #fff; font-weight: 700; }
+  .title { padding: 2px 4px; background: var(--title); color: var(--title-text); font-weight: 700; }
   .main { display: flex; gap: 14px; padding: 14px 12px 6px; }
   .msg { white-space: pre-line; overflow-wrap: anywhere; max-height: 50vh; overflow: auto; padding-top: 4px; }
   .buttons { justify-content: center; padding: 10px; }

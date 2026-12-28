@@ -13,5 +13,5 @@
 <style>
   .drag { position: absolute; z-index: 90000; pointer-events: none; width: 82px; margin: 4px 0 0 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: .75; }
   .pic { position: relative; line-height: 0; } .plus { position: absolute; right: -6px; bottom: -4px; }
-  .name { max-width: 100%; padding: 1px 3px; background: var(--select); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name { max-width: 100%; padding: 1px 3px; background: var(--select); color: var(--select-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

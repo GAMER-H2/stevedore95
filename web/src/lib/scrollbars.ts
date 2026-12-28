@@ -153,10 +153,10 @@ class Bars {
       for (const [k, x] of Object.entries(v)) if (e.style.getPropertyValue(k) !== x) e.style.setProperty(k, x)
     }
     // A sunken edge goes around the bars as well.
-    const edge = css.boxShadow === 'none' ? 0 : 2
+    const edge = css.boxShadow === 'none' ? '0' : 'var(--edge)'
     set(frame, {
       left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`,
-      padding: `${edge}px`, 'box-shadow': css.boxShadow,
+      padding: edge, 'box-shadow': css.boxShadow, 'border-radius': css.borderRadius,
     })
     const show = (e: HTMLElement, on: boolean) => (on ? e.parentNode !== frame && frame.append(e) : e.remove())
     show(this.y.el, !!this.right)

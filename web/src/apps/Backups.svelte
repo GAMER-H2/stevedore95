@@ -93,5 +93,5 @@
 <style>
   .all { flex: 1; padding: 6px; } .panel { gap: 8px; } p { margin: 0; } .info p { margin-bottom: 4px; }
   .list-box { overflow: auto; padding: 2px; min-height: 80px; } .none { padding: 8px; }
-  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); border: 1px solid #000; }
+  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
 </style>

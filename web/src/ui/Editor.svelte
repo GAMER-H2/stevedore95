@@ -108,11 +108,11 @@
 <style>
   .editor { flex: 1; min-width: 0; min-height: 0; padding: 2px; display: flex; }
   .editor :global {
-    .cm-editor { flex: 1; min-width: 0; outline: 0; background: #fff; color: #000; }
-    .cm-scroller { font: 11px/15px var(--mono), monospace; overflow: auto; }
+    .cm-editor { flex: 1; min-width: 0; outline: 0; background: var(--field); color: var(--field-text); }
+    .cm-scroller { font: var(--mono-font-size)/15px var(--mono), monospace; overflow: auto; }
     .cm-content { user-select: text; -webkit-user-select: text; }
     .cm-content .cm-line { font: inherit; }
-    .cm-gutters { background: var(--face); color: #505050; border-right: 1px solid var(--shadow); }
+    .cm-gutters { background: var(--face); color: var(--muted); border-right: 1px solid var(--shadow); }
     .cm-activeLineGutter { background: #d4d4d4; color: #000; }
     .cm-activeLine { background: #0000000a; }
     .cm-foldGutter .cm-gutterElement { cursor: default; padding: 0 3px; }
@@ -120,13 +120,13 @@
     .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground { background: #a6caf0 !important; }
     .cm-selectionMatch { background: #ffff9980; }
     .cm-matchingBracket, .cm-editor.cm-focused .cm-matchingBracket { background: #c0c0c0; }
-    .cm-panels { background: var(--face); color: #000; } .cm-panels-top { border-bottom: 1px solid var(--shadow); }
-    .cm-gutters { font: 11px/15px var(--mono), monospace; }
+    .cm-panels { background: var(--face); color: var(--text); } .cm-panels-top { border-bottom: 1px solid var(--shadow); }
+    .cm-gutters { font: var(--mono-font-size)/15px var(--mono), monospace; }
     .cm-search { padding: 5px 22px 5px 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font: inherit; }
     .cm-search br { display: none; }
     .cm-search label { font-size: 11px; display: inline-flex; align-items: center; gap: 4px; margin: 0 4px 0 2px; }
-    .cm-search .cm-textfield { font: 11px/14px var(--ui), Arial, sans-serif; border: 0; border-radius: 0; background: #fff; margin: 0; width: 170px; }
-    .cm-search .cm-button { font: 11px/14px var(--ui), Arial, sans-serif; background: var(--face); border: 0; border-radius: 0; margin: 0; min-width: 0; padding: 3px 9px; }
+    .cm-search .cm-textfield { font: var(--font-size)/var(--line) var(--ui), Arial, sans-serif; border: 0; border-radius: 0; background: var(--field); margin: 0; width: 170px; }
+    .cm-search .cm-button { font: var(--font-size)/var(--line) var(--ui), Arial, sans-serif; background: var(--face); border: 0; border-radius: 0; margin: 0; min-width: 0; padding: 3px 9px; }
     .cm-search .cm-button:active { background: var(--face); }
     .cm-search button[name='close'] { min-width: 0; min-height: 0; width: 16px; height: 14px; padding: 0; top: 6px; right: 5px; font-size: 11px; line-height: 10px; background: var(--face); box-shadow: var(--raised); }
     .cm-searchMatch { background: #ffff00; } .cm-searchMatch-selected { background: #ff9632; }

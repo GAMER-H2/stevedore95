@@ -26,7 +26,7 @@
   }
 </script>
 
-<main>
+<main class="login">
   <form class="box" onsubmit={submit}>
     <div class="title">{session.setup ? t`Welcome to Stevedore95` : t`Log on to ${session.serverName || 'Stevedore95'}`}</div>
     <div class="main">
@@ -59,7 +59,7 @@
 <style>
   main { height: 100%; display: grid; place-items: center; }
   .box { width: min(460px, 100%); padding: 3px; background: var(--face); box-shadow: var(--window); }
-  .title { padding: 2px 4px; background: var(--title); color: #fff; font-weight: 700; }
+  .title { padding: 2px 4px; background: var(--title); color: var(--title-text); font-weight: 700; }
   .main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; padding: 14px 12px; }
   .grow { flex-basis: 220px; }
   code { overflow-wrap: anywhere; }

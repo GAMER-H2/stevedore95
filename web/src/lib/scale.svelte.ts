@@ -17,6 +17,8 @@ export const scale = $state({
   z: 1,
   /** The font for Chinese, Japanese and Korean. */
   east: '',
+  /** The taskbar, and the font of terminals, which depend on the theme. */
+  bar: 30, mono: { family: '', size: 11 },
   /** The page. */
   w: innerWidth, h: innerHeight,
 })
@@ -27,16 +29,18 @@ export const d = (n: number) => Math.round(n * scale.k)
 function drop(glyph: number) {
   const w = d(16), h = d(17), l = 1
   const gx = Math.floor((w - l - 7 * glyph) / 2), gy = Math.floor((h - l - 4 * glyph) / 2)
+  const css = getComputedStyle(document.documentElement), v = (n: string, or: string) => css.getPropertyValue(n).trim() || or
+  const face = v('--face', '#c0c0c0'), hi = v('--hi', '#fff'), text = v('--text', '#000')
   const box = (c: string, x: number, y: number, a: number, b: number) => `<path fill='${c}' d='M${x} ${y}h${a}v${b}h-${a}z'/>`
-  const art = box('#000', 0, 0, w, h) + box('#fff', 0, 0, w - l, h - l) + box('#808080', l, l, w - 2 * l, h - 2 * l) + box('#c0c0c0', l, l, w - 3 * l, h - 3 * l)
-    + `<path transform='translate(${gx} ${gy}) scale(${glyph})' d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/>`
+  const art = box(v('--dark', '#000'), 0, 0, w, h) + box(hi, 0, 0, w - l, h - l) + box(v('--shadow', '#808080'), l, l, w - 2 * l, h - 2 * l) + box(face, l, l, w - 3 * l, h - 3 * l)
+    + `<path fill='${text}' transform='translate(${gx} ${gy}) scale(${glyph})' d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/>`
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' shape-rendering='crispEdges'>${art}</svg>`)}")`
 }
 
 /** Firefox draws lines between pixels with zoom; Chromium does so with a transform. */
 const how = CSS.supports('-moz-appearance', 'none') ? 'transform' : 'zoom'
 
-function measure() {
+export function measure() {
   const ratio = devicePixelRatio || 1
   const { u, em } = fit(ratio, scale.size, matchMedia('(pointer: coarse)').matches)
   const line = lineOf(u), k = u / line, z = line / ratio, w = Math.ceil(innerWidth / z - 0.01), h = Math.ceil(innerHeight / z - 0.01)
@@ -46,8 +50,8 @@ function measure() {
   const signs = language === 'wingdings' ? `'W95 Wingdings ${em}', ` : ''
   const vars = {
     '--web': signs || ' ',
-    '--plain': `'W95 ${em}', ${scale.east}`, '--mono': `'W95 Mono ${em}', ${scale.east}`,
-    '--ui': `${signs}'W95 ${em}', ${scale.east}`,
+    '--plain': `var(--font, 'W95 ${em}'), ${scale.east}`, '--mono': `var(--font-mono, 'W95 Mono ${em}'), ${scale.east}`,
+    '--ui': `${signs}var(--font, 'W95 ${em}'), ${scale.east}`,
     '--k': k, '--glyph': glyph, '--vh': `${h}px`, '--drop': drop(glyph),
   }
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, String(v))
@@ -57,6 +61,12 @@ function measure() {
   // The page has no fixed relation to the browser's width any more, so media queries can't be used for this.
   for (const n of [420, 480, 560, 620, 760]) root.classList.toggle(`w${n}`, w / k <= n)
   for (const n of [450, 700]) root.classList.toggle(`h${n}`, h / k <= n)
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position: absolute; visibility: hidden; height: var(--taskbar); font: var(--mono-font-size)/1 var(--mono)'
+  app.append(probe)
+  const seen = getComputedStyle(probe)
+  Object.assign(scale, { bar: probe.offsetHeight || d(30), mono: { family: seen.fontFamily, size: parseFloat(seen.fontSize) || d(11) } })
+  probe.remove()
 }
 
 export function setSize(size: number) {

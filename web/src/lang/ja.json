@@ -1173,7 +1173,6 @@
   "Opens its own windows in the Viewer": "ビューアーで独自のウィンドウを開きます",
   "Runs in a terminal window": "ターミナル ウィンドウで実行されます",
   "Has a window on this desktop": "このデスクトップにウィンドウがあります",
-  "Type the address of a program for Stevedore95, or its folder on this server, and it will be installed for you.": "Stevedore95 用プログラムのアドレス、またはこのサーバー上のフォルダーを入力すると、インストールされます。",
   "Open:": "名前:",
   "Getting the program...": "プログラムを取得しています...",
   "By {0}": "作成者: {0}",
@@ -1343,7 +1342,19 @@
   "What to do next:": "次に行うこと:",
   "Add people": "ユーザーの追加",
   "Don't show this wizard again": "今後このウィザードを表示しない",
-  "Skip >": "スキップ >"
+  "Skip >": "スキップ >",
+  "Theme": "テーマ",
+  "Use the theme {0} now?": "テーマ {0} を今すぐ使いますか?",
+  "Adds a look for the desktop, which every user can pick in Settings > Theme": "デスクトップの外観を追加します。各ユーザーが [設定] > [テーマ] で選べます",
+  "Type the address of a program or theme for Stevedore95, or its folder on this server, and it will be installed for you.": "Stevedore95 用のプログラムまたはテーマのアドレスか、このサーバー上のフォルダーを入力すると、インストールされます。",
+  "Themes only have styles and pictures. They can't run anything on the server, or load anything from the internet.": "テーマにはスタイルと画像だけが含まれます。サーバーで何かを実行したり、インターネットから読み込んだりすることはできません。",
+  "The themes use DejaVu Sans, and Selawik by Microsoft (SIL OFL 1.1), where Tahoma and Segoe UI aren't installed. All their icons were drawn for Stevedore95.": "テーマでは、Tahoma や Segoe UI がない場合に DejaVu Sans と Microsoft の Selawik (SIL OFL 1.1) を使います。アイコンはすべて Stevedore95 のために描かれました。",
+  "The look Stevedore95 was made for.": "Stevedore95 の本来の外観です。",
+  "Remove the theme {0}? Everyone who uses it gets Windows 95 back.": "テーマ {0} を削除しますか? 使っている人の表示は Windows 95 に戻ります。",
+  "Remove Theme": "テーマの削除",
+  "Install theme...": "テーマのインストール...",
+  "All Programs": "すべてのプログラム",
+  "Search programs and files": "プログラムとファイルの検索"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",
@@ -1888,6 +1899,16 @@
   "this Wi-Fi card can't be set up here": "この Wi-Fi カードはここでは設定できません",
   "Setting up the server": "サーバーをセットアップしています",
   "Connecting to the network": "ネットワークに接続しています",
-  "Connecting to Wi-Fi": "Wi-Fi に接続しています"
+  "Connecting to Wi-Fi": "Wi-Fi に接続しています",
+  "{0} is the ID of a theme that comes with Stevedore95; it needs another one": "{0} は Stevedore95 に付属するテーマの ID です。別の ID が必要です",
+  "\"base\" must be one of the themes that come with Stevedore95: {0}": "\"base\" は Stevedore95 に付属するテーマのいずれかでなければなりません: {0}",
+  "{0} isn't a picture (SVG, PNG, WebP, JPEG or GIF)": "{0} は画像 (SVG、PNG、WebP、JPEG、GIF) ではありません",
+  "the folder {0} is missing in the theme": "テーマにフォルダー {0} がありません",
+  "this theme isn't installed": "このテーマはインストールされていません",
+  "it needs exactly one of \"window\", \"terminal\", \"graphical\" and \"theme\"": "\"window\"、\"terminal\"、\"graphical\"、\"theme\" のうち 1 つだけが必要です",
+  "a theme can't have packages, scripts or a service": "テーマにパッケージ、スクリプト、サービスを含めることはできません",
+  "\"background\" must be a colour such as #008080": "\"background\" は #008080 のような色でなければなりません",
+  "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" は \"95\"、\"xp\"、\"7\" のいずれかでなければなりません",
+  "unknown theme": "不明なテーマです"
  }
 }

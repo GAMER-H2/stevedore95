@@ -3,8 +3,9 @@
   import type { Component } from 'svelte'
   import { d, scale } from '../lib/scale.svelte'
   import { server } from '../lib/state.svelte'
+  import { theme } from '../lib/theme.svelte'
   import { layout, moveEdge, type Rect } from '../lib/tiling'
-  import { close, focus, minimise, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
+  import { close, focus, minimise, reframe, swapTiles, tileOf, wm, type Win } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
 
@@ -12,6 +13,14 @@
   const active = $derived(wm.active === win.id)
 
   const tile = $derived(tileOf(win))
+  let box = $state<HTMLElement>()
+  let inner = $state<HTMLElement>()
+  // A theme can have a wider frame or a higher title. The contents keep their room.
+  $effect(() => {
+    void [theme.stamp, scale.k]
+    if (win.max || win.min || !box || !inner) return
+    reframe(box.offsetWidth - inner.offsetWidth, box.offsetHeight - inner.offsetHeight)
+  })
   const rect = $derived(tile ?? win)
   const whole = Math.round // so that the contents stay sharp
   const outline = $derived(server.settings?.windowDrag !== 'full')
@@ -125,7 +134,7 @@
 </script>
 
 <div
-  class={['window', { max: win.max }]} data-win={win.id} role="dialog" aria-label={win.title} tabindex="-1"
+  bind:this={box} class={['window', { max: win.max, active, fixed: win.fixed }]} data-win={win.id} role="dialog" aria-label={win.title} tabindex="-1"
   style:display={win.min ? 'none' : 'flex'} style:z-index={shift ? 3e6 : tile && !win.max ? win.z : win.z + 1e6}
   style:translate={shift ? `${shift[0]}px ${shift[1]}px` : null}
   style:left="{whole(rect.x)}px" style:top="{whole(rect.y)}px" style:width="{whole(rect.w)}px" style:height="{whole(rect.h)}px"
@@ -135,9 +144,9 @@
   <div class={['title', { active }]} onpointerdown={drag} ondblclick={(e) => !win.fixed && !(e.target as HTMLElement).closest('button') && (win.max = !win.max)}>
     {#if win.image}<AppIcon src={win.image} size={16} />{:else}<Icon name={win.icon} />{/if}
     <span>{win.title}</span>
-    <button aria-label={t`Minimise`} onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
+    <button class="min" aria-label={t`Minimise`} onclick={() => minimise(win)}><svg class="px" width="6" height="7"><path d="M0 5h6v2H0z" /></svg></button>
     {#if !win.fixed}
-      <button aria-label={win.max ? t`Restore` : t`Maximise`} onclick={() => (win.max = !win.max)}>
+      <button class={win.max ? 'restore' : 'big'} aria-label={win.max ? t`Restore` : t`Maximise`} onclick={() => (win.max = !win.max)}>
         {#if win.max}
           <svg class="px" width="8" height="9"><path fill-rule="evenodd" d="M2 0h6v6H6v3H0V3h2zM3 2v1h3v2h1V2zM1 5v3h4V5z" /></svg>
         {:else}
@@ -147,7 +156,7 @@
     {/if}
     <button class="x" aria-label={t`Close`} onclick={() => close(win)}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></button>
   </div>
-  <div class="content"><Content {win} {...win.props} /></div>
+  <div class="content" bind:this={inner}><Content {win} {...win.props} /></div>
   {#if !win.fixed && !win.max}
     {#each ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as dir (dir)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -160,7 +169,7 @@
   .window { position: absolute; flex-direction: column; padding: 3px; background: var(--face); box-shadow: var(--window); outline: 0; }
   .window.max { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; }
   .title { display: flex; align-items: center; gap: 3px; height: 18px; padding: 0 2px; flex: none; background: var(--shadow); color: var(--face); font-weight: 700; touch-action: none; }
-  .title.active { background: var(--title); color: #fff; }
+  .title.active { background: var(--title); color: var(--title-text); }
   .title span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .title button { min-width: 0; min-height: 0; width: 16px; height: 14px; padding: 0; }
   .title button:active { padding: 1px 0 0 1px; }

@@ -47,7 +47,7 @@
   }
 
   // The terminal measures in browser pixels, so it is kept out of the page's own scaling.
-  const font = () => ({ fontFamily: `"W95 Mono ${scale.em}", ${scale.east}, "DejaVu Sans Mono", Menlo, Consolas, monospace`, fontSize: 11 * scale.k * scale.z })
+  const font = () => ({ fontFamily: `${scale.mono.family}, "DejaVu Sans Mono", Menlo, Consolas, monospace`, fontSize: scale.mono.size * scale.z })
   /** Letters are measured once, so their font has to be there. */
   const loaded = (f: ReturnType<typeof font>) => Promise.all(['', 'bold '].map((w) => document.fonts.load(`${w}${f.fontSize}px ${f.fontFamily}`, 'W█'))).catch(() => {})
 

@@ -122,5 +122,5 @@
 
 <style>
   .body { gap: 8px; } p { margin: 0; } .list-box { overflow: auto; padding: 2px; min-height: 60px; } .none { padding: 8px; } .form { gap: 4px 10px; }
-  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); border: 1px solid #000; } .mini { min-width: 0; min-height: 0; padding: 1px 6px; }
+  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); } .mini { min-width: 0; min-height: 0; padding: 1px 6px; }
 </style>

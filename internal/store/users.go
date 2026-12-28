@@ -21,6 +21,7 @@ const (
 // Prefs are personal to each user.
 type Prefs struct {
 	HideNonWeb   bool   `json:"hideNonWeb"`
+	Theme        string `json:"theme"` // the ID of a theme; empty is Windows 95
 	Background   string `json:"background"`
 	Pattern      string `json:"pattern"`
 	Clock24      bool   `json:"clock24"`
@@ -106,6 +107,9 @@ func (p Prefs) Fill() Prefs {
 
 // Check refuses values the desktop couldn't use.
 func (p Prefs) Check() error {
+	if p.Theme != "" && !programID.MatchString(p.Theme) {
+		return errors.New("unknown theme")
+	}
 	if p.WindowDrag != "outline" && p.WindowDrag != "full" {
 		return errors.New("unknown way of moving windows")
 	}

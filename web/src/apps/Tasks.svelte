@@ -114,5 +114,5 @@
   .sheet { flex: 1; min-height: 0; padding: 8px; display: flex; flex-direction: column; }
   .scroll { flex: 1; min-height: 0; overflow: auto; padding: 2px; }
   .num { text-align: right !important; font-variant-numeric: tabular-nums; }
-  .pname { max-width: 150px; } .cmd { max-width: 340px; } .pname, .cmd { overflow: hidden; text-overflow: ellipsis; }
+  .pname { max-width: 150px; } .cmd { width: 100%; min-width: 120px; max-width: 120px; } .pname, .cmd { overflow: hidden; text-overflow: ellipsis; }
 </style>

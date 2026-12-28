@@ -72,5 +72,5 @@
   .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; unicode-bidi: plaintext; }
   .list { flex: 1; min-height: 0; overflow: auto; padding: 3px; } .list p { padding: 4px; }
   .list button, .list button:not(:disabled):active { width: 100%; min-height: 18px; justify-content: flex-start; padding: 1px 4px; background: none; box-shadow: none; }
-  .list button.sel { background: var(--select); color: #fff; } .list span { overflow: hidden; text-overflow: ellipsis; }
+  .list button.sel { background: var(--select); color: var(--select-text); } .list span { overflow: hidden; text-overflow: ellipsis; }
 </style>

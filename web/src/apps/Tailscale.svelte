@@ -129,8 +129,8 @@
 
 <style>
   .gap { margin: 10px 0 8px; } .end { margin: 10px 0 0; } .check + .check, .wait + .check { margin-top: 8px; }
-  .wait { margin: 6px 0 0 19px; padding: 6px; background: var(--tip); border: 1px solid #000; }
-  .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
+  .wait { margin: 6px 0 0 19px; padding: 6px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
+  .note { padding: 6px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
   .address { margin: 8px 0 0; overflow-wrap: anywhere; }
-  .btn { color: #000; text-decoration: none; } .form > a, .form > span { overflow-wrap: anywhere; min-width: 0; }
+  .btn { color: var(--text); text-decoration: none; } .form > a, .form > span { overflow-wrap: anywhere; min-width: 0; }
 </style>

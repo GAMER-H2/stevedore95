@@ -213,15 +213,15 @@
 
 <style>
   .wizard { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px; }
-  .art { width: 120px; flex: none; background: #008080; box-shadow: var(--sunken); display: grid; place-items: center; }
+  .art { width: 120px; flex: none; background: var(--art); box-shadow: var(--sunken); display: grid; place-items: center; }
   .page { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; } .page > :global(p) { margin: 0; }
   .page > :global(*) { flex-shrink: 0; } .page > .grow { flex: 1 0 90px; min-height: 90px; }
   .big { font-size: 1.35em; }
   .list, .jobs { overflow: auto; padding: 6px; } .list > div { display: flex; gap: 6px; align-items: center; margin-bottom: 4px; } .list p { margin: 0; }
-  .done { color: #505050; } .mark { flex: none; width: 13px; height: 13px; display: grid; place-items: center; } .mark svg { width: 7px; height: 7px; fill: #008000; } .mark i { width: 5px; height: 5px; background: var(--title); }
-  .jobs > label { align-items: flex-start; margin-bottom: 7px; } .dim { color: #505050; } .name { margin: -2px 0 8px 19px; } .name input { width: 180px; }
+  .done { color: var(--muted); } .mark { flex: none; width: 13px; height: 13px; display: grid; place-items: center; } .mark svg { width: 7px; height: 7px; fill: #008000; } .mark i { width: 5px; height: 5px; background: var(--title); }
+  .jobs > label { align-items: flex-start; margin-bottom: 7px; } .dim { color: var(--muted); } .name { margin: -2px 0 8px 19px; } .name input { width: 180px; }
   .ok { display: flex; gap: 10px; align-items: center; }
-  .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
+  .note { padding: 6px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
   .more { display: flex; flex-wrap: wrap; gap: 6px; }
   .foot { padding: 0 12px 12px; } .foot .check { min-width: 0; }
   :global(.w480) .art { display: none; }

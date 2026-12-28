@@ -35,7 +35,7 @@ export interface Win {
 const defaults: Record<AppName, { title: string; icon: IconName; w: number; h: number; fixed?: boolean }> = {
   explorer: { title: t`My Computer`, icon: 'computer', w: 720, h: 480 },
   terminal: { title: t`Terminal`, icon: 'terminal', w: 680, h: 420 },
-  settings: { title: t`Settings`, icon: 'settings', w: 724, h: 600 },
+  settings: { title: t`Settings`, icon: 'settings', w: 800, h: 600 },
   browser: { title: t`Internet Explorer`, icon: 'ie', w: 860, h: 600 },
   notepad: { title: t`Notepad`, icon: 'notepad', w: 700, h: 500 },
   viewer: { title: t`Preview`, icon: 'picture', w: 720, h: 540 },
@@ -79,7 +79,9 @@ export const wm = $state({
   tiling: false,
   tree: null as Tree | null,
   /** The desktop without the taskbar. */
-  area: { x: 0, y: 0, w: scale.w, h: scale.h - px(30) } as Rect,
+  area: { x: 0, y: 0, w: scale.w, h: scale.h - scale.bar } as Rect,
+  /** How much the frame of a window is larger than that of Windows 95, which all sizes were made for. */
+  extra: [0, 0] as [number, number],
   /** The outline shown while a window is moved or resized. */
   ghost: null as Rect | null,
 })
@@ -98,7 +100,7 @@ type Over = Partial<Pick<Win, 'title' | 'icon' | 'image' | 'w' | 'h' | 'fixed'>>
 export function open(app: AppName, props: Record<string, any> = {}, over: Over = {}): Win {
   const d = { ...defaults[app], ...over }
   const { w: vw, h: vh } = wm.area
-  const w = Math.min(px(d.w), vw), h = Math.min(px(d.h), vh)
+  const w = Math.min(px(d.w) + wm.extra[0], vw), h = Math.min(px(d.h) + wm.extra[1], vh)
   const step = (wm.windows.length % 8) * px(24)
   wm.windows.push({
     id: nextId++, app, title: d.title, icon: d.icon, image: d.image, props, w, h, z: 0, min: false,
@@ -146,9 +148,24 @@ export function focus(w: Win) {
   wm.active = w.id
 }
 
+/** Says how large the frame of a window is now. */
+export function reframe(w: number, h: number) {
+  const now: [number, number] = [w - px(6), h - px(25)], [dw, dh] = [now[0] - wm.extra[0], now[1] - wm.extra[1]]
+  if (!dw && !dh) return
+  wm.extra = now
+  for (const x of wm.windows) Object.assign(x, { w: Math.min(x.w + dw, wm.area.w), h: Math.min(x.h + dh, wm.area.h), before: undefined })
+  keepInside()
+}
+/** Sets the size of a window as if it had the frame of Windows 95. */
+export function sizeTo(x: Win, w: number | undefined, h: number) {
+  if (w) x.w = Math.min(wm.area.w, px(w) + wm.extra[0])
+  x.h = Math.min(wm.area.h, px(h) + wm.extra[1])
+}
+
 /** After the desktop changed: no window may be out of reach. With grow, the size of everything changed, and windows also have to fit. */
 export function keepInside(grow?: number) {
   const a = wm.area
+  if (grow) wm.extra = [Math.round(wm.extra[0] * grow), Math.round(wm.extra[1] * grow)]
   for (const w of wm.windows) {
     if (grow) for (const s of ['x', 'y', 'w', 'h'] as const) w[s] = Math.round(w[s] * grow)
     if (grow) Object.assign(w, { w: Math.min(w.w, a.w), h: Math.min(w.h, a.h), before: undefined })
@@ -164,14 +181,14 @@ const lasting = new Set<AppName>(['explorer', 'terminal', 'settings', 'browser',
 export function snapshot() {
   const windows = wm.windows.filter((w) => lasting.has(w.app) && w.props.kind !== 'upgrade')
   return {
-    active: wm.active, tiling: wm.tiling, tree: wm.tree,
+    active: wm.active, tiling: wm.tiling, tree: wm.tree, extra: wm.extra,
     // Titles that belong to the program are left out, as the language may change.
     windows: windows.map(({ beforeClose, nav, keep, title, props, ...w }) => ({ ...w, props: keep?.() ?? props, title: title === defaults[w.app].title ? undefined : title })),
   }
 }
 export function reopen(s: ReturnType<typeof snapshot>) {
   wm.windows = s.windows.filter((w) => defaults[w.app]).map((w) => ({ ...w, title: w.title ?? defaults[w.app].title }))
-  Object.assign(wm, { tiling: s.tiling, tree: s.tree, active: s.active })
+  Object.assign(wm, { tiling: s.tiling, tree: s.tree, active: s.active, extra: s.extra ?? [0, 0] })
   nextId = Math.max(0, ...wm.windows.map((w) => w.id)) + 1
   topZ = Math.max(0, ...wm.windows.map((w) => w.z)) + 1
   retile()

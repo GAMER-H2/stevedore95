@@ -127,10 +127,10 @@
 
 <style>
   .wizard { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px; }
-  .art { width: 120px; flex: none; background: #008080; box-shadow: var(--sunken); display: grid; place-items: center; }
+  .art { width: 120px; flex: none; background: var(--art); box-shadow: var(--sunken); display: grid; place-items: center; }
   .page { flex: 1; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; } .page p { margin: 0; }
   .disks { min-height: 90px; overflow: auto; padding: 5px; } .disks label, .disks p { margin-bottom: 5px; }
   .option { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
-  .note { padding: 6px; background: var(--tip); border: 1px solid #000; } ul { margin: 4px 0 0; padding-left: 18px; }
+  .note { padding: 6px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); } ul { margin: 4px 0 0; padding-left: 18px; }
   :global(.w480) .art { display: none; }
 </style>

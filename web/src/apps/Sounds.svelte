@@ -95,5 +95,5 @@
   .cols { display: flex; gap: 8px; } .side { gap: 5px; }
   .files { flex: 1; min-width: 0; height: 92px; overflow: auto; padding: 2px; } .files p { padding: 4px; margin: 0; }
   .files button, .files button:not(:disabled):active { display: block; width: 100%; min-height: 16px; padding: 1px 4px; text-align: left; background: none; box-shadow: none; overflow: hidden; text-overflow: ellipsis; }
-  .files button.sel { background: var(--select); color: #fff; }
+  .files button.sel { background: var(--select); color: var(--select-text); }
 </style>

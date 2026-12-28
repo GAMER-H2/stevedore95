@@ -5,6 +5,7 @@
 package programs
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/themes"
 )
 
 type Service struct {
@@ -88,8 +90,13 @@ func (s *Service) Look(ctx context.Context, source string) (*Look, error) {
 	if err != nil {
 		return nil, err
 	}
+	if themes.Builtin(m.ID) {
+		return nil, fmt.Errorf("%s is the ID of a theme that comes with Stevedore95; it needs another one", m.ID)
+	}
 	out := &Look{Token: token, Manifest: m, Source: source, Scripts: scripts, Account: "root"}
-	if !m.Root {
+	if m.Theme != nil {
+		out.Account = "" // nothing runs
+	} else if !m.Root {
 		a, err := s.account(false)
 		if err != nil {
 			return nil, err
@@ -130,6 +137,20 @@ func Inspect(dir string) (store.Manifest, []Script, error) {
 	need := []string{m.Icon, m.Install, m.Uninstall}
 	if m.Window != nil {
 		need = append(need, m.Window.Page)
+	}
+	if t := m.Theme; t != nil {
+		if t.Base != "" && !themes.Builtin(t.Base) {
+			return m, nil, fmt.Errorf("\"base\" must be one of the themes that come with Stevedore95: %s", strings.Join(themes.IDs, ", "))
+		}
+		for _, f := range []string{t.CSS, t.Title, t.Preview} {
+			if f != "" && !strings.HasSuffix(f, ".css") && !themes.Picture(f) {
+				return m, nil, fmt.Errorf("%s isn't a picture (SVG, PNG, WebP, JPEG or GIF)", f)
+			}
+		}
+		need = append(need, t.CSS, t.Title, t.Preview)
+		if st, err := root.Stat(cmp.Or(t.Icons, ".")); err != nil || !st.IsDir() {
+			return m, nil, fmt.Errorf("the folder %s is missing in the theme", t.Icons)
+		}
 	}
 	for _, f := range need {
 		if f == "" {
@@ -294,7 +315,7 @@ func (s *Service) Remove(ctx context.Context, w io.Writer, id string, data bool)
 		return err
 	}
 	dirs := []string{"app", "app.old", "run"}
-	if data {
+	if data || p.Theme != nil {
 		dirs = append(dirs, "data")
 		for _, f := range s.saved(id) {
 			os.Remove(f)
@@ -320,6 +341,9 @@ func (s *Service) File(p store.Program, name string) (*os.File, error) {
 	defer root.Close()
 	return root.Open(name)
 }
+
+// Files opens the folder of a theme. Links can't lead out of it. Close it after use.
+func (s *Service) Files(id string) (*os.Root, error) { return os.OpenRoot(s.app(id)) }
 
 // Icon returns the picture of a program.
 func (s *Service) Icon(id string) ([]byte, error) {

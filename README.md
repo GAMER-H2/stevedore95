@@ -22,6 +22,7 @@ A web desktop for a home server, styled like Windows 95. It runs directly on Lin
 - **System sounds:** bring your own files. Add them in Settings > Sounds, or run `sudo stevedore95 -sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events automatically.
 - **Calendar:** click the clock for the month or the whole year, with the time in another time zone next to the server's.
 - **Programs from others:** give Program Installer the address of a program and it is added to the Start menu. [Making one](docs/programs.md) takes a folder with a page or a command, and a small file that describes it.
+- **Themes:** Windows 95, Windows XP and Windows 7 Aero, each with its own windows, Start menu, icons and fonts. Every user picks one in Settings > Theme. Admins can install more by their address, and [making one](docs/themes.md) takes a style sheet and, if you like, some icons.
 - **Minesweeper**, with best times shared between users.
 
 Each app is a normal folder with a `compose.yaml` and `.env`, in `/opt/stacks` by default. That is also where Dockge keeps them, so existing Dockge stacks appear by themselves and both programs can be used side by side. Names, icons and ports in compose files from CasaOS are understood too.
@@ -103,6 +104,7 @@ Copying from a program to your computer needs a key press or a click right after
     stevedore95 run gimp               # shows a graphical program on the desktop
     stevedore95 viewer                 # the graphical programs that are open
     stevedore95 programs               # also: programs install|update|remove, and new to make one
+    stevedore95 themes                 # the same for themes
     stevedore95 logs -f
     sudo stevedore95 doctor            # looks for common problems
 
@@ -182,6 +184,8 @@ Stevedore95 runs Samba with its own settings and doesn't touch `/etc/samba`. If 
 | `web` | the desktop (Svelte) |
 | `catalog` | store apps, one compose file each |
 | `docs/programs.md`, `examples/programs` | how others can add programs to the desktop |
+| `docs/themes.md`, `examples/themes` | how others can make themes |
+| `themes` | the built-in themes; their icons and fonts are made by `scripts/themes` |
 
 The pixel fonts in `web/src/ui/fonts` are made by `scripts/fonts/make.py` and `more.py`; the top of those files says how to run them.
 

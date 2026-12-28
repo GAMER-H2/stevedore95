@@ -158,7 +158,7 @@
   section { display: flex; gap: 10px; padding: 8px 2px; }
   .volume { padding: 5px 0 0; }
   .bar { margin: 4px 0 3px; max-width: 360px; }
-  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); border: 1px solid #000; margin: 6px 0; }
+  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); margin: 6px 0; }
   .mini { min-width: 0; min-height: 0; padding: 0 6px; }
   .bad { color: #c00000; margin: 3px 0; }
   ul { margin: 4px 0 0; padding-left: 18px; } p { padding: 4px 0; }

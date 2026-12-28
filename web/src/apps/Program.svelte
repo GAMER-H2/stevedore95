@@ -8,6 +8,7 @@
   import { nameOf } from '../lib/programs'
   import { d, scale } from '../lib/scale.svelte'
   import { session } from '../lib/session.svelte'
+  import { theme } from '../lib/theme.svelte'
   import { onKey } from '../lib/shortcuts.svelte'
   import { server } from '../lib/state.svelte'
   import { icons, type IconName } from '../ui/icons'
@@ -32,7 +33,7 @@
   const calls: Record<string, (...a: any[]) => unknown> = {
     hello: () => {
       ready = true
-      say({ look: look(scale, code) })
+      say({ look: look(scale, code, theme.css) })
       return { id, name: program ? nameOf(program) : id, version: program?.version, language: code, locale: locale ?? languages[code]?.locale, user: session.user?.name, admin: session.user?.role !== 'user' }
     },
     title: (text) => void (win.title = String(text).slice(0, 200)),
@@ -92,8 +93,8 @@
   })
   const dialogOpen = () => !!document.querySelector('[role=alertdialog], .dialog')
   $effect(() => {
-    void [scale.k, scale.em]
-    if (ready) say({ look: look(scale, code) })
+    void [scale.k, scale.em, theme.stamp]
+    if (ready) say({ look: look(scale, code, theme.css) })
   })
   $effect(() => {
     if (wm.active === win.id && url) frame?.focus()

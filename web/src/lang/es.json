@@ -1173,7 +1173,6 @@
   "Opens its own windows in the Viewer": "Abre sus propias ventanas en el Visor",
   "Runs in a terminal window": "Se ejecuta en una ventana de terminal",
   "Has a window on this desktop": "Tiene una ventana en este escritorio",
-  "Type the address of a program for Stevedore95, or its folder on this server, and it will be installed for you.": "Escriba la dirección de un programa para Stevedore95, o su carpeta en este servidor, y se instalará.",
   "Open:": "Abrir:",
   "Getting the program...": "Obteniendo el programa...",
   "By {0}": "De {0}",
@@ -1343,7 +1342,19 @@
   "What to do next:": "Qué hacer a continuación:",
   "Add people": "Añadir personas",
   "Don't show this wizard again": "No volver a mostrar este asistente",
-  "Skip >": "Omitir >"
+  "Skip >": "Omitir >",
+  "Theme": "Tema",
+  "Use the theme {0} now?": "¿Usar ahora el tema {0}?",
+  "Adds a look for the desktop, which every user can pick in Settings > Theme": "Añade un aspecto para el escritorio, que cada usuario puede elegir en Configuración > Tema",
+  "Type the address of a program or theme for Stevedore95, or its folder on this server, and it will be installed for you.": "Escriba la dirección de un programa o tema para Stevedore95, o su carpeta en este servidor, y se instalará.",
+  "Themes only have styles and pictures. They can't run anything on the server, or load anything from the internet.": "Los temas solo tienen estilos e imágenes. No pueden ejecutar nada en el servidor ni cargar nada de Internet.",
+  "The themes use DejaVu Sans, and Selawik by Microsoft (SIL OFL 1.1), where Tahoma and Segoe UI aren't installed. All their icons were drawn for Stevedore95.": "Los temas usan DejaVu Sans y Selawik de Microsoft (SIL OFL 1.1) donde Tahoma y Segoe UI no están instaladas. Todos sus iconos se dibujaron para Stevedore95.",
+  "The look Stevedore95 was made for.": "El aspecto para el que se creó Stevedore95.",
+  "Remove the theme {0}? Everyone who uses it gets Windows 95 back.": "¿Quitar el tema {0}? Quienes lo usen volverán a Windows 95.",
+  "Remove Theme": "Quitar tema",
+  "Install theme...": "Instalar tema...",
+  "All Programs": "Todos los programas",
+  "Search programs and files": "Buscar programas y archivos"
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",
@@ -1888,6 +1899,16 @@
   "this Wi-Fi card can't be set up here": "esta tarjeta Wi-Fi no se puede configurar aquí",
   "Setting up the server": "Configurando el servidor",
   "Connecting to the network": "Conectando a la red",
-  "Connecting to Wi-Fi": "Conectando a la red Wi-Fi"
+  "Connecting to Wi-Fi": "Conectando a la red Wi-Fi",
+  "{0} is the ID of a theme that comes with Stevedore95; it needs another one": "{0} es el ID de un tema incluido en Stevedore95; necesita otro",
+  "\"base\" must be one of the themes that come with Stevedore95: {0}": "\"base\" debe ser uno de los temas incluidos en Stevedore95: {0}",
+  "{0} isn't a picture (SVG, PNG, WebP, JPEG or GIF)": "{0} no es una imagen (SVG, PNG, WebP, JPEG o GIF)",
+  "the folder {0} is missing in the theme": "falta la carpeta {0} en el tema",
+  "this theme isn't installed": "este tema no está instalado",
+  "it needs exactly one of \"window\", \"terminal\", \"graphical\" and \"theme\"": "necesita exactamente uno de \"window\", \"terminal\", \"graphical\" y \"theme\"",
+  "a theme can't have packages, scripts or a service": "un tema no puede tener paquetes, scripts ni un servicio",
+  "\"background\" must be a colour such as #008080": "\"background\" debe ser un color como #008080",
+  "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" debe ser \"95\", \"xp\" o \"7\"",
+  "unknown theme": "tema desconocido"
  }
 }

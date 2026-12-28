@@ -23,6 +23,7 @@
   "Keeps track of artists and organises your music collection.": "Keeps track of artists and organizes your music collection.",
   "Keeps track of films and organises your collection.": "Keeps track of movies and organizes your collection.",
   "Lets family and friends request films and shows for your Jellyfin or Plex server.": "Lets family and friends request movies and shows for your Jellyfin or Plex server.",
-  "Keeps track of TV series and organises the episodes you collect.": "Keeps track of TV shows and organizes the episodes you collect."
+  "Keeps track of TV series and organises the episodes you collect.": "Keeps track of TV shows and organizes the episodes you collect.",
+  "\"background\" must be a colour such as #008080": "\"background\" must be a color such as #008080"
  }
 }

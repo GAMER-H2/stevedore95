@@ -50,6 +50,7 @@
   import type { Container, FileEntry } from '../lib/types'
   import { dropped } from '../lib/upload'
   import { play, preload } from '../lib/sounds.svelte'
+  import { useTheme } from '../lib/theme.svelte'
   import { d, scale } from '../lib/scale.svelte'
   import { restore, speak } from '../lib/reload'
   import { onKey } from '../lib/shortcuts.svelte'
@@ -99,7 +100,7 @@
     return `${s.power.action === 'reboot' ? t`The server will restart at ${at}.` : t`The server will shut down at ${at}.`} ${t`Save your work. To stop it, run "sudo shutdown -c" in a terminal.`}`
   })
   const cols = $derived(Math.max(1, Math.floor(width / CW)))
-  const rows = $derived(Math.max(1, Math.floor((height - d(30)) / CH)))
+  const rows = $derived(Math.max(1, Math.floor((height - scale.bar) / CH)))
   const cells = $derived(layout(items.map((i) => i.id), server.positions, cols, rows))
 
   const cellAt = (dx: number, dy: number): Cell => [Math.round(dx / CW), Math.round(dy / CH)]
@@ -191,7 +192,7 @@
     if (changes.n && untrack(() => changes.dirs.includes(desk.path))) void loadDesk()
   })
   $effect(() => {
-    wm.area = { x: 0, y: 0, w: width, h: height - d(30) }
+    wm.area = { x: 0, y: 0, w: width, h: height - scale.bar }
     untrack(keepInside)
   })
   let k = scale.k
@@ -210,6 +211,9 @@
     const n = server.stats?.alerts ?? 0
     if (n > alerts) play('warning')
     alerts = n
+  })
+  $effect(() => {
+    if (server.settings) useTheme(server.settings.theme)
   })
   $effect(() => preload(server.settings?.sounds ?? null))
   $effect(() => {
@@ -310,7 +314,7 @@
   .windows { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
   .windows > :global(.window) { pointer-events: auto; }
   .ghost { position: absolute; z-index: 4000000; pointer-events: none; padding: 4px; background: repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 2px 2px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-  .icon, .icon:not(:disabled):active { position: absolute; width: 82px; min-width: 0; height: 84px; padding: 8px 4px 0; flex-direction: column; justify-content: flex-start; gap: 5px; background: none; box-shadow: none; color: #fff; touch-action: none; }
+  .icon, .icon:not(:disabled):active { position: absolute; width: 82px; min-width: 0; height: 84px; padding: 8px 4px 0; flex-direction: column; justify-content: flex-start; gap: 5px; background: none; box-shadow: none; color: var(--desk-text); touch-action: none; }
   .icon:focus-visible { outline: 0; }
   .pic { position: relative; width: 32px; height: 32px; }
   .label { max-width: 100%; padding: 1px 3px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -321,6 +325,6 @@
   .arrow { position: absolute; left: 0; bottom: 0; line-height: 0; }
   .badge { position: absolute; right: -5px; bottom: -3px; line-height: 0; }
   .stop { width: 9px; height: 9px; background: #c00000; border: 1px solid #fff; }
-  .notice { position: absolute; right: 10px; bottom: 10px; max-width: 340px; padding: 6px 8px; background: var(--tip); border: 1px solid #000; }
-  .offline { position: fixed; top: 10px; left: 50%; translate: -50%; z-index: 95000; padding: 6px 10px; background: var(--tip); border: 1px solid #000; }
+  .notice { position: absolute; right: 10px; bottom: 10px; max-width: 340px; padding: 6px 8px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
+  .offline { position: fixed; top: 10px; left: 50%; translate: -50%; z-index: 95000; padding: 6px 10px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
 </style>

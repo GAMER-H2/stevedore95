@@ -18,6 +18,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/examples"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/store"
+	"github.com/GAMER-H2/stevedore95/themes"
 )
 
 const programsHelp = `  programs                      lists the programs others made that you installed
@@ -79,6 +80,9 @@ func (t *Tool) programs(args []string) error {
 		}
 		rows := [][]string{{"NAME", "TITLE", "VERSION", "SERVICE", "ADDRESS"}}
 		for _, p := range list {
+			if p.Theme != nil {
+				continue // "themes" lists them
+			}
 			rows = append(rows, []string{p.ID, p.Name, p.Version, cmp.Or(p.State, "-"), p.Source})
 		}
 		t.table(rows)
@@ -116,7 +120,9 @@ func (t *Tool) programs(args []string) error {
 
 func (t *Tool) describe(m store.Manifest, scripts []programs.Script, account string) {
 	kind := "has a window on the desktop"
-	if m.Terminal != "" {
+	if m.Theme != nil {
+		kind = "adds a look for the desktop, which every user can pick in Settings > Theme"
+	} else if m.Terminal != "" {
 		kind = "runs in a terminal window: " + m.Terminal
 	} else if m.Graphical != "" {
 		kind = "opens its own windows in the Viewer: " + m.Graphical
@@ -161,7 +167,11 @@ func (t *Tool) install(source string, yes bool) error {
 		if !term.IsTerminal(int(t.In.Fd())) {
 			return errors.New("add --yes to install it")
 		}
-		fmt.Fprint(t.Out, "\nOnly install programs if you trust their author. Install it? [y/N] ")
+		ask := "Only install programs if you trust their author. Install it? [y/N] "
+		if l.Manifest.Theme != nil {
+			ask = "Install it? [y/N] "
+		}
+		fmt.Fprint(t.Out, "\n"+ask)
 		in, _ := bufio.NewReader(t.In).ReadString('\n')
 		if a := strings.ToLower(strings.TrimSpace(in)); a != "y" && a != "yes" {
 			return errors.New("nothing was changed")
@@ -172,14 +182,27 @@ func (t *Tool) install(source string, yes bool) error {
 
 var notID = regexp.MustCompile(`[^a-z0-9]+`)
 
-// newProgram copies the example.
 func (t *Tool) newProgram(dir string) error {
+	return t.copyExample(dir, examples.Files, "programs/notes", "notes", "programs")
+}
+
+// copyExample starts a program or theme with the files of another one, under a name of its own.
+var called = regexp.MustCompile(`("name": )"[^"]*"`)
+
+// ownName calls a copy like its folder.
+func ownName(raw []byte, id string) []byte {
+	return called.ReplaceAll(raw, []byte(`${1}"`+strings.ToUpper(id[:1])+id[1:]+`"`))
+}
+
+func (t *Tool) copyExample(dir string, files fs.FS, from, old, command string) error {
 	id := strings.Trim(notID.ReplaceAllString(strings.ToLower(filepath.Base(dir)), "-"), "-")
 	if _, err := os.Stat(filepath.Join(dir, store.ManifestFile)); err == nil {
-		return errors.New("there already is a program in " + dir)
+		return errors.New("there already is something in " + dir)
 	}
-	const from = "programs/notes"
-	err := fs.WalkDir(examples.Files, from, func(p string, d fs.DirEntry, err error) error {
+	if len(id) < 2 || len(id) > 30 {
+		return errors.New("the name of the folder needs 2 to 30 letters or digits")
+	}
+	err := fs.WalkDir(files, from, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -188,18 +211,21 @@ func (t *Tool) newProgram(dir string) error {
 		if d.IsDir() {
 			return os.MkdirAll(to, 0o755)
 		}
-		raw, err := examples.Files.ReadFile(p)
+		raw, err := fs.ReadFile(files, p)
 		if err != nil {
 			return err
 		}
 		if d.Name() == store.ManifestFile {
-			raw = []byte(strings.Replace(string(raw), `"id": "notes"`, `"id": "`+id+`"`, 1))
+			raw = []byte(strings.Replace(string(raw), `"id": "`+old+`"`, `"id": "`+id+`"`, 1))
+			if themes.Builtin(old) { // two with one name would be hard to tell apart
+				raw = ownName(raw, id)
+			}
 		}
 		return os.WriteFile(to, raw, 0o644)
 	})
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(t.Out, "%s has an example now. Change it, then try it with:\n  sudo stevedore95 programs install %s\n", dir, dir)
+	fmt.Fprintf(t.Out, "%s has an example now. Change it, then try it with:\n  sudo stevedore95 %s install %s\n", dir, command, dir)
 	return nil
 }

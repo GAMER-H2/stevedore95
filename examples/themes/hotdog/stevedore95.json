@@ -1,0 +1,8 @@
+{
+  "id": "hotdog",
+  "name": "Hot Dog Stand",
+  "version": "1.0",
+  "author": "Stevedore95",
+  "description": "The loudest colours of Windows 3.1. An example of a theme that is only colours.",
+  "theme": { "css": "theme.css", "background": "#ffff00", "preview": "preview.png" }
+}

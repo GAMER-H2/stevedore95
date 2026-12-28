@@ -1,0 +1,17 @@
+{
+  "id": "windows-7",
+  "name": "Windows 7 Aero",
+  "version": "1.0",
+  "author": "Stevedore95",
+  "description": "Window frames and a taskbar of glass, soft light and a round Start button.",
+  "translations": {
+    "de": { "description": "Fensterrahmen und Taskleiste aus Glas, weiches Licht und eine runde Start-Schaltfläche." },
+    "es": { "description": "Marcos de ventana y barra de tareas de cristal, luz suave y un botón Inicio redondo." },
+    "fr": { "description": "Des cadres de fenêtre et une barre des tâches en verre, une lumière douce et un bouton Démarrer rond." },
+    "ja": { "description": "ガラスのようなウィンドウ枠とタスク バー、柔らかな光、丸いスタート ボタンです。" },
+    "ko": { "description": "유리 같은 창 테두리와 작업 표시줄, 부드러운 빛, 둥근 시작 단추입니다." },
+    "zh": { "description": "玻璃般的窗口边框和任务栏、柔和的光线以及圆形的“开始”按钮。" }
+  },
+  "icon": "icons/logo.svg",
+  "theme": { "css": "theme.css", "icons": "icons", "title": "title.svg", "preview": "preview.png", "background": "#1f6fb5", "startMenu": "7" }
+}

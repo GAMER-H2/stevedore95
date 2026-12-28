@@ -83,7 +83,7 @@
 
 <style>
   .body { gap: 8px; } p { margin: 0; }
-  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); border: 1px solid #000; }
+  .tip { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
   .list-box { overflow: auto; padding: 2px; min-height: 80px; } .none { padding: 8px; }
   .how { margin: 0; } .how b { overflow-wrap: anywhere; } .form { align-items: start; gap: 4px 10px; }
 </style>

@@ -8,7 +8,7 @@
   import { d } from '../lib/scale.svelte'
   import { saveSettings, server } from '../lib/state.svelte'
   import { serverTime, time } from '../lib/time.svelte'
-  import { wm, type Win } from '../lib/wm.svelte'
+  import { sizeTo, wm, type Win } from '../lib/wm.svelte'
   import Time from '../ui/Time.svelte'
   let { win }: { win: Win } = $props()
 
@@ -30,8 +30,7 @@
   // It opens above the clock, and keeps to that corner when it grows for a year.
   let right = untrack(() => wm.area.w - d(4)), bottom = untrack(() => wm.area.h - d(4))
   function fit() {
-    win.w = Math.min(wm.area.w, d(whole ? 644 : 372))
-    win.h = Math.min(wm.area.h, d(whole ? 600 : 392))
+    sizeTo(win, whole ? 644 : 372, whole ? 600 : 392)
     win.x = Math.max(0, right - win.w)
     win.y = Math.max(0, bottom - win.h)
   }
@@ -117,11 +116,11 @@
   input { appearance: textfield; } input::-webkit-inner-spin-button { display: none; }
   .one { flex: 1; min-height: 0; padding: 2px; display: flex; } .fill { flex: 1; min-width: 0; overflow: hidden; background: linear-gradient(var(--shadow) 20px, transparent 0); }
   .year { flex: 1; min-height: 0; overflow: auto; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, calc(7 * 20px)); gap: 6px 10px; align-content: start; }
-  .year button.name { width: 100%; min-width: 0; min-height: 18px; padding: 2px; box-shadow: none; background: var(--title); color: #fff; font-weight: 700; outline-color: #fff; }
+  .year button.name { width: 100%; min-width: 0; min-height: 18px; padding: 2px; box-shadow: none; background: var(--title); color: var(--title-text); font-weight: 700; outline-color: #fff; }
   table { border-collapse: collapse; table-layout: fixed; text-align: center; } .short { width: calc(7 * 20px); --row: 15px; }
   /* The text is as high as its row: centring it could leave it between two pixels. */
   th { height: 20px; line-height: 20px; padding: 0; font-weight: 400; color: #fff; } .short th { height: 16px; line-height: 16px; color: var(--shadow); box-shadow: inset 0 -1px var(--shadow); }
   td { height: var(--row); line-height: var(--row); padding: 0; }
-  .out { color: #a0a0a0; } .now { background: var(--select); color: #fff; }
+  .out { color: #a0a0a0; } .now { background: var(--select); color: var(--select-text); }
   :global(.w420) .clocks { gap: 4px; }
 </style>

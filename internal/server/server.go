@@ -325,6 +325,9 @@ func (s *Server) Handler() http.Handler {
 	anyone("GET /api/programs/{id}/saved", s.programSaved)
 	anyone("PUT /api/programs/{id}/saved", s.saveProgram)
 	mux.HandleFunc("/program/{token}/{path...}", s.programPage)
+	anyone("GET /api/themes", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.themeList(who(r).IsAdmin()), nil })
+	open("GET /api/themes/{id}", s.theme) // also for the page to log on
+	mux.HandleFunc("GET /themes/{id}/{stamp}/{path...}", s.themeFile)
 
 	mux.HandleFunc("GET /api/terminal", s.terminal)
 	mux.HandleFunc("GET /api/viewer/desk", s.viewerDesk)

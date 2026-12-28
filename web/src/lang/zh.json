@@ -1173,7 +1173,6 @@
   "Opens its own windows in the Viewer": "在查看器中打开自己的窗口",
   "Runs in a terminal window": "在终端窗口中运行",
   "Has a window on this desktop": "在此桌面上有一个窗口",
-  "Type the address of a program for Stevedore95, or its folder on this server, and it will be installed for you.": "请键入 Stevedore95 程序的地址，或它在此服务器上的文件夹，系统将为您安装。",
   "Open:": "打开:",
   "Getting the program...": "正在获取程序...",
   "By {0}": "作者: {0}",
@@ -1343,7 +1342,19 @@
   "What to do next:": "接下来可以做:",
   "Add people": "添加用户",
   "Don't show this wizard again": "不再显示此向导",
-  "Skip >": "跳过 >"
+  "Skip >": "跳过 >",
+  "Theme": "主题",
+  "Use the theme {0} now?": "现在使用主题 {0} 吗？",
+  "Adds a look for the desktop, which every user can pick in Settings > Theme": "添加一种桌面外观，每个用户都可以在“设置”>“主题”中选择",
+  "Type the address of a program or theme for Stevedore95, or its folder on this server, and it will be installed for you.": "键入 Stevedore95 程序或主题的地址，或其在此服务器上的文件夹，即可为您安装。",
+  "Themes only have styles and pictures. They can't run anything on the server, or load anything from the internet.": "主题只包含样式和图片，不能在服务器上运行任何内容，也不能从互联网加载任何内容。",
+  "The themes use DejaVu Sans, and Selawik by Microsoft (SIL OFL 1.1), where Tahoma and Segoe UI aren't installed. All their icons were drawn for Stevedore95.": "在未安装 Tahoma 和 Segoe UI 的情况下，主题使用 DejaVu Sans 和 Microsoft 的 Selawik (SIL OFL 1.1)。所有图标均为 Stevedore95 绘制。",
+  "The look Stevedore95 was made for.": "Stevedore95 原本的外观。",
+  "Remove the theme {0}? Everyone who uses it gets Windows 95 back.": "删除主题 {0} 吗？正在使用它的人都会恢复为 Windows 95。",
+  "Remove Theme": "删除主题",
+  "Install theme...": "安装主题...",
+  "All Programs": "所有程序",
+  "Search programs and files": "搜索程序和文件"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -1888,6 +1899,16 @@
   "this Wi-Fi card can't be set up here": "无法在此处设置此 Wi-Fi 网卡",
   "Setting up the server": "正在设置服务器",
   "Connecting to the network": "正在连接到网络",
-  "Connecting to Wi-Fi": "正在连接到 Wi-Fi"
+  "Connecting to Wi-Fi": "正在连接到 Wi-Fi",
+  "{0} is the ID of a theme that comes with Stevedore95; it needs another one": "{0} 是 Stevedore95 自带主题的 ID；需要使用其他 ID",
+  "\"base\" must be one of the themes that come with Stevedore95: {0}": "\"base\" 必须是 Stevedore95 自带的主题之一：{0}",
+  "{0} isn't a picture (SVG, PNG, WebP, JPEG or GIF)": "{0} 不是图片（SVG、PNG、WebP、JPEG 或 GIF）",
+  "the folder {0} is missing in the theme": "主题中缺少文件夹 {0}",
+  "this theme isn't installed": "未安装此主题",
+  "it needs exactly one of \"window\", \"terminal\", \"graphical\" and \"theme\"": "必须且只能包含 \"window\"、\"terminal\"、\"graphical\" 和 \"theme\" 中的一个",
+  "a theme can't have packages, scripts or a service": "主题不能包含软件包、脚本或服务",
+  "\"background\" must be a colour such as #008080": "\"background\" 必须是颜色，例如 #008080",
+  "\"startMenu\" must be \"95\", \"xp\" or \"7\"": "\"startMenu\" 必须是 \"95\"、\"xp\" 或 \"7\"",
+  "unknown theme": "未知主题"
  }
 }

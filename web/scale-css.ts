@@ -1,23 +1,24 @@
-// Lets one stylesheet serve every size of the desktop: while building, lengths such as "8px" become
-// "8 times --k, on a whole pixel". Lines of 1 and 2 pixels stay as thin as they are. See src/lib/scale.ts.
+// Applies src/lib/scale-css.ts to all styles while building, and puts them in a cascade layer: that way the styles of
+// themes, which are in none, win without having to know how the desktop's own are written.
 import type { Plugin } from 'vite'
+import { scaleCss } from './src/lib/scale-css'
 
-/** Sizes of small drawings are a number of their own pixels (--glyph) already. */
-const LENGTH = /(?<![\w.#'"-])(-?\d*\.?\d+)px\b(?!\s*\*\s*var\(--glyph\))/g
-const thin = (n: string) => Math.abs(Number(n)) <= 2
-const whole = (css: string) => css.replace(LENGTH, (all, n: string) => (thin(n) ? all : `round(calc(${n}px * var(--k)), 1px)`))
-/** The size of letters has to match their font exactly, also when that is half a pixel. */
-const letters = (css: string) => css.replace(/(\/?)(?<![\w.#'"-])(-?\d*\.?\d+)px\b/g, (_, line: string, n: string) => (line ? `/round(calc(${n}px * var(--k)), 1px)` : `calc(${n}px * var(--k))`))
-
-export const scaleCss = (css: string) =>
-  css.replace(/\b(font(?:-size)?:)([^;}]*)|([\w-]+:)([^;{}]*)/g, (_, font, a, name, b) => (font ? font + letters(a) : name + whole(b)))
+const layer = (name: string, css: string) => {
+  const at = css.lastIndexOf('@import')
+  const top = at < 0 ? 0 : css.indexOf(';', at) + 1 // imports have to stay in front
+  return `${css.slice(0, top)}\n@layer ${name} {\n${css.slice(top)}\n}`
+}
 
 export const scaling: Plugin = {
   name: 'scaling',
   enforce: 'pre',
   transform(code, id) {
-    if (!/[/\\]src[/\\]/.test(id) || !/(\.css$|type=style)/.test(id)) return
-    return { code: scaleCss(code), map: null }
+    if (/xterm\.css$/.test(id)) return { code: layer('vendor', code), map: null }
+    if (!/[/\\]src[/\\]/.test(id) || !/(\.css$|type=style)/.test(id) || /[/\\]node_modules[/\\]/.test(id)) return
+    const css = scaleCss(code)
+    // CodeMirror adds its styles while running, outside of any layer, so the ones that change them can't be in one.
+    if (/Editor\.svelte|[/\\]fonts[/\\]/.test(id)) return { code: css, map: null }
+    return { code: layer('base', css), map: null }
   },
 }
 /** The same for fixed styles on elements in components. */

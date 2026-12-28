@@ -41,6 +41,7 @@
     ...own,
     ...server.containers.map((c) => ({ id: 'app:' + c.name, label: c.title, words: c.name, kind: c.state === 'running' ? t`App` : t`App, not running`, app: c, run: () => launch(c) })),
     setting(t`Display`, t`Wallpaper and Colours`, 'display wallpaper colours colors language background desktop clock pattern'),
+    setting(t`Theme`, t`Theme`, 'theme look style skin windows xp 7 aero 95 icons fonts install'),
     setting(t`Screen Saver`, t`Screen Saver`, 'screen saver effect bubbles dvd toasters stars pipes'),
     setting(t`Windows`, t`Window Settings`, 'window tiling outline drag'),
     setting(t`Keyboard`, t`Keyboard Shortcuts`, 'keyboard shortcuts keys hotkeys'),
@@ -134,13 +135,13 @@
 
 <style>
   .find { position: absolute; left: 2px; bottom: calc(var(--taskbar) - 3px); width: min(400px, calc(100% - 4px)); height: min(392px, calc(var(--vh) - var(--taskbar))); padding: 3px; display: flex; flex-direction: column; background: var(--face); box-shadow: var(--window); }
-  .title { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 2px 0 3px; background: var(--title); color: #fff; font-weight: 700; }
+  .title { display: flex; align-items: center; gap: 4px; height: 18px; padding: 0 2px 0 3px; background: var(--title); color: var(--title-text); font-weight: 700; }
   .x, .x:not(:disabled):active { min-width: 0; min-height: 0; width: 16px; height: 14px; padding: 0; }
   .ask { padding: 8px 6px; } .ask input { flex: 1; height: 23px; outline: 0; }
   .results { flex: 1; min-height: 0; overflow: auto; margin: 0 6px 6px; padding: 3px; }
   .hit { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 3px 6px; }
   .hit.big { min-height: 44px; } .hit.big .name { font-weight: 700; }
-  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kind { color: #505050; }
-  .hit.sel { background: var(--select); color: #fff; } .hit.sel .kind { color: #c0c0c0; }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kind { color: var(--muted); }
+  .hit.sel { background: var(--select); color: var(--select-text); } .hit.sel .kind { color: inherit; opacity: .75; }
   .none { padding: 8px; }
 </style>

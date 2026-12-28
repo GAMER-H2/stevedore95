@@ -10,11 +10,13 @@
   import { setTilingPref } from '../lib/shortcuts.svelte'
   import { scale } from '../lib/scale.svelte'
   import { server } from '../lib/state.svelte'
+  import { theme } from '../lib/theme.svelte'
   import { check, symbols } from '../lib/updates'
   import { close, focus, minimise, openOnce, showDesktop, wm, type Win } from '../lib/wm.svelte'
   import AppIcon from './AppIcon.svelte'
   import Icon from './Icon.svelte'
   import { menu, showMenu } from './menu.svelte'
+  import StartColumns from './StartColumns.svelte'
   import StartSearch from './StartSearch.svelte'
   import Time from './Time.svelte'
   import Wordmark from './Wordmark.svelte'
@@ -83,8 +85,9 @@
 
 <svelte:window onpointerdown={outside} onkeydowncapture={typed} onkeydown={(e) => e.key === 'Escape' && (wm.start = more = false)} />
 
-<footer bind:this={bar}>
-  {#if wm.start}
+<footer class="taskbar" bind:this={bar}>
+  {#if wm.start && theme.startMenu !== '95'}<StartColumns {within} {pick} {big} bind:more />
+  {:else if wm.start}
     <nav class="start panel">
       <div class="side"><div class="word"><Wordmark /></div><Icon name="logo" /></div>
       <div class="entries">
@@ -155,7 +158,7 @@ ${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ labe
   .pins { display: flex; flex: none; } .pins button.tool, .pins button.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; }
   .tasks { align-self: stretch; align-items: center; flex: 1; min-width: 0; display: flex; gap: 3px; }
   .task { flex: 0 1 160px; min-width: 24px; justify-content: flex-start; padding: 2px 5px; height: 22px; overflow: hidden; }
-  .task.on { font-weight: 700; padding: 3px calc(5px - 1px) 1px calc(5px + 1px); background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
+  .task.on { font-weight: 700; padding: 3px calc(5px - 1px) 1px calc(5px + 1px); background: repeating-conic-gradient(var(--hi) 0 25%, var(--face) 0 50%) 0 0 / 2px 2px; }
   .task span { overflow: hidden; text-overflow: ellipsis; }
   .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px 0 5px; gap: 9px; box-shadow: none; }
   .notify { display: flex; flex: none; height: 22px; box-shadow: var(--thin); }
@@ -170,13 +173,13 @@ ${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ labe
   .start { position: absolute; width: max-content; min-width: 208px; max-width: calc(100% - 4px); left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
   .side { width: 22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding-bottom: 4px; background: linear-gradient(#000080, #1084d0); color: #c0c0c0; }
   /* Turned to read upwards: the box is as high as the lettering is long. */
-  .word { position: relative; width: 16px; height: 123px; } .word :global(svg) { position: absolute; left: 0; bottom: 0; width: 123px; height: 16px; transform-origin: 0 100%; transform: translateX(16px) rotate(-90deg); } .word :global(.n95) { fill: #fff; }
+  .word { position: relative; width: 16px; height: 123px; } .word :global(.wordmark) { position: absolute; left: 0; bottom: 0; width: 123px; height: 16px; transform-origin: 0 100%; transform: translateX(16px) rotate(-90deg); } .word :global(.n95) { fill: #fff; }
   .entries { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .entries button { overflow: hidden; }
-  .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; box-shadow: none; outline: 0; min-height: 36px; padding: 2px 10px 2px 6px; gap: 9px; }
+  .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; background: none; box-shadow: none; outline: 0; min-height: 36px; padding: 2px 10px 2px 6px; gap: 9px; }
   :global(.h450) .entries button { min-height: 22px; }
   .programs button { min-height: 22px; padding: 3px 18px 3px 6px; }
-  .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: #fff; }
+  .entries button:hover, .entries button:focus-visible, .entries button.open, .programs button:hover:not(:disabled), .programs button:focus-visible { background: var(--select); color: var(--select-text); }
   .programs { position: absolute; left: calc(100% - 4px); top: 0; min-width: 160px; padding: 3px; box-shadow: var(--window); max-height: calc(var(--vh) - 60px); overflow-y: auto; }
   :global(.w760) .name, :global(.w760) .num, :global(.w760) .temp, :global(.w760) .date { display: none; } :global(.w760) .tray { gap: 5px; } :global(.w760) .task span { display: none; } :global(.w760) .task { flex-basis: 26px; }
   :global(.w420) .programs { left: 60px; }

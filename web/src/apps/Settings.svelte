@@ -19,6 +19,7 @@
   import Wallpapers from './Wallpapers.svelte'
   import Sounds from './Sounds.svelte'
   import Shortcuts from './Shortcuts.svelte'
+  import Themes from './Themes.svelte'
   import Tailscale from './Tailscale.svelte'
   import { saverNames } from '../lib/savers'
   import Background from '../ui/Background.svelte'
@@ -27,7 +28,7 @@
   import { showMenu } from '../ui/menu.svelte'
 
   let { win, tab: wanted }: { win: Win; tab?: string } = $props()
-  const tabs = isAdmin() ? [t`Display`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`General`, t`Apps`, t`Docker`, 'Tailscale', t`Accounts`, t`Password`, t`About`] : [t`Display`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`Password`, t`About`]
+  const tabs = isAdmin() ? [t`Display`, t`Theme`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`General`, t`Apps`, t`Docker`, 'Tailscale', t`Accounts`, t`Password`, t`About`] : [t`Display`, t`Theme`, t`Screen Saver`, t`Windows`, t`Keyboard`, t`Sounds`, t`Password`, t`About`]
   const tab = $derived(tabs.includes(wanted!) ? wanted! : tabs[0]!) // the name was in another language
   // svelte-ignore state_referenced_locally
   let form = $state({ ...server.settings! })
@@ -208,7 +209,7 @@
               <td>{states[s.state]}{s.update ? t`, update available` : ''}{s.managed ? '' : t` (file not readable)`}</td>
               <td style="text-align: right"><button class="mini" onclick={(e) => showMenu(e, appMenu(s))}>{t`Actions`}</button></td></tr>
           {:else}<tr><td colspan="3">{t`No compose apps yet.`}</td></tr>{/each}
-          {#each server.programs as p (p.id)}
+          {#each server.programs.filter((p) => !p.theme) as p (p.id)}
             <tr oncontextmenu={(e) => showMenu(e, programMenu(p))}><td title={p.source}><AppIcon src={imageOf(p)} size={16} />&nbsp; {nameOf(p)}</td>
               <td>{p.state && p.state !== 'running' ? t`Program ${p.version}, its service isn't running` : t`Program ${p.version}`}</td>
               <td style="text-align: right"><button class="mini" onclick={(e) => showMenu(e, programMenu(p))}>{t`Actions`}</button></td></tr>
@@ -222,6 +223,7 @@
           <span>{t`Images:`}</span><span>{sys.docker.Images}</span><span>{t`Data folder:`}</span><span>{sys.docker.DockerRootDir} ({sys.docker.Driver})</span></div></fieldset>
         <fieldset><legend>{t`Clean up`}</legend><div class="row"><span class="grow">{t`Old images are left behind after updates.`}</span><button onclick={prune}>{t`Delete old versions...`}</button></div></fieldset>
       {:else}<p><Icon name="warning" /> {sys?.dockerError ?? t`Loading...`}</p>{/if}
+    {:else if tab === t`Theme`}<Themes {form} />
     {:else if tab === 'Tailscale'}<Tailscale />
     {:else if tab === t`Accounts`}<Accounts />
     {:else if tab === t`Password`}
@@ -233,7 +235,7 @@
     {:else}
       <div class="row about"><Icon name="logo" size={64} /><div class="selectable"><b>Stevedore95</b><br />{t`Version ${sys?.version}`}<br />{t`Logged on as ${session.user?.name} (${roleNames[session.user?.role ?? 'user']})`}<br /><br />{sys?.system.hostname}<br />{sys?.system.os} ({sys?.system.arch})<br />{t`Kernel ${sys?.system.kernel}`}<br />{t`${sys?.system.cpu || t`Unknown processor`}, ${sys?.system.cores} threads`}<br />{t`${bytes(server.stats?.memTotal ?? 0)} memory`}</div></div>
       {#if sys && !sys.root}<p class="note"><Icon name="warning" /> {t`Not running as root, so disk, power and some file features won't work.`}</p>{/if}
-      <hr /><p class="muted">{t`Interface font from 98.css, based on "MS Sans Serif" by lou (CC BY-SA 3.0); larger sizes are drawn from Liberation fonts (SIL OFL 1.1). App icons from Dashboard Icons. Not affiliated with Microsoft.`}</p><p class="muted">{t`Japanese, Chinese and Korean letters are from Fusion Pixel Font and GNU Unifont, and the symbols of the Wingdings language are drawn from Noto Sans Symbols (all SIL OFL 1.1).`}</p>
+      <hr /><p class="muted">{t`Interface font from 98.css, based on "MS Sans Serif" by lou (CC BY-SA 3.0); larger sizes are drawn from Liberation fonts (SIL OFL 1.1). App icons from Dashboard Icons. Not affiliated with Microsoft.`}</p><p class="muted">{t`Japanese, Chinese and Korean letters are from Fusion Pixel Font and GNU Unifont, and the symbols of the Wingdings language are drawn from Noto Sans Symbols (all SIL OFL 1.1).`}</p><p class="muted">{t`The themes use DejaVu Sans, and Selawik by Microsoft (SIL OFL 1.1), where Tahoma and Segoe UI aren't installed. All their icons were drawn for Stevedore95.`}</p>
     {/if}
   </div>
   <div class="row end" style="padding-top: 8px"><button class="default" onclick={async () => (!dirty || (await apply())) && close(win)}>{t`OK`}</button><button onclick={() => close(win)}>{t`Cancel`}</button><button disabled={!dirty} onclick={apply}>{t`Apply`}</button></div>
@@ -249,5 +251,5 @@
   input[type='color'] { width: 40px; height: 22px; padding: 2px; border: 0; background: #fff; box-shadow: var(--sunken); }
   .applist { flex: 1; min-height: 80px; overflow: auto; padding: 2px; } .mini { min-width: 0; min-height: 18px; padding: 1px 6px; }
   .about { gap: 20px; align-items: flex-start; margin-bottom: 12px; line-height: 1.5; }
-  .note { padding: 6px; background: var(--tip); border: 1px solid #000; }
+  .note { padding: 6px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
 </style>

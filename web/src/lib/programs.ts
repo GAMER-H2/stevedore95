@@ -63,7 +63,7 @@ export async function removeProgram(p: InstalledProgram) {
   }
 }
 /** Those that others made, by the ID their pins have. */
-const added = (): Program[] => server.programs.map((p) => ({ id: 'p:' + p.id, label: nameOf(p), icon: 'programs', image: imageOf(p), words: `${p.name} ${p.id} ${p.words ?? ''}`, run: () => startProgram(p) }))
+const added = (): Program[] => server.programs.filter((p) => !p.theme).map((p) => ({ id: 'p:' + p.id, label: nameOf(p), icon: 'programs', image: imageOf(p), words: `${p.name} ${p.id} ${p.words ?? ''}`, run: () => startProgram(p) }))
 export const isAdded = (p: Program) => p.id.startsWith('p:')
 
 export const programs = () => [...all.filter((p) => !p.admin || isAdmin()), ...added()]

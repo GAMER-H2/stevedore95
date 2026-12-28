@@ -1,16 +1,24 @@
+@layer vendor, base;
 @import './fonts/fonts.css';
 @import './fonts/more.css';
 
 :root {
   /* Set by lib/scale.svelte.ts: the fonts, how much larger than 100% (scale-css.ts), and the size of a pixel in small drawings. */
   --ui: 'W95 11'; --plain: 'W95 11'; --mono: 'W95 Mono 11'; --k: 1; --glyph: 1;
+  /* The rest is there for themes, which docs/themes.md explains. --font and --font-mono go before the fonts of the desktop. */
+  --font-size: 11px; --line: 14px; --mono-font-size: 11px; --mono-line: 14px; --smooth: none;
+  --text: #000; --muted: #505050; --link: #0000ff; --field: #fff; --field-text: #000;
   --face: #c0c0c0; --light: #dfdfdf; --hi: #fff; --shadow: #808080; --dark: #000;
-  --title: #000080; --select: #000080; --tip: #ffffe1; --taskbar: 30px;
+  --title: #000080; --title-text: #fff; --select: #000080; --select-text: #fff; --tip: #ffffe1; --tip-text: #000; --tip-line: #000; --desk-text: #fff; --art: #008080;
+  --taskbar: 30px; --round: 0; --edge: 2px;
+  --button: var(--face); --button-hover: var(--button); --button-down: var(--button);
+  --progress: repeating-linear-gradient(90deg, var(--title) 0 6px, transparent 6px 8px); --progress-full: repeating-linear-gradient(90deg, #c00000 0 6px, transparent 6px 8px);
   --raised: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shadow), inset 2px 2px var(--light);
   --pressed: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--light), inset 2px 2px var(--shadow);
   --window: inset -1px -1px var(--dark), inset 1px 1px var(--light), inset -2px -2px var(--shadow), inset 2px 2px var(--hi);
   --sunken: inset -1px -1px var(--hi), inset 1px 1px var(--shadow), inset -2px -2px var(--light), inset 2px 2px var(--dark);
   --thin: inset -1px -1px var(--hi), inset 1px 1px var(--shadow);
+  --button-edge: var(--raised); --button-edge-hover: var(--button-edge); --button-edge-down: var(--pressed); --button-edge-default: 0 0 0 1px var(--dark), var(--raised);
 }
 
 /* While the server or Stevedore95 restarts (steps.ts). */
@@ -21,33 +29,35 @@ html, body, #app { margin: 0; height: 100%; overflow: hidden; }
 /* will-change keeps Chromium from smoothing text with coloured edges. */
 #app { position: relative; transform-origin: 0 0; will-change: transform; }
 body { background: #008080; }
-body, button, input, select, textarea { font: 11px/14px var(--ui), Arial, sans-serif; color: #000; }
-textarea, pre, code { font: 11px/14px var(--mono), monospace; }
+body, button, input, select, textarea { font: var(--font-size)/var(--line) var(--ui), Arial, sans-serif; color: var(--text); }
+textarea, pre, code { font: var(--mono-font-size)/var(--mono-line) var(--mono), monospace; }
 /* Stays readable in Wingdings. */
 .readable, .readable * { font-family: var(--plain), Arial, sans-serif; }
-svg.px { zoom: var(--glyph); shape-rendering: crispEdges; }
-body { user-select: none; -webkit-user-select: none; -webkit-font-smoothing: none; }
+svg.px { fill: currentColor; zoom: var(--glyph); shape-rendering: crispEdges; }
+body { user-select: none; -webkit-user-select: none; -webkit-font-smoothing: var(--smooth); }
 /* Without this, Chromium rounds the width of every letter. */
 body, button, input, select, textarea { text-rendering: geometricPrecision; }
 p { margin: 0 0 8px; }
-a { color: #0000ff; }
+a { color: var(--link); }
 
 button, .btn {
-  min-width: 75px; min-height: 23px; padding: 3px 10px; border: 0; border-radius: 0; background: var(--face); box-shadow: var(--raised);
+  min-width: 75px; min-height: 23px; padding: 3px 10px; border: 0; border-radius: var(--round); background: var(--button); box-shadow: var(--button-edge);
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
 }
-button:not(:disabled):active, button.on { box-shadow: var(--pressed); }
+button:where(:not(:disabled):hover), .btn:where(:hover) { background: var(--button-hover); box-shadow: var(--button-edge-hover); }
+button:where(:not(:disabled):active, .on) { background: var(--button-down); }
+button:not(:disabled):active, button.on { box-shadow: var(--button-edge-down); }
 /* Written as sums, because these are rounded to whole pixels before they are added. The text moves when a button is pressed, but only with this padding: others would change size. */
 button:where(:not(:disabled):active, .on) { padding: calc(3px + 1px) calc(10px - 1px) calc(3px - 1px) calc(10px + 1px); }
-button:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+button:focus-visible { outline: 1px dotted var(--text); outline-offset: -4px; }
 button:disabled { color: var(--shadow); text-shadow: 1px 1px var(--hi); }
-button.default { box-shadow: 0 0 0 1px #000, var(--raised); }
-button.tool { min-width: 0; padding: 3px 6px; box-shadow: none; }
+button.default { box-shadow: var(--button-edge-default); }
+button.tool { min-width: 0; padding: 3px 6px; background: none; box-shadow: none; }
 button.tool:not(:disabled):hover { box-shadow: inset -1px -1px var(--shadow), inset 1px 1px var(--hi); }
 button.tool:not(:disabled):active, button.tool.on { box-shadow: var(--thin); }
 button.tool:where(:not(:disabled):active, .on) { padding: calc(3px + 1px) calc(6px - 1px) calc(3px - 1px) calc(6px + 1px); }
 
-input:not([type]), input[type='text'], input[type='password'], input[type='number'], textarea, select, .sunken { background: #fff; box-shadow: var(--sunken); border: 0; border-radius: 0; }
+input:not([type]), input[type='text'], input[type='password'], input[type='number'], textarea, select, .sunken { background: var(--field); color: var(--field-text); box-shadow: var(--sunken); border: 0; border-radius: 0; }
 input:not([type]), input[type='text'], input[type='password'], input[type='number'] { height: 21px; padding: 3px 5px; min-width: 0; }
 textarea { padding: 5px; resize: none; }
 input:focus, textarea:focus, select:focus { outline: 0; }
@@ -55,9 +65,9 @@ input:disabled, textarea:disabled { background: var(--face); color: var(--shadow
 input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 select {
   appearance: none; height: 21px; padding: 2px 22px 2px 5px; max-width: 100%;
-  background: #fff var(--drop) no-repeat right 2px center / 16px 17px;
+  background: var(--field) var(--drop) no-repeat right 2px center / 16px 17px;
 }
-input[type='checkbox'], input[type='radio'] { appearance: none; width: 13px; height: 13px; margin: 0; flex: none; background: #fff; box-shadow: var(--sunken); display: grid; place-items: center; }
+input[type='checkbox'], input[type='radio'] { appearance: none; width: 13px; height: 13px; margin: 0; flex: none; background: var(--field); box-shadow: var(--sunken); display: grid; place-items: center; }
 input[type='radio'] { border-radius: 50%; }
 input[type='checkbox']:checked { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0V2h1v1h1v1h1V3h1V2h1V1h1z'/%3E%3C/svg%3E") center no-repeat; background-size: calc(7px * var(--glyph)); }
 input[type='checkbox']:disabled { background-color: var(--face); opacity: .6; }
@@ -68,7 +78,7 @@ input[type='range']::-moz-range-track { height: 4px; background: #000; box-shado
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 11px; height: 20px; margin-top: -8px; background: var(--face); box-shadow: var(--raised); }
 input[type='range']::-moz-range-thumb { width: 11px; height: 20px; border: 0; border-radius: 0; background: var(--face); box-shadow: var(--raised); }
 input[type='range']:disabled { opacity: .5; }
-input:focus-visible { outline: 1px dotted #000; outline-offset: 2px; }
+input:focus-visible { outline: 1px dotted var(--text); outline-offset: 2px; }
 label.check { display: flex; align-items: center; gap: 6px; }
 
 /* Lines are drawn with shadows where they can be: Firefox makes borders a little wider than a pixel when zoomed. */
@@ -80,12 +90,12 @@ legend { padding: 0 4px; background: var(--face); line-height: calc(2 * 7px); } 
 .grow { flex: 1; min-width: 0; }
 .col { display: flex; flex-direction: column; min-height: 0; }
 .wrap { flex-wrap: wrap; }
-.muted { color: #505050; }
+.muted { color: var(--muted); }
 .dim { opacity: .55; }
 .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 10px; align-items: center; }
-.form .help { grid-column: 2; margin-top: -4px; color: #505050; }
+.form .help { grid-column: 2; margin-top: -4px; color: var(--muted); }
 .tabs { display: flex; flex-wrap: wrap; position: relative; z-index: 2; /* above the frame of the panel's scroll bars */ padding-left: 2px; }
-.tabs button, .tabs button:not(:disabled):active { flex: none; min-width: 0; min-height: 21px; padding: 3px 8px; margin-top: 2px; box-shadow: inset -1px 0 #000, inset 1px 1px #fff, inset -2px 0 var(--shadow); border-radius: 3px 3px 0 0; }
+.tabs button, .tabs button:not(:disabled):active { flex: none; min-width: 0; min-height: 21px; padding: 3px 8px; margin-top: 2px; background: var(--face); box-shadow: inset -1px 0 var(--dark), inset 1px 1px var(--hi), inset -2px 0 var(--shadow); border-radius: 3px 3px 0 0; }
 /* The selected tab grows over its neighbours, which stay where they are. */
 .tabs button.sel, .tabs button.sel:not(:disabled):active { position: relative; z-index: 1; background: var(--face); margin: 0 -2px -2px; padding: calc(3px + 1px) calc(8px + 2px) calc(3px + 3px); }
 .tabs.turn { flex-wrap: wrap-reverse; }
@@ -97,24 +107,24 @@ legend { padding: 0 4px; background: var(--face); line-height: calc(2 * 7px); } 
 .status { display: flex; gap: 2px; padding: 2px; }
 .status > * { box-shadow: var(--thin); padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.bar { height: 14px; padding: 2px; background: #fff; box-shadow: var(--thin); flex: none; }
-.bar > i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--title) 0 6px, transparent 6px 8px); }
-.bar.full > i { background: repeating-linear-gradient(90deg, #c00000 0 6px, transparent 6px 8px); }
+.bar { height: 14px; padding: 2px; background: var(--field); box-shadow: var(--thin); flex: none; }
+.bar > i { display: block; height: 100%; background: var(--progress); }
+.bar.full > i { background: var(--progress-full); }
 
 /* Files that are dragged, and the frame around the ones being chosen (lib/drag.svelte.ts). */
 .band { position: absolute; z-index: 85000; pointer-events: none; border: 1px dotted #fff; outline: 1px dotted #000; outline-offset: -1px; }
 :root[data-drag='none'] * { cursor: not-allowed !important; } :root[data-drag='copy'] * { cursor: copy !important; } :root:is([data-drag='move'], [data-drag='own']) * { cursor: default !important; }
-[data-name].droptarget .name, .place.droptarget, .icon.droptarget .label { background: var(--select); color: #fff; }
-tr.droptarget td { background: var(--select); color: #fff; }
+[data-name].droptarget .name, .place.droptarget, .icon.droptarget .label { background: var(--select); color: var(--select-text); }
+tr.droptarget td { background: var(--select); color: var(--select-text); }
 
 table.list { width: 100%; border-collapse: collapse; }
 table.list th { position: sticky; top: 0; z-index: 1; background: var(--face); box-shadow: var(--raised); font-weight: 400; text-align: left; padding: 3px 8px; white-space: nowrap; }
 table.list td { padding: 2px 8px; white-space: nowrap; }
-table.list tr.sel td { background: var(--select); color: #fff; }
+table.list tr.sel td { background: var(--select); color: var(--select-text); }
 
 .menu { display: flex; flex-direction: column; width: max-content; position: fixed; z-index: 100000; min-width: 150px; padding: 3px; background: var(--face); box-shadow: var(--window); }
-.menu button { min-width: 0; min-height: 20px; padding: 3px 22px 3px 20px; box-shadow: none; justify-content: flex-start; outline: 0; }
-.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--select); color: #fff; }
+.menu button { min-width: 0; min-height: 20px; padding: 3px 22px 3px 20px; background: none; box-shadow: none; justify-content: flex-start; outline: 0; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--select); color: var(--select-text); }
 .menu hr, hr { border: 0; height: 2px; flex: none; background: linear-gradient(var(--shadow) 50%, var(--hi) 0); margin: 3px 1px; }
 
 /* As wide as the widest text it can have, so that nothing moves when the numbers change. */
@@ -127,13 +137,13 @@ table.list tr.sel td { background: var(--select); color: #fff; }
 .sb { display: flex; pointer-events: auto; touch-action: none; cursor: default; }
 .sb.tall { width: 16px; flex-direction: column; grid-area: 1 / 2; } .sb.wide { height: 16px; grid-area: 2 / 1; }
 .sb-corner { width: 16px; height: 16px; grid-area: 2 / 2; background: var(--face); pointer-events: auto; }
-.sb-track { flex: 1; min-width: 0; min-height: 0; position: relative; background: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px; }
+.sb-track { flex: 1; min-width: 0; min-height: 0; position: relative; background: repeating-conic-gradient(var(--hi) 0 25%, var(--face) 0 50%) 0 0 / 2px 2px; }
 .sb-track.down { background: repeating-conic-gradient(#000 0 25%, #404040 0 50%) 0 0 / 2px 2px; }
 .sb-thumb { position: absolute; background: var(--face); box-shadow: var(--window); touch-action: none; }
 .tall > * > .sb-thumb { left: 0; right: 0; } .wide > * > .sb-thumb { top: 0; bottom: 0; }
 .sb-arrow { flex: 0 1 16px; min-width: 0; min-height: 0; position: relative; overflow: hidden; background: var(--face); box-shadow: var(--window); touch-action: none; }
 .sb-arrow::before {
-  content: ''; position: absolute; background: #000; width: calc(var(--w) * var(--glyph)); height: calc(var(--h) * var(--glyph)); mask: var(--art) 0 0 / 100% 100%;
+  content: ''; position: absolute; background: var(--text); width: calc(var(--w) * var(--glyph)); height: calc(var(--h) * var(--glyph)); mask: var(--art) 0 0 / 100% 100%;
   left: round(down, calc((16px - var(--w) * var(--glyph)) / 2), 1px); top: round(down, calc((16px - var(--h) * var(--glyph)) / 2), 1px);
 }
 .sb-arrow.down { box-shadow: inset 0 0 0 1px var(--shadow); }
