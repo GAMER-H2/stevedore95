@@ -71,6 +71,9 @@ func (s *Service) Add(ctx context.Context, w io.Writer, tool string) error {
 		fmt.Fprintf(w, "%s has no package of %s, so it comes from its makers.\n", s.Linux(), tool)
 		return make(s, ctx, w)
 	}
+	if s.Kind() == Nix && err != nil {
+		return err // it says what to do
+	}
 	if err != nil {
 		return fmt.Errorf("%s has no package for this, or it can't be reached: %w", s.Linux(), err)
 	}
@@ -198,7 +201,11 @@ func (s *Service) snapraid(ctx context.Context, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	dir, err := os.MkdirTemp("", "stevedore95-snapraid-*")
+	cache := s.path("var/cache/stevedore95") // nothing may run in /tmp on some servers
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		return err
+	}
+	dir, err := os.MkdirTemp(cache, "snapraid-*")
 	if err != nil {
 		return err
 	}

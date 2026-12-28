@@ -1931,7 +1931,6 @@
   "{0} can't do this": "{0} no puede hacer esto",
   "Note: the package lists couldn't be refreshed.": "Nota: no se pudieron actualizar las listas de paquetes.",
   "{0}. If a file or database was not found, upgrade the system in the Updater first, then try again": "{0}. Si no se encontró un archivo o una base de datos, actualice primero el sistema en el Actualizador y vuelva a intentarlo",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages, or turn on services.stevedore95": "NixOS instala los paquetes desde su configuración: añada {0} a environment.systemPackages o active services.stevedore95",
   "no supported package manager was found, so install these yourself: {0}": "no se encontró ningún gestor de paquetes compatible; instale estos usted mismo: {0}",
   "{0} has no package for this": "{0} no tiene ningún paquete para esto",
   "Adding EPEL, the extra packages for this system.": "Añadiendo EPEL, los paquetes adicionales para este sistema.",
@@ -1945,6 +1944,7 @@
   "The Viewer needs the package xvfb. Your desktop offers to install it.": "El Visor necesita el paquete xvfb. Su escritorio le ofrece instalarlo.",
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS monta los discos desde su configuración; añádalos allí, en fileSystems",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "el núcleo de este servidor no tiene RAID: las imágenes para la nube lo omiten. Instale el núcleo completo (kernel-default en openSUSE, kernel-modules en Fedora) y reinicie el servidor",
-  "{0} has no package for this, or it can't be reached: {1}": "{0} no tiene ningún paquete para esto o no se puede acceder a él: {1}"
+  "{0} has no package for this, or it can't be reached: {1}": "{0} no tiene ningún paquete para esto o no se puede acceder a él: {1}",
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS instala los paquetes desde su configuración: añada {0} a environment.systemPackages"
  }
 }

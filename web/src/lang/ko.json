@@ -1931,7 +1931,6 @@
   "{0} can't do this": "{0}에서는 이 작업을 할 수 없습니다",
   "Note: the package lists couldn't be refreshed.": "참고: 패키지 목록을 새로 고칠 수 없었습니다.",
   "{0}. If a file or database was not found, upgrade the system in the Updater first, then try again": "{0}. 파일이나 데이터베이스를 찾을 수 없으면 먼저 업데이터에서 시스템을 업그레이드한 다음 다시 시도하세요",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages, or turn on services.stevedore95": "NixOS는 구성에서 패키지를 설치합니다. {0}을(를) environment.systemPackages에 추가하거나 services.stevedore95를 켜세요",
   "no supported package manager was found, so install these yourself: {0}": "지원되는 패키지 관리자를 찾을 수 없으니 다음을 직접 설치하세요: {0}",
   "{0} has no package for this": "{0}에는 이를 위한 패키지가 없습니다",
   "Adding EPEL, the extra packages for this system.": "이 시스템의 추가 패키지인 EPEL을 추가하는 중입니다.",
@@ -1945,6 +1944,7 @@
   "The Viewer needs the package xvfb. Your desktop offers to install it.": "뷰어에는 xvfb 패키지가 필요합니다. 바탕 화면에서 설치할 수 있습니다.",
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS는 구성에서 디스크를 마운트합니다. 구성의 fileSystems에 추가하세요",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "이 서버의 커널에는 RAID가 없습니다. 클라우드 이미지에는 빠져 있습니다. 전체 커널(openSUSE는 kernel-default, Fedora는 kernel-modules)을 설치하고 서버를 다시 시작하세요",
-  "{0} has no package for this, or it can't be reached: {1}": "{0}에 이를 위한 패키지가 없거나 연결할 수 없습니다: {1}"
+  "{0} has no package for this, or it can't be reached: {1}": "{0}에 이를 위한 패키지가 없거나 연결할 수 없습니다: {1}",
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS는 구성에서 패키지를 설치합니다. {0}을(를) environment.systemPackages에 추가하세요"
  }
 }

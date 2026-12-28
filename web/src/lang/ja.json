@@ -1931,7 +1931,6 @@
   "{0} can't do this": "{0} ではこれを行えません",
   "Note: the package lists couldn't be refreshed.": "注: パッケージの一覧を更新できませんでした。",
   "{0}. If a file or database was not found, upgrade the system in the Updater first, then try again": "{0}。ファイルまたはデータベースが見つからない場合は、先にアップデーターでシステムを更新してから、もう一度お試しください",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages, or turn on services.stevedore95": "NixOS は構成からパッケージをインストールします。{0} を environment.systemPackages に追加するか、services.stevedore95 を有効にしてください",
   "no supported package manager was found, so install these yourself: {0}": "対応するパッケージ マネージャーが見つからないため、次を手動でインストールしてください: {0}",
   "{0} has no package for this": "{0} にはこのためのパッケージがありません",
   "Adding EPEL, the extra packages for this system.": "このシステム用の追加パッケージ EPEL を追加しています。",
@@ -1945,6 +1944,7 @@
   "The Viewer needs the package xvfb. Your desktop offers to install it.": "ビューアーにはパッケージ xvfb が必要です。デスクトップからインストールできます。",
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS は構成からディスクをマウントします。構成の fileSystems に追加してください",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "このサーバーのカーネルには RAID がありません。クラウド イメージでは省かれています。完全なカーネル (openSUSE では kernel-default、Fedora では kernel-modules) をインストールして、サーバーを再起動してください",
-  "{0} has no package for this, or it can't be reached: {1}": "{0} にはこのためのパッケージがないか、アクセスできません: {1}"
+  "{0} has no package for this, or it can't be reached: {1}": "{0} にはこのためのパッケージがないか、アクセスできません: {1}",
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS は構成からパッケージをインストールします。{0} を environment.systemPackages に追加してください"
  }
 }

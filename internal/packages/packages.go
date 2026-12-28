@@ -141,7 +141,7 @@ func (s *Service) Install(ctx context.Context, w io.Writer, names ...string) err
 		}
 		return nil
 	case Nix:
-		return errors.New("NixOS installs packages from its configuration: add " + strings.Join(names, ", ") + " to environment.systemPackages, or turn on services.stevedore95")
+		return errors.New("NixOS installs packages from its configuration: add " + strings.Join(names, ", ") + " to environment.systemPackages")
 	}
 	return errors.New("no supported package manager was found, so install these yourself: " + strings.Join(names, " "))
 }

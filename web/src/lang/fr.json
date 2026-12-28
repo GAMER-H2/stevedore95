@@ -1931,7 +1931,6 @@
   "{0} can't do this": "{0} ne peut pas faire cela",
   "Note: the package lists couldn't be refreshed.": "Remarque : les listes de paquets n'ont pas pu être actualisées.",
   "{0}. If a file or database was not found, upgrade the system in the Updater first, then try again": "{0}. Si un fichier ou une base de données est introuvable, mettez d'abord le système à niveau dans le programme de mise à jour, puis réessayez",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages, or turn on services.stevedore95": "NixOS installe les paquets depuis sa configuration : ajoutez {0} à environment.systemPackages, ou activez services.stevedore95",
   "no supported package manager was found, so install these yourself: {0}": "aucun gestionnaire de paquets pris en charge n'a été trouvé, installez donc ceux-ci vous-même : {0}",
   "{0} has no package for this": "{0} n'a pas de paquet pour cela",
   "Adding EPEL, the extra packages for this system.": "Ajout d'EPEL, les paquets supplémentaires pour ce système.",
@@ -1945,6 +1944,7 @@
   "The Viewer needs the package xvfb. Your desktop offers to install it.": "La visionneuse a besoin du paquet xvfb. Votre bureau propose de l'installer.",
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS monte les disques depuis sa configuration : ajoutez-les-y, sous fileSystems",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "le noyau de ce serveur n'a pas le RAID : les images cloud l'omettent. Installez le noyau complet (kernel-default sur openSUSE, kernel-modules sur Fedora) et redémarrez le serveur",
-  "{0} has no package for this, or it can't be reached: {1}": "{0} n'a pas de paquet pour cela, ou il est inaccessible : {1}"
+  "{0} has no package for this, or it can't be reached: {1}": "{0} n'a pas de paquet pour cela, ou il est inaccessible : {1}",
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS installe les paquets depuis sa configuration : ajoutez {0} à environment.systemPackages"
  }
 }

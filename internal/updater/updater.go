@@ -228,7 +228,8 @@ func (s *Service) Install(ctx context.Context, w io.Writer, r *Release) error {
 	if err := s.Run.Stream(ctx, w, "", "systemctl", "daemon-reload"); err != nil {
 		return err
 	}
-	if _, err := s.Run.Output(ctx, "systemd-run", "--collect", "--unit=stevedore95-update", "--", "/bin/sh", "-c", restartScript, "sh", s.Exe, s.Unit, s.Data, r.Version); err != nil {
+	// The same PATH, because systemd itself doesn't know where the programs of NixOS are.
+	if _, err := s.Run.Output(ctx, "systemd-run", "--collect", "--unit=stevedore95-update", "--setenv=PATH="+os.Getenv("PATH"), "--", "/bin/sh", "-c", restartScript, "sh", s.Exe, s.Unit, s.Data, r.Version); err != nil {
 		return err
 	}
 	fmt.Fprintln(w, "Restarting. If the new version doesn't start, the old one comes back by itself.")
