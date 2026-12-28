@@ -17,6 +17,7 @@
   import { menu, showMenu } from './menu.svelte'
   import StartSearch from './StartSearch.svelte'
   import Time from './Time.svelte'
+  import Wordmark from './Wordmark.svelte'
 
   let more = $state(false)
   let bar = $state<HTMLElement>()
@@ -85,7 +86,7 @@
 <footer bind:this={bar}>
   {#if wm.start}
     <nav class="start panel">
-      <div class="side"><span><b>Stevedore</b>95</span></div>
+      <div class="side"><div class="word"><Wordmark /></div><Icon name="logo" /></div>
       <div class="entries">
         <button class={{ open: more }} aria-expanded={more} onclick={(e) => (more = (e as unknown as PointerEvent).pointerType === 'mouse' || !more)} onpointerenter={(e) => e.pointerType === 'mouse' && (more = true)}>
           <Icon name="programs" size={big} /><span class="grow">{t`Programs`}</span><svg class="px" width="4" height="7"><path d="M0 0h1v1h1v1h1v1h1v1H3v1H2v1H1v1H0z" fill="currentColor" /></svg>
@@ -167,8 +168,9 @@ ${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ labe
   .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }
   .clock { white-space: pre; } .date, .clock { white-space: nowrap; }
   .start { position: absolute; width: max-content; min-width: 208px; max-width: calc(100% - 4px); left: 2px; bottom: calc(var(--taskbar) - 3px); display: flex; padding: 3px; box-shadow: var(--window); }
-  .side { width: 22px; background: linear-gradient(#000080, #1084d0); position: relative; }
-  .side span { position: absolute; left: 2px; bottom: 6px; writing-mode: vertical-rl; rotate: 180deg; color: #fff; font: 17px Arial, sans-serif; letter-spacing: -.5px; }
+  .side { width: 22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding-bottom: 4px; background: linear-gradient(#000080, #1084d0); color: #c0c0c0; }
+  /* Turned to read upwards: the box is as high as the lettering is long. */
+  .word { position: relative; width: 16px; height: 123px; } .word :global(svg) { position: absolute; left: 0; bottom: 0; width: 123px; height: 16px; transform-origin: 0 100%; transform: translateX(16px) rotate(-90deg); } .word :global(.n95) { fill: #fff; }
   .entries { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .entries button { overflow: hidden; }
   .entries button, .programs button { width: 100%; justify-content: flex-start; text-align: left; box-shadow: none; outline: 0; min-height: 36px; padding: 2px 10px 2px 6px; gap: 9px; }

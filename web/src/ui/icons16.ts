@@ -1,4 +1,6 @@
 // Hand-drawn 16x16 versions of the icons: shrinking the large ones loses their lines. One letter is one pixel.
+import { logo16 } from './logo'
+
 const colours: Record<string, string> = {
   K: '#000', W: '#fff', G: '#c0c0c0', D: '#808080', N: '#000080', B: '#0000ff', T: '#008080', C: '#00ffff', Y: '#ffff00', O: '#808000', R: '#ff0000', M: '#800000', E: '#00ff00', F: '#008000',
   P: '#ffe680', S: '#4a90d9', L: '#9cc9f5', A: '#1f5a99', H: '#ffcc99', U: '#804000', V: '#c08040', J: '#c0ffff', X: '#ff5a3c', Q: '#ffd21f', Z: '#2fa84f', I: '#1c64d8',
@@ -32,11 +34,9 @@ const gear = rows(`
 const shield = rows(`
   .......KK....... .KKKKKKSWKKKKKK. .KSSSSSSWWWWWWK. .KSSSSSSWWWWWWK. .KSSSSSSWWWWEWK. .KSSSSSSWWWEEWK. .KSSESSSWWEEWWK. .KSSEESSWEEWWWK.
   .KSSSEESEEWWWWK. ..KSSSEEEEWWWK.. ..KSSSSEEWWWWK.. ...KSSSSWWWWK... ....KSSSWWWK.... .....KSSWWK..... ......KSWK...... .......KK.......`)
-const app = rows(`
-  ................ .KKKKKKKKKKKKKK. .KXXXKQQQQKZZZK. .KXXXKQQQQKZZZK. .KXXXKQQQQKZZZK. .KXXXKQQQQKZZZK. .KXXXKQQQQKZZZK. KKKKKKKKKKKKKKKK
-  KWWWWWWWWWWWWWWK KDDDDDDDDDDDDDDK KDDDDDDDDDDDDDDK KDDDDDDDDDDDDDDK KRRRRRRRRRRRRRRK .KKKKKKKKKKKKKK. ................ ................`)
 /** Marks an icon as having an update. */
-const newer = (base: string[]) => over(base, rows('....K.... ...KEK... ..KEEEK.. .KEEEEEK. KEEEEEEEK KKKEEEKKK ..KEEEK.. ..KEEEK.. ..KKKKK..'), 7, 7)
+const mark = rows('....K.... ...KEK... ..KEEEK.. .KEEEEEK. KEEEEEEEK KKKEEEKKK ..KEEEK.. ..KEEEK.. ..KKKKK..')
+const newer = (base: string[]) => over(base, mark, 7, 7)
 const monitor = (glyph: string, bg: string) => screen(glyph.replaceAll('.', bg))
 
 const art: Record<string, string[]> = {
@@ -105,7 +105,7 @@ const art: Record<string, string[]> = {
     .....KKKKKK..... ....KUUUUUUK.... ...KUUUUUUUUK... ...KUHHHHHHUK... ...KUHHHHHHUK... ...KHHKHHKHHK... ...KHHHHHHHHK... ....KHHHHHHK....
     .....KHHHHK..... ...KKKWHHWKKK... ..KBBBWWWWBBBK.. .KBBBBBWWBBBBBK. KBBBBBBWWBBBBBBK KBBKBBBBBBBBKBBK KBBKBBBBBBBBKBBK KKKKKKKKKKKKKKKK`),
   backup: over(drive, rows('KKKKKKKKK. KNWWWNWNNK KNWWWNWNNK KNNNNNNNNK KNWWWWWWNK KNWDDDDWNK KNWWWWWWNK KKKKKKKKKK'), 3, 0),
-  logo: app, newSelf: newer(app), newApps: newer(crate), newSystem: newer(gear), newSecurity: newer(shield),
+  newApps: newer(crate), newSystem: newer(gear), newSecurity: newer(shield),
 }
 
 /** One path for each colour, made of runs of pixels. */
@@ -114,4 +114,7 @@ function draw(grid: string[]) {
   grid.forEach((row, y) => { for (const m of row.matchAll(/([A-Z])\1*/g)) runs[m[1]!] = `${runs[m[1]!] ?? ''}M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z` })
   return Object.entries(runs).map(([c, d]) => `<path fill="${colours[c]}" d="${d}"/>`).join('')
 }
-export const icons16: Record<string, string> = Object.fromEntries(Object.entries(art).map(([k, g]) => [k, draw(g)]))
+export const icons16: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(art).map(([k, g]) => [k, draw(g)])),
+  logo: logo16, newSelf: `${logo16}<g transform="translate(7 7)">${draw(mark)}</g>`,
+}

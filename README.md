@@ -1,6 +1,4 @@
-<img src="web/public/icon.svg" width="64" height="64" alt="">
-
-# Stevedore95
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo/title-dark.svg"><img src="docs/logo/title.svg" width="420" alt="Stevedore95"></picture>
 
 A web desktop for a home server, styled like Windows 95. It runs directly on Linux as one program and manages Docker apps, files and disks.
 
