@@ -18,6 +18,8 @@ sudo stevedore95 programs install my-program
 
 Install it again after a change; what it saved stays. More [examples](../examples/programs): a page that saves notes, a page with a service and an install script, a terminal program and a graphical one.
 
+The examples are in the public domain ([CC0](../examples/LICENSE)), so your program can have any licence you like, also if it uses `/stevedore95.js`.
+
 ## stevedore95.json
 
 ```json

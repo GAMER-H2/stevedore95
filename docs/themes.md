@@ -13,6 +13,8 @@ sudo stevedore95 themes install my-theme
 
 Then pick it in Settings > Appearance. After a change, install it again and reload the page. The [example](../examples/themes/hotdog) and the [built-in themes](../themes) show everything explained here.
 
+The example is in the public domain ([CC0](../examples/LICENSE)), so a theme made from it can have any licence you like. A copy of `windows-xp` or `windows-7` stays under the [GPL](../LICENSE), like Stevedore95.
+
 ## stevedore95.json
 
 ```json

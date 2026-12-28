@@ -45,7 +45,7 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 
 ## Licence
 
-Stevedore95 is under the [GPL, version 3](LICENSE), and so is what you add to it. A new library or font needs a licence that fits, and its text in `licenses` (`libraries.txt` for what is compiled in).
+Stevedore95 is under the [GPL, version 3](LICENSE), and so is what you add to it. Only `examples` is in the public domain ([CC0](examples/LICENSE)), so that others can build on it freely. A new library or font needs a licence that fits, and its text in `licenses` (`libraries.txt` for what is compiled in).
 
 ## Texts and translations
 
