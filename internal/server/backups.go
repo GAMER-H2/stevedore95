@@ -49,9 +49,9 @@ func (s *Server) saveBackup(_ http.ResponseWriter, r *http.Request) (any, error)
 		return nil, err
 	}
 	c := s.Store.Get()
-	var old *store.Backup
 	if in.ID != "" {
-		if old = find(&c, in.ID); old == nil {
+		old := find(&c, in.ID)
+		if old == nil {
 			return nil, errNoBackup
 		}
 		if old.Last.Status == "running" {
@@ -61,7 +61,7 @@ func (s *Server) saveBackup(_ http.ResponseWriter, r *http.Request) (any, error)
 	} else {
 		in.ID, in.Added, in.Last, in.Success = rand.Text()[:12], time.Now(), store.Run{}, time.Time{}
 	}
-	if err := s.Backups.Check(r.Context(), &in, old); err != nil {
+	if err := s.Backups.Check(r.Context(), &in, c.Backups); err != nil {
 		return nil, err
 	}
 	err = s.Store.Update(func(c *store.Config) error {

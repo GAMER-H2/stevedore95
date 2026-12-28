@@ -1945,6 +1945,7 @@
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS 从其配置挂载磁盘，请在配置的 fileSystems 中添加",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "此服务器的内核没有 RAID：云镜像省略了它。请安装完整内核（openSUSE 上为 kernel-default，Fedora 上为 kernel-modules）并重新启动服务器",
   "{0} has no package for this, or it can't be reached: {1}": "{0} 没有与此对应的软件包，或无法访问：{1}",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS 从其配置安装软件包：请将 {0} 添加到 environment.systemPackages"
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS 从其配置安装软件包：请将 {0} 添加到 environment.systemPackages",
+  "the backup {0} is already kept in {1}; choose another folder": "备份 {0} 已保存在 {1} 中；请选择其他文件夹"
  }
 }

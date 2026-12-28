@@ -1945,6 +1945,7 @@
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS hängt Datenträger aus seiner Konfiguration ein: Fügen Sie sie dort unter fileSystems hinzu",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "der Kernel dieses Servers hat kein RAID: Cloud-Images lassen es weg. Installieren Sie den vollständigen Kernel (kernel-default bei openSUSE, kernel-modules bei Fedora) und starten Sie den Server neu",
   "{0} has no package for this, or it can't be reached: {1}": "{0} hat dafür kein Paket, oder es ist nicht erreichbar: {1}",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS installiert Pakete aus seiner Konfiguration: Fügen Sie {0} zu environment.systemPackages hinzu"
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS installiert Pakete aus seiner Konfiguration: Fügen Sie {0} zu environment.systemPackages hinzu",
+  "the backup {0} is already kept in {1}; choose another folder": "Die Sicherung {0} liegt schon in {1}; wählen Sie einen anderen Ordner"
  }
 }

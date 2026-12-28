@@ -156,18 +156,20 @@ func TestCheckRefuses(t *testing.T) {
 	full := filepath.Dir(w.dst) + "/full"
 	os.MkdirAll(full+"/x", 0o755)
 	for name, change := range map[string]func(*store.Backup){
-		"inside itself":   func(b *store.Backup) { b.Dest = w.src + "/Photos/backup" },
-		"over a folder":   func(b *store.Backup) { b.Dest = full },
-		"no such source":  func(b *store.Backup) { b.Sources = []string{"/nope"} },
-		"nested sources":  func(b *store.Backup) { b.Sources = append(b.Sources, w.src) },
-		"root as target":  func(b *store.Backup) { b.Dest = "/" },
-		"no schedule":     func(b *store.Backup) { b.Schedule = store.Schedule{} },
-		"option as host":  func(b *store.Backup) { b.Remote = &store.Remote{Host: "-oProxyCommand=x", Port: 22, User: "me"} },
-		"command as user": func(b *store.Backup) { b.Remote = &store.Remote{Host: "nas", Port: 22, User: "me;reboot"} },
+		"inside itself":    func(b *store.Backup) { b.Dest = w.src + "/Photos/backup" },
+		"over a folder":    func(b *store.Backup) { b.Dest = full },
+		"no such source":   func(b *store.Backup) { b.Sources = []string{"/nope"} },
+		"nested sources":   func(b *store.Backup) { b.Sources = append(b.Sources, w.src) },
+		"root as target":   func(b *store.Backup) { b.Dest = "/" },
+		"no schedule":      func(b *store.Backup) { b.Schedule = store.Schedule{} },
+		"option as host":   func(b *store.Backup) { b.Remote = &store.Remote{Host: "-oProxyCommand=x", Port: 22, User: "me"} },
+		"command as user":  func(b *store.Backup) { b.Remote = &store.Remote{Host: "nas", Port: 22, User: "me;reboot"} },
+		"another's folder": func(b *store.Backup) { b.Dest += "/taken" },
+		"inside another's": func(b *store.Backup) { b.Dest += "/taken/x" },
 	} {
 		b := store.Backup{ID: "x", Name: "n", Sources: []string{w.src + "/Photos"}, Dest: w.dst, Schedule: store.Schedule{Every: "day"}}
 		change(&b)
-		if w.s.Check(context.Background(), &b, nil) == nil {
+		if w.s.Check(context.Background(), &b, []store.Backup{{ID: "y", Name: "o", Dest: w.dst + "/taken"}}) == nil {
 			t.Error(name, "was allowed")
 		}
 	}

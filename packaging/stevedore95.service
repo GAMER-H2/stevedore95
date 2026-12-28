@@ -10,6 +10,9 @@ RestartSec=3
 # Runs as root on purpose: it manages disks, fstab, packages and Docker.
 # Mounts made here must be visible to the whole system, so no sandboxing
 # options that create a private mount namespace may be added.
+# With SELinux the desktop runs like an administrator's own session. Without
+# this, openSUSE refuses to open the Terminal. "-": other systems skip it.
+SELinuxContext=-unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
 StateDirectory=stevedore95
 StateDirectoryMode=0700
 

@@ -129,8 +129,8 @@ func (s *Service) now() time.Time {
 }
 
 // Check validates a new or changed backup, creates its folder and remembers
-// which disks have to be there. old is the previous version of it, if any.
-func (s *Service) Check(ctx context.Context, b, old *store.Backup) error {
+// which disks have to be there. all are the saved backups.
+func (s *Service) Check(ctx context.Context, b *store.Backup, all []store.Backup) error {
 	b.Name = strings.TrimSpace(b.Name)
 	if b.Name == "" || len(b.Name) > 60 {
 		return errors.New("enter a name of up to 60 characters")
@@ -179,9 +179,17 @@ func (s *Service) Check(ctx context.Context, b, old *store.Backup) error {
 	} else if err := s.checkLocal(b); err != nil {
 		return err
 	}
-	if old != nil && slices.Equal(old.Sources, b.Sources) {
-		b.Needs = old.Needs // the disks may be missing right now
-	} else {
+	b.Needs = nil
+	for _, x := range all {
+		if x.ID == b.ID {
+			if slices.Equal(x.Sources, b.Sources) {
+				b.Needs = x.Needs // the disks may be missing right now
+			}
+		} else if sameComputer(x.Remote, b.Remote) && (disks.Under(b.Dest, x.Dest) || disks.Under(x.Dest, b.Dest)) {
+			return fmt.Errorf("the backup %s is already kept in %s; choose another folder", x.Name, x.Dest)
+		}
+	}
+	if b.Needs == nil {
 		b.Needs = []string{}
 		for _, src := range b.Sources {
 			m, err := s.Disks.Mounts(src)
@@ -206,6 +214,13 @@ func (s *Service) Check(ctx context.Context, b, old *store.Backup) error {
 		}
 	}
 	return p.mark(ctx, b.ID)
+}
+
+func sameComputer(a, b *store.Remote) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
 
 func (s *Service) checkLocal(b *store.Backup) error {

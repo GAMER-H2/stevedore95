@@ -1945,6 +1945,7 @@
   "NixOS mounts disks from its configuration, so add them there, under fileSystems": "NixOS は構成からディスクをマウントします。構成の fileSystems に追加してください",
   "the kernel of this server has no RAID: cloud images leave it out. Install the full kernel (kernel-default on openSUSE, kernel-modules on Fedora) and restart the server": "このサーバーのカーネルには RAID がありません。クラウド イメージでは省かれています。完全なカーネル (openSUSE では kernel-default、Fedora では kernel-modules) をインストールして、サーバーを再起動してください",
   "{0} has no package for this, or it can't be reached: {1}": "{0} にはこのためのパッケージがないか、アクセスできません: {1}",
-  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS は構成からパッケージをインストールします。{0} を environment.systemPackages に追加してください"
+  "NixOS installs packages from its configuration: add {0} to environment.systemPackages": "NixOS は構成からパッケージをインストールします。{0} を environment.systemPackages に追加してください",
+  "the backup {0} is already kept in {1}; choose another folder": "バックアップ {0} がすでに {1} に保存されています。別のフォルダーを選んでください"
  }
 }
