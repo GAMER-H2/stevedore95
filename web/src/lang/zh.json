@@ -1370,7 +1370,19 @@
   "All of them are up to date.": "全部都是最新的。",
   "version {0} instead of {1}": "版本 {0}，取代 {1}",
   "On the computer, install the package cifs-utils, then run:": "在该计算机上安装软件包 cifs-utils，然后运行：",
-  "This system has no package manager that Stevedore95 knows ({0}).": "此系统没有 Stevedore95 支持的软件包管理器（{0}）。"
+  "This system has no package manager that Stevedore95 knows ({0}).": "此系统没有 Stevedore95 支持的软件包管理器（{0}）。",
+  "Esc": "Esc",
+  "Tab": "Tab",
+  "#key Home": "Home",
+  "#key End": "End",
+  "PgUp": "PgUp",
+  "Del": "Del",
+  "PgDn": "PgDn",
+  "#key Shift": "Shift",
+  "Ins": "Ins",
+  "Keys": "按键",
+  "Paste...": "粘贴...",
+  "Hold the field to paste the text there.": "请长按输入框，将文本粘贴到其中。"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",

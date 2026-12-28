@@ -1370,7 +1370,19 @@
   "All of them are up to date.": "Tous sont à jour.",
   "version {0} instead of {1}": "version {0} au lieu de {1}",
   "On the computer, install the package cifs-utils, then run:": "Sur l'ordinateur, installez le paquet cifs-utils, puis exécutez :",
-  "This system has no package manager that Stevedore95 knows ({0}).": "Ce système n'a aucun gestionnaire de paquets que Stevedore95 connaît ({0})."
+  "This system has no package manager that Stevedore95 knows ({0}).": "Ce système n'a aucun gestionnaire de paquets que Stevedore95 connaît ({0}).",
+  "Esc": "Échap",
+  "Tab": "Tab",
+  "#key Home": "Début",
+  "#key End": "Fin",
+  "PgUp": "Pg préc",
+  "Del": "Suppr",
+  "PgDn": "Pg suiv",
+  "#key Shift": "Maj",
+  "Ins": "Inser",
+  "Keys": "Touches",
+  "Paste...": "Coller...",
+  "Hold the field to paste the text there.": "Maintenez le doigt sur le champ pour y coller le texte."
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",

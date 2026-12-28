@@ -9,6 +9,7 @@
 - [Updates](#updates)
 - [Graphical programs](#graphical-programs)
 - [Sounds](#sounds)
+- [Phones and tablets](#phones-and-tablets)
 - [NixOS](#nixos)
 
 ## Installing without internet
@@ -119,6 +120,13 @@ Type the name of a program in the Terminal, and its window opens on the desktop.
 ## Sounds
 
 Stevedore95 comes without sounds. Add your own in Settings > Sounds, or a whole folder with `sudo stevedore95 sounds FOLDER`. Files with the classic Windows names, such as `DING.WAV`, are matched to events by themselves.
+
+## Phones and tablets
+
+- Tap once to open something. Hold your finger on it for its menu, which the right mouse button opens on a computer.
+- In the Terminal, move the text with your finger. Hold a word to copy it, and tap a link to open it.
+- The keys that a phone doesn't have are below the Terminal, and below graphical programs that fill the screen. Ctrl, Alt, Shift and Super stay down for the next key, also one of the phone's own keyboard. **Fn** shows the function keys.
+- In graphical programs, holding your finger is a right click.
 
 ## NixOS
 

@@ -3,12 +3,18 @@
   import { untrack } from 'svelte'
   import { canvasOf, give, gui, mag, measure, place, send, tellScreen } from '../../lib/viewer/viewer.svelte'
   import { symbol } from '../../lib/viewer/keys'
+  import { scale } from '../../lib/look/scale.svelte'
+  import { claim } from '../../lib/touch'
   import { rectOf, wm, type Win } from '../../lib/windows/wm.svelte'
+  import Keys from '../../ui/Keys.svelte'
   let { win, id }: { win: Win; id: number } = $props()
   const mac = /Mac|iPhone|iPad/.test(navigator.platform)
   const view = $derived(gui.views[id])
   const popups = $derived(Object.entries(gui.views).filter(([, v]) => v.popup === id).map(([i, v]) => ({ id: +i, v })))
   const active = $derived(wm.active === win.id && !win.min)
+  /** The keys that a phone doesn't have. Smaller windows have the size that their program wants. */
+  const more = $derived(scale.touch && win.max)
+  let extra = $state<ReturnType<typeof Keys>>()
   let keys: HTMLTextAreaElement
   let box: HTMLElement
 
@@ -25,11 +31,11 @@
   let first = true
   $effect(() => {
     const r = rectOf(win)
-    void [r.x, r.y, r.w, r.h, win.max, mag()]
+    void [r.x, r.y, r.w, r.h, win.max, mag(), scale.typing, more]
     clearTimeout(wait)
     // Programs draw everything again for each size.
-    if (first) untrack(() => place(id, win))
-    else wait = setTimeout(() => place(id, win), 80)
+    if (first) untrack(() => place(id, win, box))
+    else wait = setTimeout(() => place(id, win, box), 80)
     first = false
     return () => clearTimeout(wait)
   })
@@ -65,6 +71,27 @@
     return (last = { X: Math.floor((e.clientX - r.left) / z), Y: Math.floor((e.clientY - r.top) / z) })
   }
   const BUTTONS = [[1, 1], [2, 3], [4, 2]] as const // what the browser and X11 call them
+  /** A finger that may still become a right click: the button isn't down until it moves or lets go. */
+  let resting: { x: number; y: number } | null = null
+  const click = (of: number, at: typeof last, B: number, On: boolean) => send('button', { ID: of, ...at, B, On })
+  function finger(e: PointerEvent, of: number) {
+    if (e.type === 'pointerdown') return void ((resting = { x: e.clientX, y: e.clientY }), send('move', { ID: of, ...where(e, of) }))
+    if (!resting) return mouse(e, of)
+    if (e.type === 'pointermove' && Math.hypot(e.clientX - resting.x, e.clientY - resting.y) < 10) return
+    const at = where({ clientX: resting.x, clientY: resting.y }, of)
+    resting = null
+    if (e.type === 'pointercancel') return
+    click(of, at, 1, true)
+    pressed = 1
+    mouse(e, of)
+  }
+  function hold(e: MouseEvent, of: number) {
+    if (!claim()) return
+    const at = where(e, of)
+    click(of, at, 3, true)
+    click(of, at, 3, false)
+  }
+  const pointer = (e: PointerEvent, of: number) => (e.pointerType === 'touch' ? e.isPrimary && finger(e, of) : mouse(e, of))
   function mouse(e: PointerEvent, of: number) {
     const now = e.type === 'pointercancel' ? 0 : e.buttons & 7
     const at = where(e, of)
@@ -83,7 +110,7 @@
     keys.focus({ preventScroll: true })
     held(e)
     give()
-    mouse(e, of)
+    pointer(e, of)
   }
   function leave() {
     if (!pressed && !popups.length) send('move', { ID: id, X: -3, Y: -3 })
@@ -177,7 +204,8 @@
   function typed() {
     const Text = keys.value
     keys.value = ''
-    if (Text) send('text', { ID: id, Text })
+    const text = extra ? extra.take(Text) : Text
+    if (text) send('text', { ID: id, Text: text })
   }
 </script>
 
@@ -186,14 +214,15 @@
 <div class="gui" bind:this={box} oncontextmenu={(e) => (e.preventDefault(), e.stopPropagation())}>
   <textarea bind:this={keys} class="keys" aria-label={win.title} autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown={press} onkeyup={(e) => up(e.code || e.key)} onpaste={pasted}
     oninput={(e) => !(e as unknown as InputEvent).isComposing && typed()} oncompositionend={typed} onblur={left}></textarea>
-  <div class="view" style:cursor={gui.cursor} onpointerdown={(e) => down(e, id)} onpointermove={(e) => mouse(e, id)} onpointerup={(e) => mouse(e, id)} onpointercancel={(e) => mouse(e, id)} onpointerleave={leave} {@attach wheels(id)} {@attach show(id)}></div>
+  <div class="view" style:cursor={gui.cursor} onpointerdown={(e) => down(e, id)} onpointermove={(e) => pointer(e, id)} onpointerup={(e) => pointer(e, id)} onpointercancel={(e) => pointer(e, id)} oncontextmenu={(e) => hold(e, id)} onpointerleave={leave} {@attach wheels(id)} {@attach show(id)}></div>
   {#if view}
     {#each popups as p (p.id)}
       <div class="popup" style:cursor={gui.cursor} style:left="{Math.round((p.v.x - view.x) * mag())}px" style:top="{Math.round((p.v.y - view.y) * mag())}px"
-        onpointerdown={(e) => down(e, p.id)} onpointermove={(e) => mouse(e, p.id)} onpointerup={(e) => mouse(e, p.id)} onpointercancel={(e) => mouse(e, p.id)} {@attach wheels(p.id)} {@attach show(p.id)}></div>
+        onpointerdown={(e) => down(e, p.id)} onpointermove={(e) => pointer(e, p.id)} onpointerup={(e) => pointer(e, p.id)} onpointercancel={(e) => pointer(e, p.id)} oncontextmenu={(e) => hold(e, p.id)} {@attach wheels(p.id)} {@attach show(p.id)}></div>
     {/each}
   {/if}
 </div>
+{#if more}<Keys bind:this={extra} to={() => keys} />{/if}
 
 <style>
   .gui { position: relative; flex: 1; min-height: 0; }

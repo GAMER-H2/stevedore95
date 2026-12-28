@@ -8,9 +8,13 @@
   import { copy } from '../../lib/viewer/viewer.svelte'
   import { q, ticket } from '../../lib/api'
   import { showMenu } from '../../ui/menu.svelte'
+  import { withSuper } from '../../lib/keyboard'
+  import { prompt } from '../../lib/dialogs.svelte'
   import { scale } from '../../lib/look/scale.svelte'
   import { Bar } from '../../lib/look/scrollbars'
+  import { fling, tapped } from '../../lib/touch'
   import { close, wm, type Win } from '../../lib/windows/wm.svelte'
+  import Keys from '../../ui/Keys.svelte'
   let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade' | 'program'; id?: string; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
@@ -34,7 +38,7 @@
     window.open(url, '_blank', 'noopener,noreferrer')
   }
   const links = {
-    activate: (e: MouseEvent, url: string) => void ((e.ctrlKey || e.metaKey) && openLink(url)),
+    activate: (e: MouseEvent, url: string) => void ((e.ctrlKey || e.metaKey || tapped()) && openLink(url)),
     hover: (_: MouseEvent, url: string) => void (link = url),
     leave: () => void (link = ''),
   }
@@ -42,17 +46,46 @@
     // On a Mac, a click with Ctrl is a right click.
     if (link && e.ctrlKey) return e.preventDefault(), openLink(link)
     // Browsers let a page paste only over HTTPS. Without it, their own menu can.
-    if (!navigator.clipboard?.readText) return
+    const board = 'readText' in (navigator.clipboard ?? {}) ? navigator.clipboard : null
+    if (!board && !tapped()) return
+    if (tapped() && !term.hasSelection()) word(e)
     const url = link, text = term.getSelection()
     const back = () => term.focus()
     showMenu(e, [
       ...(url ? [{ label: t`Open Link`, bold: true, run: () => openLink(url) }, { label: t`Copy Link`, run: () => (copy(url), back()) }, null] : []),
       { label: t`Copy`, disabled: !text, run: () => (copy(text), back()) },
-      { label: t`Paste`, disabled: kind === 'logs' || ended, run: () => navigator.clipboard.readText().then((s) => term.paste(s), () => {}).finally(back) },
+      { label: board ? t`Paste` : t`Paste...`, disabled: kind === 'logs' || ended, run: () => (board ? board.readText() : prompt(t`Hold the field to paste the text there.`, t`Paste`)).then((s) => s && term.paste(s), () => {}).finally(back) },
       null,
       { label: t`Select All`, run: () => (term.selectAll(), back()) },
     ])
   }
+
+  // --- fingers
+  let keys = $state<ReturnType<typeof Keys>>()
+  /** Chooses the word under the finger, so that it can be copied. */
+  function word(e: MouseEvent) {
+    const r = el.querySelector('.xterm-screen')!.getBoundingClientRect(), b = term.buffer.active
+    const x = Math.floor(((e.clientX - r.left) / r.width) * term.cols), y = b.viewportY + Math.floor(((e.clientY - r.top) / r.height) * term.rows)
+    const line = b.getLine(y), blank = (i: number) => !line?.getCell(i) || /^\s*$/.test(line.getCell(i)!.getChars()) && line.getCell(i)!.getWidth() > 0
+    if (blank(x)) return
+    let from = x, to = x
+    while (from > 0 && !blank(from - 1)) from--
+    while (to < term.cols - 1 && !blank(to + 1)) to++
+    term.select(from, y, to - from + 1)
+  }
+  let rest = 0
+  const scroll = fling((way, e) => {
+    if (!term) return
+    const row = el.querySelector('.xterm-screen')!.getBoundingClientRect().height / term.rows
+    rest += way / row
+    const lines = Math.trunc(rest)
+    rest -= lines
+    if (!lines) return
+    if (term.buffer.active.type === 'normal' && term.modes.mouseTrackingMode === 'none') return term.scrollLines(lines)
+    // Programs such as less and htop scroll by themselves, as they do with a wheel.
+    const to = el.querySelector('.xterm-screen')!
+    for (let i = Math.min(Math.abs(lines), term.rows); i; i--) to.dispatchEvent(new WheelEvent('wheel', { deltaY: Math.sign(lines), deltaMode: 1, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }))
+  })
 
   async function connect() {
     ended = false
@@ -108,22 +141,31 @@
         black: '#000000', red: '#c00000', green: '#00a800', yellow: '#a87000', blue: '#3a5fd9', magenta: '#a800a8', cyan: '#00a8a8', white: '#c0c0c0',
         brightBlack: '#808080', brightRed: '#ff5555', brightGreen: '#55ff55', brightYellow: '#ffff55', brightBlue: '#7a96ff', brightMagenta: '#ff55ff', brightCyan: '#55ffff', brightWhite: '#ffffff',
       },
-      linkHandler: links,
+      linkHandler: links, macOptionIsMeta: scale.touch, // an iPad says that it is a Mac
       overviewRuler: { width: 1 }, // the space for its own scroll bar, which isn't used
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.loadAddon(new WebLinksAddon(links.activate, links))
     term.open(el)
+    if (kind === 'logs') term.textarea!.inputMode = 'none' // no keyboard on a phone
     refit = () => {
       if (!el?.offsetWidth) return
       fit.fit()
       bar.update()
     }
     refit()
+    // It leaves out Super, which only phones can press here: on computers, that key is for the system.
+    term.attachCustomKeyEventHandler((e) => {
+      const code = !e.isTrusted && e.type === 'keydown' && e.metaKey && withSuper(e)
+      if (code) term.input(code)
+      return !code
+    })
     const enc = new TextEncoder()
-    term.onData((d) => {
+    term.onData((text) => {
       if (kind === 'logs' || ws?.readyState !== WebSocket.OPEN) return
+      const d = keys ? keys.take(text) : text
+      if (!d) return
       // xterm also answers questions from programs here; those start with Escape.
       if (!d.startsWith('\x1b')) typed = true
       ws.send(enc.encode(d))
@@ -153,15 +195,15 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="term" oncontextmenu={menu} title={link ? (mac ? t`Command+click to open ${link}` : t`Ctrl+click to open ${link}`) : undefined}><div class="fit" style:zoom={1 / scale.z} bind:this={el}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
+<div class="term" oncontextmenu={menu} title={link ? (mac ? t`Command+click to open ${link}` : t`Ctrl+click to open ${link}`) : undefined}><div class="fit" style:zoom={1 / scale.z} bind:this={el} {@attach scroll}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
 {#if ended}
   <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>{t`Reconnect`}</button></div>
-{/if}
+{:else if scale.touch && kind !== 'logs'}<Keys bind:this={keys} to={() => term?.textarea} />{/if}
 
 <style>
   .term { flex: 1; min-height: 0; background: #000; box-shadow: var(--sunken); padding: 3px 2px 2px 4px; overflow: hidden; display: flex; }
   /* The size is measured here, without the space around it. */
-  .fit { flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+  .fit { flex: 1; min-width: 0; height: 100%; overflow: hidden; } .fit, .fit :global(*) { touch-action: none; }
   .term :global {
     .xterm { height: 100%; }
     .scrollbar, .shadow { display: none !important; }

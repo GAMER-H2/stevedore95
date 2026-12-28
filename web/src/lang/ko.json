@@ -1370,7 +1370,19 @@
   "All of them are up to date.": "모두 최신 상태입니다.",
   "version {0} instead of {1}": "버전 {1} 대신 {0}",
   "On the computer, install the package cifs-utils, then run:": "컴퓨터에서 cifs-utils 패키지를 설치한 다음 실행하세요:",
-  "This system has no package manager that Stevedore95 knows ({0}).": "이 시스템에는 Stevedore95가 아는 패키지 관리자({0})가 없습니다."
+  "This system has no package manager that Stevedore95 knows ({0}).": "이 시스템에는 Stevedore95가 아는 패키지 관리자({0})가 없습니다.",
+  "Esc": "Esc",
+  "Tab": "Tab",
+  "#key Home": "Home",
+  "#key End": "End",
+  "PgUp": "PgUp",
+  "Del": "Del",
+  "PgDn": "PgDn",
+  "#key Shift": "Shift",
+  "Ins": "Ins",
+  "Keys": "키",
+  "Paste...": "붙여넣기...",
+  "Hold the field to paste the text there.": "입력란을 길게 눌러 텍스트를 붙여넣으십시오."
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",

@@ -43,6 +43,7 @@
     const root = document.documentElement
     for (const k in l.vars) root.style.setProperty(k, l.vars[k])
     root.lang = l.locale
+    root.classList.toggle('touch', !!l.touch)
   }
   addEventListener('message', async (e) => {
     if (e.source !== parent || !e.data || e.data.stevedore95 !== 1) return

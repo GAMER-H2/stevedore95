@@ -5,6 +5,7 @@
   import { basename, bytes, join, parent } from '../../lib/format'
   import { kindOf } from '../../lib/media'
   import { isAdmin, session } from '../../lib/session.svelte'
+  import { opens } from '../../lib/touch'
   import type { FileEntry, Listing } from '../../lib/types'
   import { close, type Win } from '../../lib/windows/wm.svelte'
   import Icon from '../../ui/Icon.svelte'
@@ -55,12 +56,11 @@
   <div class="sunken list">
     {#if error}<p>{error}</p>
     {:else if shared && !path}
-      {#each shared as f (f)}<button ondblclick={() => (path = f)} onclick={(e) => e.detail === 0 && (path = f)} onpointerup={(e) => e.pointerType === 'touch' && (path = f)}><Icon name="folder" /><span>{basename(f)}</span></button>{/each}
+      {#each shared as f (f)}<button {...opens(() => (path = f), (e) => e.detail === 0 && (path = f))}><Icon name="folder" /><span>{basename(f)}</span></button>{/each}
     {:else if !files}<p>{t`Loading...`}</p>
     {:else}
       {#each files as f (f.name)}
-        <button class={{ sel: picked === f.name }} title={f.dir ? f.name : `${f.name} (${bytes(f.size)})`} onclick={() => (picked = f.name)} ondblclick={() => go(f)} onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), go(f))}
-          onpointerup={(e) => e.pointerType === 'touch' && f.dir && go(f)}><Icon name={f.dir ? 'folder' : kindOf(f.name) === 'audio' ? 'sound' : 'picture'} /><span>{f.name}</span></button>
+        <button class={{ sel: picked === f.name }} title={f.dir ? f.name : `${f.name} (${bytes(f.size)})`} {...opens(() => (f.dir ? go(f) : (picked = f.name)), () => (picked = f.name))} ondblclick={() => go(f)} onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), go(f))}><Icon name={f.dir ? 'folder' : kindOf(f.name) === 'audio' ? 'sound' : 'picture'} /><span>{f.name}</span></button>
       {:else}<p class="muted">{t`There is nothing suitable in this folder.`}</p>{/each}
     {/if}
   </div>

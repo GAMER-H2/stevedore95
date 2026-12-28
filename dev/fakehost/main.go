@@ -46,6 +46,7 @@ func main() {
 	fresh := flag.Bool("fresh", false, "a server that was just installed, for the Setup Wizard; without it, that wizard has nothing to do")
 	offline := flag.Bool("offline", false, "with -fresh: a server without internet; the password of the Wi-Fi is \"password\"")
 	flag.Parse()
+	os.Setenv("HISTFILE", "/dev/null") // the Terminal is a real shell, and must not write to the history of whoever runs this
 	// Unix socket paths have a short length limit, so keep this one short.
 	root, err := os.MkdirTemp("/tmp", "s95-")
 	check(err)

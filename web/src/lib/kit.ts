@@ -38,7 +38,7 @@ function styles() {
 export function look(scale: { k: number }, locale: string, theme = '') {
   const s = document.documentElement.style, v = (n: string) => s.getPropertyValue(n)
   return {
-    css: styles() + forFrame(theme), locale,
+    css: styles() + forFrame(theme), locale, touch: document.documentElement.classList.contains('touch'),
     vars: { '--zoom': String(scale.k), '--k': '1', '--glyph': String(Number(v('--glyph')) / scale.k), '--ui': v('--ui'), '--plain': v('--plain'), '--mono': v('--mono'), '--drop': v('--drop') },
   }
 }

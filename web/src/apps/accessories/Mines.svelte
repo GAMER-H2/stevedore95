@@ -5,6 +5,7 @@
   import { get, post } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
   import { chord, dig, flag, left, levels, newGame, over, type Level } from '../../lib/mines'
+  import { claim } from '../../lib/touch'
   import { wm, type Win } from '../../lib/windows/wm.svelte'
   import { showMenu } from '../../ui/menu.svelte'
   let { win }: { win: Win } = $props()
@@ -59,9 +60,7 @@
   const show = () => ((news = ''), get<Times>('/mines').then((all) => (times = all), (e) => showError(e, t`Minesweeper`)))
 
   // Left opens, right flags; on touch screens a long press flags.
-  let hold: ReturnType<typeof setTimeout> | undefined
-  let held = false
-  const cellAt = (e: PointerEvent) => {
+  const cellAt = (e: MouseEvent) => {
     const el = document.elementFromPoint(e.clientX, e.clientY)
     return el?.parentElement === grid ? Number((el as HTMLElement).dataset.i) : -1
   }
@@ -73,20 +72,22 @@
     if (e.button !== 0) return
     grid!.setPointerCapture(e.pointerId)
     pressed = i
-    held = false
-    if (e.pointerType === 'touch') hold = setTimeout(() => ((held = true), (pressed = -1), flag(g, i)), 400)
+  }
+  function hold(e: MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    const i = cellAt(e)
+    if (i >= 0 && !over(g) && claim()) act(() => flag(g, i))
   }
   function move(e: PointerEvent) {
     if (pressed < 0) return
     const i = cellAt(e)
-    if (i !== pressed) clearTimeout(hold)
     if (e.pointerType !== 'touch') pressed = i < 0 ? -2 : i
   }
   function lift(e: PointerEvent) {
-    clearTimeout(hold)
     const i = pressed
     pressed = -1
-    if (e.type === 'pointercancel' || held || i < 0 || cellAt(e) !== i || e.button !== 0) return
+    if (e.type === 'pointercancel' || i < 0 || cellAt(e) !== i || e.button !== 0) return
     act(() => (g.cells[i]!.open ? chord(g, i) : dig(g, i)))
   }
 
@@ -166,7 +167,7 @@
         {@render led(secs, t`Seconds`)}
       </div>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="grid" bind:this={grid} style:grid-template-columns="repeat({g.w}, {d(20)}px)" onpointerdown={down} onpointermove={move} onpointerup={lift} onpointercancel={lift} oncontextmenu={(e) => (e.preventDefault(), e.stopPropagation())}>
+      <div class="grid" bind:this={grid} style:grid-template-columns="repeat({g.w}, {d(20)}px)" onpointerdown={down} onpointermove={move} onpointerup={lift} onpointercancel={lift} oncontextmenu={hold}>
         {#each g.cells as c, i (i)}
           {const shown = $derived(c.open || (g.state === 'lost' && c.mine && !c.flag))}
           <div data-i={i} class={['cell', { open: shown, press: pressed === i && !shown && !c.flag, hit: g.hit === i, cur: cursor === i }]}>

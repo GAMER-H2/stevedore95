@@ -13,6 +13,7 @@
   import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container, FileEntry } from '../lib/types'
+  import { opens } from '../lib/touch'
   import { dropped } from '../lib/upload'
   import { play, preload } from '../lib/sounds.svelte'
   import { theme, useTheme } from '../lib/look/theme.svelte'
@@ -84,7 +85,6 @@
         drag = null
         if (moved) return
         if (!more && e.button === 0) selected = [item.id]
-        if (e.pointerType === 'touch') item.run() // no double-tap on touch screens
       },
     })
   }
@@ -151,7 +151,7 @@
   })
   $effect(() => {
     wm.area = { x: 0, y: 0, w: width, h: height - scale.bar }
-    untrack(keepInside)
+    if (!untrack(() => scale.typing)) untrack(keepInside)
   })
   let k = scale.k
   $effect(() => {
@@ -233,7 +233,7 @@
       style:left="{cell[0] * CW + (moving?.dx ?? 0)}px" style:top="{cell[1] * CH + (moving?.dy ?? 0)}px"
       style:z-index={moving ? 1 : 0} style:pointer-events={moving ? 'none' : undefined}
       title={c ? `${c.title}\n${c.status}${c.update ? t`\nUpdate available` : ''}` : item.label} data-name={item.id} data-drop={at}
-      onpointerdown={(e) => press(e, item)} ondblclick={item.run} onkeydown={(e) => keys(e, item)} onfocus={() => selected.length || (selected = [item.id])}
+      onpointerdown={(e) => press(e, item)} {...opens(item.run)} onkeydown={(e) => keys(e, item)} onfocus={() => selected.length || (selected = [item.id])}
       oncontextmenu={(e) => itemMenu(e, item)}>
       <span class="pic">
         {#if c}

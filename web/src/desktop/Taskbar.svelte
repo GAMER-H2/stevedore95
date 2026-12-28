@@ -133,6 +133,7 @@ ${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ labe
   .meter { width: 7px; height: 14px; background: #000; display: flex; align-items: flex-end; box-shadow: var(--thin); padding: 1px; }
   .meter i { width: 100%; background: #00ff00; } .meter.hot i { background: #ff0000; }
   .alert, .alert.tool:not(:disabled):active { width: 23px; height: 22px; min-height: 0; padding: 0; flex: none; }
+  :global(.touch) :is(.startbtn, .task, .tray, .notify, .updates), :global(.touch) :is(.tray, .updates):not(:disabled):active { height: 32px; } :global(.touch) .pins button.tool, :global(.touch) .pins button.tool:not(:disabled):active, :global(.touch) .alert.tool, :global(.touch) .alert.tool:not(:disabled):active { width: 34px; height: 32px; }
   .clock { white-space: pre; } .date, .clock { white-space: nowrap; }
   :global(.w760) .name, :global(.w760) .num, :global(.w760) .temp, :global(.w760) .date { display: none; } :global(.w760) .tray { gap: 5px; } :global(.w760) .task span { display: none; } :global(.w760) .task { flex-basis: 26px; }
 </style>

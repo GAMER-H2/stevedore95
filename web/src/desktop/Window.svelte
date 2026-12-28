@@ -77,11 +77,15 @@
 
   // A theme can have a wider frame or a higher title. The contents keep their room.
   $effect(() => {
-    void [theme.stamp, scale.k]
+    void [theme.stamp, scale.k, scale.touch]
     if (win.max || away || !box || !inner) return
     reframe(box.offsetWidth - inner.offsetWidth, box.offsetHeight - inner.offsetHeight)
   })
-  const rect = $derived(tile ?? win)
+  /** While the keyboard of a tablet is open, a window moves into the part that is left. */
+  const rect = $derived.by(() => {
+    const r = tile ?? win, h = Math.min(r.h, wm.area.h)
+    return scale.typing ? { x: r.x, y: Math.max(0, Math.min(r.y, wm.area.h - h)), w: r.w, h } : r
+  })
   const whole = Math.round // so that the contents stay sharp
   const outline = $derived(server.settings?.windowDrag === 'frame' || (server.settings?.windowDrag !== 'full' && moves() === '95'))
   /** How far a tile is being dragged from its place, with "show contents" on. */
@@ -259,7 +263,7 @@
   .title button { min-width: 0; min-height: 0; width: 16px; height: 14px; padding: 0; }
   .title button:active { padding: 1px 0 0 1px; }
   .title .x { margin-left: 2px; }
-  .title :global(svg) { shape-rendering: crispEdges; }
+  .title :global(svg) { shape-rendering: crispEdges; } .title button svg { zoom: var(--sign); }
   .content { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 1px; }
   .grip { position: absolute; touch-action: none; }
   .n { top: -2px; left: 8px; right: 8px; height: 5px; cursor: ns-resize; }
@@ -268,5 +272,7 @@
   .w { left: -2px; top: 8px; bottom: 8px; width: 5px; cursor: ew-resize; }
   .ne { top: -2px; right: -2px; } .nw { top: -2px; left: -2px; } .se { bottom: -2px; right: -2px; } .sw { bottom: -2px; left: -2px; }
   .ne, .nw, .se, .sw { width: 12px; height: 12px; }
+  :global(.touch) .grip:is(.n, .s) { height: 14px; } :global(.touch) .grip:is(.e, .w) { width: 14px; } :global(.touch) .grip:is(.ne, .nw, .se, .sw) { width: 24px; height: 24px; }
+  :global(.touch) .grip:is(.n, .ne, .nw) { top: -10px; } :global(.touch) .grip:is(.s, .se, .sw) { bottom: -10px; } :global(.touch) .grip:is(.w, .nw, .sw) { left: -10px; } :global(.touch) .grip:is(.e, .ne, .se) { right: -10px; }
   .ne, .sw { cursor: nesw-resize; } .nw, .se { cursor: nwse-resize; }
 </style>

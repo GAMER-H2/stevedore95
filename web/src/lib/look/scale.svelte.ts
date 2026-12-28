@@ -21,6 +21,10 @@ export const scale = $state({
   bar: 30, mono: { family: '', size: 11 },
   /** The page. */
   w: innerWidth, h: innerHeight,
+  /** Used with fingers: a phone or a tablet. */
+  touch: false,
+  /** The keyboard of the phone is open, and takes a part of the page. */
+  typing: false,
 })
 /** A length of the design on the page, the same as in the styles. */
 export const d = (n: number) => Math.round(n * scale.k)
@@ -40,19 +44,30 @@ function drop(glyph: number) {
 /** Firefox draws lines between pixels with zoom; Chromium does so with a transform. */
 const how = CSS.supports('-moz-appearance', 'none') ? 'transform' : 'zoom'
 
+const coarse = matchMedia('(pointer: coarse)')
+/** The highest the page was at this width: keyboards make it lower, or lie over it (visualViewport). */
+let tall = { w: 0, h: 0 }
+function height(touch: boolean) {
+  const seen = visualViewport ? Math.round(visualViewport.height * visualViewport.scale) : innerHeight
+  const h = touch && innerHeight - seen > 100 ? seen : innerHeight
+  tall = { w: innerWidth, h: Math.max(h, tall.w === innerWidth ? tall.h : 0) }
+  return { h, typing: touch && tall.h - h > 100 }
+}
+
 export function measure() {
-  const ratio = devicePixelRatio || 1
-  const { u, em } = fit(ratio, scale.size, matchMedia('(pointer: coarse)').matches)
-  const line = lineOf(u), k = u / line, z = line / ratio, w = Math.ceil(innerWidth / z - 0.01), h = Math.ceil(innerHeight / z - 0.01)
-  Object.assign(scale, { east: `'W95 ${east} ${em}'`, u, em, line, k, z, w, h })
+  const ratio = devicePixelRatio || 1, touch = coarse.matches, room = height(touch)
+  const { u, em } = fit(ratio, scale.size, touch)
+  const line = lineOf(u), k = u / line, z = line / ratio, w = Math.ceil(innerWidth / z - 0.01), h = Math.ceil(room.h / z - 0.01)
+  Object.assign(scale, { east: `'W95 ${east} ${em}'`, u, em, line, k, z, w, h, touch, typing: room.typing })
   const glyph = Math.floor(u + 0.4) / line
   const root = document.documentElement
+  root.classList.toggle('touch', touch)
   const signs = language === 'wingdings' ? `'W95 Wingdings ${em}', ` : ''
   const vars = {
     '--web': signs || ' ',
     '--plain': `var(--font, 'W95 ${em}'), ${scale.east}`, '--mono': `var(--font-mono, 'W95 Mono ${em}'), ${scale.east}`,
     '--ui': `${signs}var(--font, 'W95 ${em}'), ${scale.east}`,
-    '--k': k, '--glyph': glyph, '--vh': `${h}px`, '--drop': drop(glyph),
+    '--k': k, '--glyph': glyph, '--sign': touch ? Math.round(u * 1.5) / line : glyph, '--vh': `${h}px`, '--drop': drop(glyph),
   }
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, String(v))
   // A whole number of pixels, or everything on the right would be a little off.
@@ -82,3 +97,10 @@ function watch() {
 measure()
 watch()
 addEventListener('resize', measure)
+coarse.addEventListener('change', measure)
+// An iPhone draws its keyboard over the page, and moves the page to show the field. The desktop makes room instead.
+visualViewport?.addEventListener('resize', () => scale.touch && measure())
+visualViewport?.addEventListener('scroll', () => scale.touch && visualViewport!.scale === 1 && scrollTo(0, 0))
+// It also zooms in on fields with small letters, unless it is told not to. Pinching still works there.
+if (/iP(hone|od|ad)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+  document.querySelector<HTMLMetaElement>('meta[name=viewport]')!.content += ', maximum-scale=1'

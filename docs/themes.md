@@ -106,6 +106,8 @@ Surfaces can be a colour or a gradient. `--face`, `--field`, `--light`, `--hi`, 
 
 On a narrow screen the desktop has the classes `w760`, `w620`, `w560`, `w480` and `w420`, and on a low one `h700` and `h450`: `.w760 .taskbar .task { }`. A narrow one has all that are at least as wide as itself.
 
+On a phone or tablet it has the class `touch`. Title bars, their buttons, menus and the taskbar are larger there, whatever your theme says; make them larger still with `.touch .window > .title button { }`.
+
 A title bar can have any height. Your browser's tools for developers show the names of everything else, but those may change in later versions.
 
 **Animations** of windows are CSS animations on those four classes. They can last half a second at most. `--task-x` and `--task-y` are the way from the window to its button on the taskbar:

@@ -39,6 +39,9 @@ button:focus-visible { outline-offset: -4px; }
 .window.max > .title { margin: 0; border-radius: 0; }
 .window > .content { margin-top: 0; }
 .window > .title button, .find > .title button { width: 21px; height: 21px; margin: 0; border-radius: 3px; color: #fff; background: radial-gradient(circle at 25% 20%, #9fc0fa, #3c76ee 45%, #1a4fd8 80%, #2f6ef0); box-shadow: inset 0 0 0 1px #fff, inset 0 0 2px 1px #0a30a8; }
+/* On a touch screen */
+.touch .window > .title, .touch .find > .title { height: 38px; }
+.touch .window > .title button, .touch .find > .title button { width: 32px; height: 32px; }
 .window > .title button:hover, .find > .title button:hover { filter: brightness(1.18); }
 .window > .title button:active, .find > .title button:active { filter: brightness(.8); padding: 0; }
 .window > .title .x, .find > .title .x { background: radial-gradient(circle at 25% 20%, #f8b8a0, #e4532c 45%, #c1330c 80%, #e2633c); }
@@ -104,6 +107,7 @@ table.list th { background: linear-gradient(#fbfaf5, #ebeadb 82%, #e0dcc8 88%, #
 .taskbar { padding: 0; gap: 4px; background: var(--bar); box-shadow: inset 0 1px #7db0ff66; color: #fff; }
 .taskbar > .sep { display: none; }
 .taskbar > .startbtn, .taskbar > .startbtn.on { height: 30px; padding: 0 20px 2px 9px; gap: 6px; border-radius: 0 13px 13px 0; color: #fff; background: linear-gradient(#8fd98a, #4aa744 9%, #3c9838 22%, #3d9a39 70%, #2f7f2c 88%, #1f5f1d); box-shadow: inset -2px 0 3px #1c5a1a, inset 0 0 0 1px #2c7a2a66, 2px 0 4px #0006; }
+.touch .taskbar > .startbtn, .touch .taskbar .notify { height: 40px; } .touch .taskbar .task { height: 34px; }
 .startbtn b { font: italic 700 18px/26px var(--title-font); text-shadow: 1px 1px 2px #0009; }
 .startbtn img { width: 20px; height: 20px; }
 .taskbar > .startbtn:hover { filter: brightness(1.1); } .taskbar > .startbtn.on { filter: brightness(.86); }

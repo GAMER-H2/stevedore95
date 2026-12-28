@@ -11,6 +11,7 @@
 
 - Menu items are in Title Case, buttons and labels in sentence case. An item or button that asks something before it acts ends in `...`.
 - One place for each job. All updates are installed in Updater, all settings are in Settings; other windows only open them (`openSettings(tab, section)`).
+- On touch screens, holding a finger is the right mouse button and one tap opens (`web/src/lib/touch.ts`). Larger sizes for fingers are in the `.touch` rules of `web/src/ui/win95.css`; nothing may change for a mouse.
 - Settings has few tabs. Add a section to the tab it belongs to rather than a new tab.
 - Short, plain British English. No jargon where a common word works.
 

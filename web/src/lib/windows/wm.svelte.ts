@@ -52,13 +52,16 @@ let nextId = 1
 export const fresh = new Set<number>()
 let topZ = 1
 
+/** Buttons and fields are higher on a touch screen, so windows made to fit them have to be as well. */
+const fingers = () => (scale.touch ? px(24) : 0)
+
 /** What differs from the program's usual window. */
 type Over = Partial<Pick<Win, 'title' | 'icon' | 'image' | 'w' | 'h' | 'fixed'>>
 
 export function open(app: AppName, props: Record<string, any> = {}, over: Over = {}): Win {
   const d = { ...appWindows[app], ...over }
   const { w: vw, h: vh } = wm.area
-  const w = Math.min(px(d.w) + wm.extra[0], vw), h = Math.min(px(d.h) + wm.extra[1], vh)
+  const w = Math.min(px(d.w) + wm.extra[0], vw), h = Math.min(px(d.h) + wm.extra[1] + (d.fixed ? fingers() : 0), vh)
   const step = (wm.windows.length % 8) * px(24)
   wm.windows.push({
     id: nextId++, app, title: d.title, icon: d.icon, image: d.image, props, w, h, z: 0, min: false,
@@ -118,7 +121,7 @@ export function reframe(w: number, h: number) {
 /** Sets the size of a window as if it had the frame of Windows 95. */
 export function sizeTo(x: Win, w: number | undefined, h: number) {
   if (w) x.w = Math.min(wm.area.w, px(w) + wm.extra[0])
-  x.h = Math.min(wm.area.h, px(h) + wm.extra[1])
+  x.h = Math.min(wm.area.h, px(h) + wm.extra[1] + fingers())
 }
 
 /** After the desktop changed: no window may be out of reach. With grow, the size of everything changed, and windows also have to fit. */

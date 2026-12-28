@@ -20,7 +20,11 @@ const known = new Map<number, string>()
 
 /** Pixels of the page for each pixel of a program: a whole number on the screen. */
 export const mag = () => Math.max(1, Math.floor(scale.u + 0.4)) / scale.line
-const edge = () => ({ x: d(3), y: d(3) + d(18) + d(1), w: 2 * d(3), h: 2 * d(3) + d(18) + d(1) })
+/** The frame of a window: that of Windows 95, and what a theme or a touch screen adds. */
+const edge = () => {
+  const [w, h] = wm.extra, side = d(3) + Math.round(w / 2)
+  return { x: side, y: d(22) + h - Math.round(w / 2), w: d(6) + w, h: d(25) + h }
+}
 export const winOf = (id: number) => wm.windows.find((w) => w.app === 'viewerWindow' && w.props.id === id)
 
 export function canvasOf(id: number): HTMLCanvasElement {
@@ -161,12 +165,12 @@ function gone(id: number) {
   close(win)
 }
 
-/** Tells a program where its window is and how large. */
-export function place(id: number, win: Win) {
+/** Tells a program where its window is and how large. room is the element it is shown in. */
+export function place(id: number, win: Win, room: HTMLElement) {
   const v = gui.views[id]
   if (!v) return
   const r = rectOf(win), e = edge(), z = mag()
-  const W = win.fixed ? v.w : Math.floor((r.w - e.w) / z), H = win.fixed ? v.h : Math.floor((r.h - e.h) / z)
+  const W = win.fixed ? v.w : Math.floor(room.offsetWidth / z), H = win.fixed ? v.h : Math.floor(room.offsetHeight / z)
   known.set(id, `${W} ${H}`)
   send('place', { ID: id, X: Math.round((r.x + e.x) / z), Y: Math.round((r.y + e.y) / z), W, H, Max: win.max })
 }

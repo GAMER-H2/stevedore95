@@ -1370,7 +1370,19 @@
   "All of them are up to date.": "すべて最新です。",
   "version {0} instead of {1}": "バージョン {1} から {0}",
   "On the computer, install the package cifs-utils, then run:": "コンピューターでパッケージ cifs-utils をインストールしてから、次を実行します:",
-  "This system has no package manager that Stevedore95 knows ({0}).": "このシステムには、Stevedore95 が対応するパッケージ マネージャー ({0}) がありません。"
+  "This system has no package manager that Stevedore95 knows ({0}).": "このシステムには、Stevedore95 が対応するパッケージ マネージャー ({0}) がありません。",
+  "Esc": "Esc",
+  "Tab": "Tab",
+  "#key Home": "Home",
+  "#key End": "End",
+  "PgUp": "PgUp",
+  "Del": "Del",
+  "PgDn": "PgDn",
+  "#key Shift": "Shift",
+  "Ins": "Ins",
+  "Keys": "キー",
+  "Paste...": "貼り付け...",
+  "Hold the field to paste the text there.": "入力欄を長押しして、テキストを貼り付けてください。"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",

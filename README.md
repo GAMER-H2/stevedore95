@@ -9,7 +9,7 @@ Linux as a single program and manages Docker apps, files and disks.
 > so be cautious: look through the code before you trust it. Disks, RAID, backups and
 > file sharing have **only been tested on virtual disks**, so keep a separate copy of
 > anything you can't lose. Only Ubuntu has been tested on a real server, the other
-> systems in virtual machines, and ARM not at all.
+> systems in virtual machines, and ARM not at all. Phones and tablets were only simulated.
 
 ## Install
 
@@ -65,8 +65,9 @@ Wingdings.
 
 ## Use
 
-Double-click an icon to open an app, and right-click it for everything else. Most things
-are in the Start menu: open it and type to search.
+Double-click an icon to open an app, and right-click it for everything else. On a phone
+or tablet, tap it, or hold your finger on it. Most things are in the Start menu: open it
+and type to search.
 
 There is also a command for SSH and scripts:
 

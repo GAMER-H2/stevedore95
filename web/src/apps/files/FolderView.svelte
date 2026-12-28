@@ -22,6 +22,7 @@
   import Icon from '../../ui/Icon.svelte'
   import type { IconName } from '../../ui/icons'
   import { scrollBack } from '../../lib/scroll'
+  import { opens } from '../../lib/touch'
   import { showMenu } from '../../ui/menu.svelte'
   import Computer from './Computer.svelte'
 
@@ -223,7 +224,7 @@
   function sortBy(by: typeof sort.by) {
     sort = { by, desc: sort.by === by && !sort.desc }
   }
-  const press = (e: PointerEvent, f: FileEntry) => e.pointerType === 'touch' && e.isPrimary && openEntry(f)
+  const press = (f: FileEntry) => opens(() => openEntry(f), (e) => click(e, f.name))
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -266,7 +267,7 @@
       {:else if atHome}
         {#if !shared.length}<p class="hint muted">{t`No folders have been shared with you. An admin can add some in Settings, under Accounts.`}</p>{/if}
         <div class="grid">{#each shared as f (f.path)}
-          <button class="entry" title="{f.path}{f.write ? '' : t` (read only)`}" data-drop={f.path} ondblclick={() => go(f.path)} oncontextmenu={(e) => folderMenu(e, f.path)} {...middle(f.path)} onpointerup={(e) => e.pointerType === 'touch' && go(f.path)}><Icon name="folder" size={32} /><span class="name">{basename(f.path)}</span></button>
+          <button class="entry" title="{f.path}{f.write ? '' : t` (read only)`}" data-drop={f.path} {...opens(() => go(f.path))} oncontextmenu={(e) => folderMenu(e, f.path)} {...middle(f.path)}><Icon name="folder" size={32} /><span class="name">{basename(f.path)}</span></button>
         {/each}</div>
       {:else if error}<p class="hint"><Icon name="error" /> {error}</p>
       {:else if !list}<p class="hint">{t`Loading...`}</p>
@@ -275,7 +276,7 @@
         <div class="grid">
           {#each entries as e (e.name)}
             <button class={['entry', { sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }]} title={e.name} data-name={e.name} data-drop={e.dir ? join(path, e.name) : undefined} onpointerdown={(ev) => grab(ev, e)}
-              onclick={(ev) => click(ev, e.name)} ondblclick={() => openEntry(e)} onpointerup={(ev) => press(ev, e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
+              {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
               <span class="pic"><Icon name={iconOf(e)} size={32} />{#if e.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}</span><span class="name">{e.name}</span>
             </button>
           {/each}
@@ -289,7 +290,7 @@
           <tbody>
             {#each entries as e (e.name)}
               <tr class={{ sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }} data-name={e.name} data-drop={e.dir ? join(path, e.name) : undefined} onpointerdown={(ev) => grab(ev, e)}
-                onclick={(ev) => click(ev, e.name)} ondblclick={() => openEntry(e)} onpointerup={(ev) => press(ev, e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
+                {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
                 <td><Icon name={iconOf(e)} /> {e.name}</td><td class="num">{e.dir ? '' : bytes(e.size)}</td><td>{date(e.modTime)}</td><td>{e.owner}</td><td>{e.mode}</td>
               </tr>
             {/each}

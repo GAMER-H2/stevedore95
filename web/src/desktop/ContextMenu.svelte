@@ -1,5 +1,6 @@
 <script lang="ts">
   import { scale } from '../lib/look/scale.svelte'
+  import { claim } from '../lib/touch'
   import { menu, type MenuItem } from '../ui/menu.svelte'
   let el = $state<HTMLElement>()
   let pos = $state({ x: 0, y: 0 })
@@ -12,6 +13,12 @@
     menu.items = null
     i?.run()
   }
+  /** With a finger, that only closes the menu, and doesn't open what is there. */
+  function outside(e: PointerEvent) {
+    if (!menu.items || el?.contains(e.target as Node)) return
+    menu.items = null
+    if (claim()) e.stopPropagation()
+  }
   function key(e: KeyboardEvent) {
     if (!menu.items) return
     if (e.key === 'Escape') menu.items = null
@@ -23,7 +30,7 @@
   }
 </script>
 
-<svelte:window onkeydown={key} onblur={() => (menu.items = null)} onpointerdowncapture={(e) => menu.items && !el?.contains(e.target as Node) && (menu.items = null)} />
+<svelte:window onkeydown={key} onblur={() => (menu.items = null)} onpointerdowncapture={outside} />
 
 {#if menu.items}
   <div class="menu" bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" role="menu">
