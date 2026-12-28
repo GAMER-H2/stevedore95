@@ -26,6 +26,8 @@ type Settings struct {
 	StacksDir    string `json:"stacksDir"`
 	MediaDir     string `json:"mediaDir"`
 	TerminalUser string `json:"terminalUser"`
+	// ModelServer is where agents find local models, such as those of Ollama.
+	ModelServer string `json:"modelServer"`
 	// Sounds holds a file from the sounds folder for each event; "" is silence.
 	Sounds map[string]string `json:"sounds"`
 }

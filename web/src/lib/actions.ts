@@ -22,6 +22,8 @@ export async function launch(c: Container) {
   else alert(t`${c.title} doesn't have a web page.`, c.title)
 }
 
+/** The app's page in a window of the desktop. */
+export const view = (c: Container) => openOnce('appPage', { name: c.name }, { title: c.title, image: c.icon }, 'name')
 const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: t`${c.title} Properties` }, 'name')
 export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: t`${c.title} - Log` })
 export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: t`${c.title} - Terminal` })
@@ -75,6 +77,7 @@ export function containerMenu(c: Container): MenuItem[] {
   const run = isAdmin() || !!session.user?.runApps
   return [
     { label: t`Open`, bold: true, run: () => launch(c) },
+    { label: t`Open in Viewer`, disabled: !up || !c.web, run: () => view(c) },
     null,
     up ? { label: t`Stop`, disabled: !run, run: () => containerAction(c, 'stop') } : { label: t`Start`, disabled: !run, run: () => containerAction(c, 'start') },
     { label: t`Restart`, disabled: !up || !run, run: () => containerAction(c, 'restart') },

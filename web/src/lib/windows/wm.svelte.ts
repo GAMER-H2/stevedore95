@@ -139,7 +139,7 @@ export function keepInside(grow?: number) {
 }
 
 export function snapshot() {
-  const windows = wm.windows.filter((w) => appWindows[w.app].lasting && w.props.kind !== 'upgrade')
+  const windows = wm.windows.filter((w) => appWindows[w.app].lasting && w.props.kind !== 'upgrade' && w.props.args?.do !== 'login')
   return {
     active: wm.active, tiling: wm.tiling, tree: wm.tree, extra: wm.extra,
     // Titles that belong to the program are left out, as the language may change.

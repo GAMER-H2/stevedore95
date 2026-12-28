@@ -4,94 +4,24 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
-	"os/user"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/account"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
-// account is who a program runs as.
-type account struct {
-	name, home string
-	uid, gid   int
-	groups     []uint32
-	switching  bool // this process is root and has to change to it
-}
-
-// Account finds an account, for running programs as it.
-func Account(name string) (*account, error) {
-	if os.Geteuid() != 0 {
-		u, err := user.Current()
-		if err != nil {
-			return nil, err
-		}
-		return &account{name: u.Username, home: u.HomeDir, uid: os.Geteuid(), gid: os.Getegid()}, nil
-	}
-	if name == "" {
-		name = "root"
-	}
-	u, err := user.Lookup(name)
-	if err != nil {
-		return nil, errors.New("there is no account called " + name)
-	}
-	a := &account{name: name, home: u.HomeDir, switching: true}
-	a.uid, _ = strconv.Atoi(u.Uid)
-	a.gid, _ = strconv.Atoi(u.Gid)
-	ids, _ := u.GroupIds()
-	for _, id := range ids {
-		if n, err := strconv.ParseUint(id, 10, 32); err == nil {
-			a.groups = append(a.groups, uint32(n))
-		}
-	}
-	return a, nil
-}
-
-func (s *Service) account(root bool) (*account, error) {
+func (s *Service) account(root bool) (*account.Account, error) {
 	if root {
-		return Account("root")
+		return account.Find("root")
 	}
-	return Account(s.Store.Get().Settings.TerminalUser)
-}
-
-// Command prepares a program that runs as this account, in a process group of its own.
-func (a *account) Command(ctx context.Context, name string, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if a.switching {
-		cmd.SysProcAttr.Credential = &syscall.Credential{Uid: uint32(a.uid), Gid: uint32(a.gid), Groups: a.groups}
-	}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM) }
-	cmd.WaitDelay = 5 * time.Second
-	cmd.Dir = a.home
-	path := "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/run/wrappers/bin:/run/current-system/sw/bin" // the last two are for NixOS
-	if !a.switching && os.Getenv("PATH") != "" {
-		path = os.Getenv("PATH")
-	}
-	cmd.Env = []string{"HOME=" + a.home, "USER=" + a.name, "LOGNAME=" + a.name, "SHELL=/bin/sh", "LANG=C.UTF-8", "PATH=" + filepath.Join(a.home, ".local/bin") + ":" + path}
-	return cmd
-}
-
-// own hands a folder to the account.
-func (a *account) own(dir string) error {
-	if !a.switching {
-		return nil
-	}
-	return filepath.WalkDir(dir, func(p string, _ fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		return os.Lchown(p, a.uid, a.gid)
-	})
+	return account.Find(s.Store.Get().Settings.TerminalUser)
 }
 
 // script runs a file with the interpreter it names, or with sh.
@@ -112,7 +42,7 @@ func (s *Service) Env(m store.Manifest) []string {
 	return []string{"PROGRAM_ID=" + m.ID, "PROGRAM_VERSION=" + m.Version, "PROGRAM_DIR=" + s.app(m.ID), "DATA_DIR=" + s.Data(m.ID), "STEVEDORE95_VERSION=" + s.Version}
 }
 
-func (s *Service) command(ctx context.Context, a *account, m store.Manifest, argv []string) *exec.Cmd {
+func (s *Service) command(ctx context.Context, a *account.Account, m store.Manifest, argv []string) *exec.Cmd {
 	cmd := a.Command(ctx, argv[0], argv[1:]...)
 	cmd.Dir = s.app(m.ID)
 	cmd.Env = append(cmd.Env, s.Env(m)...)

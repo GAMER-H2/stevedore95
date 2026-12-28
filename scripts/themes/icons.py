@@ -350,6 +350,21 @@ def viewer(p):
     window(p, 3, 5, 34, 28); window(p, 11, 13, 34, 29)
     p.path('M16 31Q28 20 40 31Q28 41 16 31z', '#fff', '#33527c', 1.1)
     p.circ(28, 30.800, 4.600, p.rad('#bfe6ff', '#2f7ddb', '#0b3078'), '#0b3078', .8); p.circ(28, 30.800, 1.800, '#04102a'); p.circ(26.600, 29.300, 1.100, '#fff')
+def agent(p):
+    p.ground()
+    steel, line = (p.lin('#f7fafd', '#c3cedb', '#8696aa') if p.seven else p.lin('#ffffff', '#cfdcf0', '#8fa8d0')), '#33475f' if p.seven else '#2c4a86'
+    p.path('M24 11V5', 'none', line, 2.400); p.circ(24, 4.500, 2.900, p.rad('#ffd0c0', '#e8432a', '#9c1a08'), '#7a1206', .8)
+    p.rect(4, 19, 6, 11, 2.500, steel, line); p.rect(38, 19, 6, 11, 2.500, steel, line)
+    p.rect(19, 32, 10, 6, 0, p.lin('#8b9bb0', '#5b6b80'), line); p.rect(11, 36.500, 26, 7.500, 3, steel, line)
+    p.rect(8, 11, 32, 22.500, 5, steel, line, 1.200); p.shine('M13 12.500h22q3.500 0 3.500 3.500v3q-14.500 3-29 0v-3q0-3.500 3.500-3.500z', '.9', '.1')
+    for x in (17, 31): p.circ(x, 20.500, 4, p.rad('#d8fbff', '#2fa6ea', '#0b3f8c'), '#0b2f66', .9); p.circ(x - 1.200, 19.200, 1.200, '#fff')
+    p.path('M17 28.500h14', 'none', line, 1.800, 'stroke-linecap="round"'); p.circ(31.500, 40.200, 1.300, '#4fd64f', '#1c7a1c', .5)
+def hourglass(p):
+    p.ground()
+    wood = p.lin(*((GOLD[:3])))
+    p.path('M13 8h22q0 9-8.500 16Q35 31 35 40H13q0-9 8.500-16Q13 17 13 8z', p.lin('#ffffff/.95', '#cfe6f7/.9', '#ffffff/.95'), '#4a6a8c', 1.200)
+    p.path('M17 15h14q-2 4-7 7.500Q19 19 17 15zM24 27q6 4 8 11.500H16Q18 31 24 27z', p.lin('#ffe28a', '#e0a020')); p.path('M24 22v7', 'none', '#e0a020', 1.200)
+    p.rect(10, 4, 28, 5, 2, wood, '#7a5200'); p.rect(10, 39, 28, 5, 2, wood, '#7a5200')
 def programs(p):
     p.ground()
     window(p, 4, 6, 40, 36)
@@ -453,7 +468,7 @@ def fresh(base):
     return draw
 
 ALL = dict(computer=computer, folder=folder, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
-           settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
+           settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
            error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, wizard=wizard,
            network=network, link=link, newApps=fresh(crate), newSystem=fresh(settings), newSecurity=fresh(shield_))
 

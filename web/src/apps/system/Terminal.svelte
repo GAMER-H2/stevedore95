@@ -15,7 +15,7 @@
   import { fling, tapped } from '../../lib/touch'
   import { close, wm, type Win } from '../../lib/windows/wm.svelte'
   import Keys from '../../ui/Keys.svelte'
-  let { win, kind = 'host', id = '', done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade' | 'program'; id?: string; done?: () => void } = $props()
+  let { win, kind = 'host', id = '', args = {}, done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade' | 'program' | 'agent'; id?: string; /** What an agent's terminal is for. */ args?: Record<string, string>; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
   let term: Terminal
@@ -94,7 +94,7 @@
       const pass = await ticket()
       if (gone) return
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const sock = new WebSocket(`${scheme}://${location.host}/api/terminal?ticket=${pass}&kind=${kind}&id=${q(id)}&cols=${term.cols}&rows=${term.rows}`)
+      const sock = new WebSocket(`${scheme}://${location.host}/api/terminal?ticket=${pass}&kind=${kind}&id=${q(id)}&${new URLSearchParams(args)}&cols=${term.cols}&rows=${term.rows}`)
       ws = sock
       sock.binaryType = 'arraybuffer'
       sock.onmessage = (e) => term.write(new Uint8Array(e.data as ArrayBuffer))

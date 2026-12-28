@@ -1,0 +1,32 @@
+import { expect, test } from 'vitest'
+import { inline, markdown } from './markdown'
+
+test('words', () => {
+  expect(inline('a **b `c`** _d_ snake_case_name 2 * 3 * 4')).toEqual(['a ', { kind: 'b', in: ['b ', { kind: 'code', text: 'c' }] }, ' ', { kind: 'i', in: ['d'] }, ' snake_case_name 2 * 3 * 4'])
+  expect(inline('``a`b`` \\*no\\*')).toEqual([{ kind: 'code', text: 'a`b' }, ' ', '*', 'no', '*'])
+})
+test('links only go to web pages', () => {
+  expect(inline('[x](https://a.b/c) see https://d.e/f. [y](javascript:alert(1)) [z](src/a.ts)')).toEqual([
+    { kind: 'a', to: 'https://a.b/c', in: ['x'] }, ' see ', { kind: 'a', to: 'https://d.e/f', in: ['https://d.e/f'] }, '. ', { kind: 'code', text: 'y' }, ') ', { kind: 'code', text: 'z' }])
+})
+test('blocks', () => {
+  const b = markdown('# Title\nText\nmore\n\n```sh\n# no title\nls\n```\n---\n> quoted\n\n| a | b |\n| --- | :-: |\n| 1 | `x\\|y` |\nend')
+  expect(b.map((x) => x.kind)).toEqual(['h', 'p', 'code', 'hr', 'quote', 'table', 'p'])
+  expect(b[2]).toEqual({ kind: 'code', text: '# no title\nls', language: 'sh' })
+  expect(b[5]).toEqual({ kind: 'table', head: [['a'], ['b']], rows: [[['1'], [{ kind: 'code', text: 'x|y' }]]] })
+})
+test('lists', () => {
+  const b = markdown('Do:\n1. one\n   - in\n   - side\n2. two\n\n   ```\n   code\n     deep\n   ```\n3. three\nstill three\n\nAfter')
+  expect(b.map((x) => x.kind)).toEqual(['p', 'list', 'p'])
+  const l = b[1] as Extract<(typeof b)[0], { kind: 'list' }>
+  expect(l.items.map((i) => i.map((x) => x.kind))).toEqual([['p', 'list'], ['p', 'code'], ['p']])
+  expect(l.items[1]![1]).toEqual({ kind: 'code', text: 'code\n  deep', language: '' })
+  expect(l.items[2]).toEqual([{ kind: 'p', in: ['three\nstill three'] }])
+})
+test('code that is still being written', () => expect(markdown('```js\nlet a')).toEqual([{ kind: 'code', text: 'let a', language: 'js' }]))
+test('long texts are quick', () => {
+  const start = performance.now()
+  markdown('* _ ` [ ** '.repeat(3000))
+  markdown('- a\n'.repeat(5000))
+  expect(performance.now() - start).toBeLessThan(1500)
+})

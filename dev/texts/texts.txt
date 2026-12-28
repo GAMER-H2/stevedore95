@@ -44,7 +44,7 @@
 - Test alert
 - Alerts from this server will look like this.
 - Protection is set up. The first update runs separately.
-- default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+- default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' http: https:; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 - only programs with a "window" can be for all users
 - "users" must be "admin" or "all"
 - "service" needs a "command"
@@ -131,3 +131,25 @@
 - pulseaudio pulseaudio-utils alsa-plugins-pulseaudio
 - pulseaudio pulseaudio-utils alsa-plugins-pulse
 - pulseaudio alsa-plugins
+- unknown agent
+- unknown setting for the agent
+- You are used through Agents, a program of Stevedore95, which is a web desktop for home servers. The user reads your answers in a small window that shows Markdown. The program you run in ends after each answer, so nothing you leave running in the background continues.
+-  You are in a sandbox: a container with only the current folder, and a home folder for your own settings. It reaches the internet through a proxy (HTTP_PROXY), but not this server, its network, or Docker. There is no sudo; install what you need in the folder, or with npm and pip in your home.
+-  The current folder is a copy of the user's Git project on a branch of its own. The user sees your changes in the window and can commit, merge or push them there. Commit when you have finished something, unless the project's rules say otherwise.
+-  You have access to the user's real server. sudo works without a password, and everything it runs is logged. Before you work on the server itself (apps, Docker, disks, sharing, users, programs or themes for the desktop), read {guide} and follow its rules. Tell the user before you do something that can't be undone, or that interrupts apps, the network or the server.
+- unknown terminal
+- not supported
+- The user didn't answer.
+- The user doesn't want this. Ask what to do instead.
+- this is a proxy
+- a socket and a command are needed
+- dubious ownership
+- git gave no answer
+- this isn't for you
+- bad request, or the command is too long
+- the agent isn't at work any more
+- this one is only for agents
+- a command is needed
+- the version of Claude Code can't be read
+- the download has no checksum
++ Stopped.

@@ -37,6 +37,8 @@ export interface Settings {
   /** A file for each event; '' was silenced on purpose. */
   sounds: Record<string, string> | null; mute: boolean; volume: number
   pins: string[]
+  /** Where agents find local models. */
+  modelServer: string
 }
 export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
@@ -46,7 +48,7 @@ export interface Stats extends Sample {
 }
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }
 export interface Folder { path: string; write: boolean }
-export interface User { id: string; name: string; role: 'owner' | 'admin' | 'user'; folders: Folder[]; runApps: boolean; /** A data: address, or empty. */ picture: string }
+export interface User { id: string; name: string; role: 'owner' | 'admin' | 'user'; folders: Folder[]; runApps: boolean; agents: boolean; /** A data: address, or empty. */ picture: string }
 export const roleNames = { owner: t`Owner`, admin: t`Admin`, user: t`Limited user` }
 export interface Usage { id: string; name: string; cpu: number; mem: number; procs: number; down: number; up: number; read: number; write: number; error?: string }
 export interface Process { pid: number; name: string; user: string; cpu: number; mem: number; command: string; container?: string; started: number; kernel: boolean }
@@ -121,5 +123,19 @@ export interface ServerInfo { system: Record<string, string | number>; version: 
 export interface ProgramUpdate { id: string; name: string; from: string; to: string }
 export interface Updates {
   version: string; package: string; failed: string; release: Release | null; releaseAt: string;
-  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; programs: ProgramUpdate[]; programsAt: string; reboot: boolean; upgrading: boolean; appsAt: string; every: number
+  manager: string; managers: string[]; command: string; packages: SystemPackage[]; packagesAt: string; programs: ProgramUpdate[]; agents: { id: string; name: string; from: string; to: string }[]; programsAt: string; reboot: boolean; upgrading: boolean; appsAt: string; every: number
 }
+
+export type AgentID = 'claude' | 'codex' | 'local'
+export type Access = 'sandbox' | 'ask' | 'full'
+export interface Agent { id: AgentID; name: string; /** Empty if it isn't installed. */ version: string; signedIn: { sandbox: boolean; server: boolean }; models: { id: string; name: string }[] }
+export interface Thread {
+  id: string; title: string; agent: AgentID; model: string; effort: string; access: Access; server: boolean; folder: string; work: string; branch?: string; session: string
+  state: 'idle' | 'working' | 'waiting' | 'failed' | 'stopped'; queue?: string[]; archived: boolean; created: string; updated: string
+}
+export interface AgentItem {
+  n: number; kind: 'user' | 'text' | 'tool' | 'note' | 'error'; text: string; tool?: string; output?: string; state?: 'running' | 'ask' | 'done' | 'failed' | 'refused' | ''
+  asked?: { reason?: string; questions?: { text: string; options: string[] | null; many: boolean }[] }
+}
+export interface Agents { agents: Agent[]; docker: boolean; sandbox: boolean; account: string; t3: boolean; threads: Thread[] }
+export interface AgentChanges { git: boolean; branch: string; into: string; open: number; commits: number; diff: string; cut: boolean; remote: boolean; request: string }

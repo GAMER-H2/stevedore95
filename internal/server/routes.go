@@ -77,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 	// apps
 	anyone("GET /api/apps", s.apps)
 	anyone("POST /api/containers/{id}/{action}", s.containerAction)
+	anyone("POST /api/apps/{name}/window", s.appWindow)
 	api("PUT /api/shortcuts/{name}", s.saveShortcut)
 	api("GET /api/updater", s.updater)
 	api("PUT /api/updater", s.saveUpdater)
@@ -206,6 +207,18 @@ func (s *Server) Handler() http.Handler {
 	anyone("GET /api/themes", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.themeList(who(r).IsAdmin()), nil })
 	open("GET /api/themes/{id}", s.theme) // also for the page to log on
 	mux.HandleFunc("GET /themes/{id}/{stamp}/{path...}", s.themeFile)
+
+	// agents
+	agent := func(p string, h handler) { anyone(p, withAgents(h)) }
+	agent("GET /api/agents", s.agentsNow)
+	agent("GET /api/agents/look", s.agentLook)
+	api("POST /api/agents/setup/{what}", s.agentSetup)
+	agent("POST /api/agents/threads", s.agentCreate)
+	agent("GET /api/agents/threads/{id}", s.agentWatch)
+	agent("PUT /api/agents/threads/{id}", s.agentEdit)
+	agent("DELETE /api/agents/threads/{id}", s.agentDelete)
+	agent("GET /api/agents/threads/{id}/changes", s.agentChanges)
+	agent("POST /api/agents/threads/{id}/{op}", s.agentOp)
 
 	// terminal and graphical programs
 	mux.HandleFunc("GET /api/terminal", s.terminal)

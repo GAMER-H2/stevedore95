@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -89,7 +90,9 @@ func (e *Engine) list(ctx context.Context) ([]engineContainer, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	var out []engineContainer
-	return out, e.do(ctx, "GET", "/containers/json?all=1", &out)
+	err := e.do(ctx, "GET", "/containers/json?all=1", &out)
+	// The sandboxes of AI agents come and go, and aren't apps.
+	return slices.DeleteFunc(out, func(c engineContainer) bool { return c.Labels["stevedore95.agent"] != "" }), err
 }
 
 // Action starts, stops, restarts or removes a container.

@@ -4,6 +4,7 @@
   import { t } from '../../lib/i18n'
   import { get, put } from '../../lib/api'
   import { stackAction } from '../../lib/actions'
+  import { setup } from '../../lib/agents'
   import { confirm, showError } from '../../lib/dialogs.svelte'
   import { date } from '../../lib/format'
   import { shutdown, update } from '../../lib/power'
@@ -25,6 +26,7 @@
   /** Everything that was added, with its new version if there is one. */
   const added = $derived(server.programs.map((p) => ({ p, to: u?.programs.find((x) => x.id === p.id)?.to })))
   const newer = $derived(added.filter((x) => x.to))
+  const fresh = $derived(newer.length + (u?.agents.length ?? 0))
   // Installing one closes that window long after this one was used.
   const versions = $derived(server.programs.map((p) => p.id + p.version).join())
   $effect(() => void (versions && load().catch(() => {})))
@@ -96,9 +98,10 @@
       {@render problem(problems.apps)}
     </fieldset>
 
-    {#if added.length}<fieldset><legend>{t`Programs and themes`}</legend>
-      <div class="row"><Icon name="installer" size={32} /><span class="grow">{checking.programs ? t`Checking...` : newer.length ? newer.length === 1 ? t`1 has an update.` : t`${newer.length} have an update.` : !never(u.programsAt) ? t`All of them are up to date.` : t`Not checked yet.`}</span></div>
+    {#if added.length || u.agents.length}<fieldset><legend>{t`Programs and themes`}</legend>
+      <div class="row"><Icon name="installer" size={32} /><span class="grow">{checking.programs ? t`Checking...` : fresh ? fresh === 1 ? t`1 has an update.` : t`${fresh} have an update.` : !never(u.programsAt) ? t`All of them are up to date.` : t`Not checked yet.`}</span></div>
       {#each newer as { p, to } (p.id)}<div class="row app">{#if p.icon}<AppIcon src={imageOf(p)} size={16} />{/if}<span class="grow">{nameOf(p)} <span class="muted">{t`version ${to} instead of ${p.version}`}</span></span><button class="mini" onclick={() => open('installer', { source: p.source, now: true })}>{t`Update...`}</button></div>{/each}
+      {#each u.agents as a (a.id)}<div class="row app"><Icon name="agent" /><span class="grow">{a.name} <span class="muted">{t`version ${a.to} instead of ${a.from}`}</span></span><button class="mini" onclick={() => setup(a.id).then(load)}>{t`Update`}</button></div>{/each}
       {@render problem(problems.programs)}
     </fieldset>{/if}
 

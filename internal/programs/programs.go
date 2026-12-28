@@ -107,7 +107,7 @@ func (s *Service) Look(ctx context.Context, source string) (*Look, error) {
 		if err != nil {
 			return nil, err
 		}
-		out.Account = a.name
+		out.Account = a.Name
 	}
 	if old, ok := s.Store.Get().Programs[m.ID]; ok {
 		out.Current = old.Version
@@ -312,12 +312,12 @@ func (s *Service) install(ctx context.Context, w io.Writer, x staged) (err error
 		}
 	}
 	for _, d := range []string{app, s.Data(id), filepath.Join(s.Dir, id, "run")} {
-		if err := acc.own(d); err != nil {
+		if err := acc.Own(d); err != nil {
 			return err
 		}
 	}
 	if m.Install != "" {
-		fmt.Fprintf(w, "Running %s as %s\n", m.Install, acc.name)
+		fmt.Fprintf(w, "Running %s as %s\n", m.Install, acc.Name)
 		cmd := s.command(ctx, acc, m, script(filepath.Join(app, m.Install)))
 		cmd.Env = append(cmd.Env, "OLD_VERSION="+old.Version)
 		cmd.Stdout, cmd.Stderr = w, w
@@ -351,7 +351,7 @@ func (s *Service) Remove(ctx context.Context, w io.Writer, id string, data bool)
 		if acc, err := s.account(p.Root); err != nil {
 			fmt.Fprintln(w, err)
 		} else {
-			fmt.Fprintf(w, "Running %s as %s\n", p.Uninstall, acc.name)
+			fmt.Fprintf(w, "Running %s as %s\n", p.Uninstall, acc.Name)
 			cmd := s.command(ctx, acc, p.Manifest, script(filepath.Join(s.app(id), p.Uninstall)))
 			cmd.Stdout, cmd.Stderr = w, w
 			if err := cmd.Run(); err != nil {

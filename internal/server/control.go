@@ -23,7 +23,7 @@ type peerKey struct{}
 // ConnContext notes the account behind a connection to the control socket.
 func ConnContext(ctx context.Context, c net.Conn) context.Context {
 	if u, ok := c.(*net.UnixConn); ok {
-		uid, err := peer(u)
+		uid, err := Peer(u)
 		if err != nil {
 			uid = -1
 		}

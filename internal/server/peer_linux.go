@@ -6,7 +6,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func peer(c *net.UnixConn) (int, error) {
+// Peer is the account on the other end of a socket.
+func Peer(c *net.UnixConn) (int, error) {
 	raw, err := c.SyscallConn()
 	if err != nil {
 		return -1, err

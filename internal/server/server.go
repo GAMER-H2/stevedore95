@@ -3,6 +3,7 @@
 package server
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,6 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/agents"
+	"github.com/GAMER-H2/stevedore95/internal/appview"
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/basics"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
@@ -57,6 +60,11 @@ type Server struct {
 	Tailscale *tailscale.Service
 	Network   *network.Service
 	Basics    *basics.Service
+	Agents    *agents.Service
+	// AppWindows shows Docker apps on the desktop.
+	AppWindows appview.Service
+	// TLS has the certificate, if the desktop uses HTTPS.
+	TLS *tls.Config
 	// Home finds the home folder of an account. Without it, the desktop has no files.
 	Home      func(account string) (string, error)
 	desktopMu sync.Mutex
@@ -111,7 +119,7 @@ func wrap(h handler) http.HandlerFunc {
 		switch {
 		case errors.As(err, &ae):
 			status = ae.status
-		case errors.Is(err, fs.ErrNotExist) || docker.IsNotFound(err):
+		case errors.Is(err, fs.ErrNotExist) || errors.Is(err, agents.ErrNone) || docker.IsNotFound(err):
 			status = http.StatusNotFound
 		case errors.Is(err, fs.ErrPermission):
 			status = http.StatusForbidden
@@ -134,7 +142,7 @@ func body[T any](r *http.Request) (T, error) {
 func headers(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self'; "+
+		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' http: https:; "+
 			"img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")

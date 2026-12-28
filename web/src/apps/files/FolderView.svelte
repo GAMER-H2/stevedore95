@@ -12,6 +12,7 @@
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
   import { changes, desk, fileMenu, folderWindow, iconOf, openFile, writable } from '../../lib/files.svelte'
+  import { agentItem } from '../../lib/agents'
   import { basename, bytes, date, join, parent } from '../../lib/format'
   import { isAdmin, session } from '../../lib/session.svelte'
   import { server } from '../../lib/state.svelte'
@@ -156,6 +157,7 @@
     { label: t`Open`, bold: true, run: () => go(p) },
     { label: t`Open in New Tab`, run: () => tab(p) },
     { label: t`Open in New Window`, run: () => folderWindow(p) },
+    ...agentItem(p),
   ])
   /** The middle button opens a tab, as in browsers. */
   const middle = (p: string) => ({
@@ -207,6 +209,7 @@
     null,
     { label: t`New Folder...`, disabled: !canWrite, run: () => files.newFolder(path) },
     { label: t`New Text File...`, disabled: !canWrite, run: () => open('notepad', { dir: path }) },
+    ...(canWrite ? agentItem(path) : []),
   ])
 
   function key(e: KeyboardEvent) {

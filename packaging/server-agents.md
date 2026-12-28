@@ -54,6 +54,7 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `GET /api/shares`, `/api/backups`, `/api/computers` | file sharing, backups, computers that back up to here |
 | `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes ; `managers` and `command` tell how this Linux is upgraded |
 | `GET`, `PUT /api/settings` | send back the whole object you got, changed |
+| `GET /api/agents`, `POST /api/agents/threads` `{"agent","access","folder","text"}`, `GET /api/agents/threads/ID` | conversations with AI agents; `POST .../ID/send` `{"text"}` goes on with one |
 | `GET /api/users`, `/api/alerts`, `/api/network`, `/api/tailscale` | |
 
 All of them: `internal/server/routes.go` in the source.
@@ -82,13 +83,19 @@ After editing files by hand: `stevedore95 api POST /api/stacks/NAME/up`.
 | `/opt/stevedore95/AGENTS.md` | this file |
 | `/opt/stevedore95/bin/stevedore95` | on NixOS only: the program, instead of `/usr/local/bin`. The service is `stevedore95.nix` in the configuration; disks and packages belong there too |
 | `/opt/stevedore95/programs/` | added programs, with the data they saved |
+| `/opt/stevedore95/agents/` | `bin`: Claude Code and Codex; `work`: folders and copies of projects of conversations; `homes`: home folders of the sandbox. Don't edit or delete these by hand |
+| `/var/lib/stevedore95/agents/` | the conversations |
 | `/etc/fstab` | lines after `# Managed by Stevedore95` are its own; `.before-stevedore95` and `.bak` next to it are copies |
 | `/etc/systemd/system/stevedore95-smb.service` | its own Samba, apart from `/etc/samba`. On Fedora and its relatives also `stevedore95-wsdd.service` |
 | `/etc/netplan/9?-stevedore95-*.yaml` | network settings made on the desktop |
 
-Listens on ports 80 and 9595; if another program has one of them, only on the other. Plain HTTP unless `-tls-cert` and `-tls-key` are set.
+Listens on ports 80 and 9595; if another program has one of them, only on the other. It also opens ports from 9600 to 9999 for the pages of Docker apps that are open in a window. Plain HTTP unless `-tls-cert` and `-tls-key` are set.
 
 Users: one owner, admins (full control, terminal), limited users (only folders they were given). A web login is not a Linux account. The terminal and store apps use the Linux account `terminalUser` in `/api/settings`.
+
+## If you run in Agents, a program of the desktop
+
+With access to the server, you are the Linux account `terminalUser`, and `sudo` works without a password while you work. It is a stand-in that asks the service: there is no terminal, and every use is in the log. Your program ends after each answer: start long tasks as a service or container, not in the background. Work done with `sudo stevedore95` acts as the owner, so ask before you do anything that the user didn't ask for. Don't restart or update Stevedore95 itself: that ends your own work.
 
 ## Making things for it
 

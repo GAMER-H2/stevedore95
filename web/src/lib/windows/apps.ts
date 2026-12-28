@@ -49,6 +49,8 @@ const table = {
   installer: { title: t`Program Installer`, icon: 'installer', w: 420, h: 164, fixed: true },
   program: { title: t`Program`, icon: 'programs', w: 480, h: 360, lasting: true },
   viewerWindow: { title: t`Program`, icon: 'viewer', w: 480, h: 360 },
+  appPage: { title: t`Program`, icon: 'viewer', w: 900, h: 640, lasting: true },
+  agents: { title: t`Agents`, icon: 'agent', w: 820, h: 580, lasting: true },
   viewer: { title: t`Viewer`, icon: 'viewer', w: 460, h: 320, lasting: true },
   health: { title: t`Disk Health`, icon: 'disk', w: 360, h: 300, fixed: true, lasting: true },
 } satisfies Record<string, AppWindow>

@@ -38,6 +38,7 @@ func check(err error) {
 }
 
 func main() {
+	fakehost.IfAgent()
 	listen := flag.String("listen", "127.0.0.1:9595", "address")
 	compose := flag.String("compose", "", "docker-compose program used to validate files")
 	api := flag.String("api", updater.Repo, "where to look for releases of Stevedore95")
@@ -119,6 +120,9 @@ func main() {
 	srv.Updater.Demo = `echo "This is where the package manager runs."; printf "Do you want to continue? [Y/n] "; read x; for i in 1 2 3 4; do echo "Unpacking package $i"; sleep 1; done; echo Finished.`
 	srv.Programs = h.Programs(st, srv.Version)
 	srv.Programs.Start(ctx)
+	srv.Agents = h.Agents(st, srv.AgentsMay)
+	check(srv.Agents.Start(ctx))
+	check(sampleProject(filepath.Join(h.Root, "home/user/recipes")))
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: func(n string) bool { _, err := exec.LookPath(n); return err == nil }, Private: filepath.Join(h.Root, "viewer"), Xvfb: *xvfb}
 	check(srv.Viewer.Start(ctx))
 	handler := srv.Handler()
@@ -137,4 +141,24 @@ func main() {
 		os.Exit(0)
 	}()
 	check(hs.ListenAndServe())
+}
+
+// sampleProject is a Git repository for the agents to work on.
+func sampleProject(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("# Recipes\n\nA list of recipes.\n"), 0o644); err != nil {
+		return err
+	}
+	for _, args := range [][]string{{"init", "--quiet", "--initial-branch=main"}, {"add", "."}, {"-c", "user.name=Demo", "-c", "user.email=demo@localhost", "commit", "--quiet", "-m", "First version"},
+		{"remote", "add", "origin", "https://github.com/example/recipes.git"}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			log.Printf("no sample project for agents: %s", out)
+			return nil
+		}
+	}
+	return nil
 }

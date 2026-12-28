@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
@@ -21,6 +22,7 @@ type publicUser struct {
 	Role    string         `json:"role"`
 	Folders []store.Folder `json:"folders"`
 	RunApps bool           `json:"runApps"`
+	Agents  bool           `json:"agents"`
 	Picture string         `json:"picture"` // the PNG itself, as a data: address; or empty
 }
 
@@ -28,7 +30,7 @@ func (s *Server) public(u *store.User) *publicUser {
 	if u == nil {
 		return nil
 	}
-	return &publicUser{u.ID, u.Name, u.Role, append([]store.Folder{}, u.Folders...), u.RunApps, s.picture(u.ID)}
+	return &publicUser{u.ID, u.Name, u.Role, append([]store.Folder{}, u.Folders...), u.RunApps, u.Agents, s.picture(u.ID)}
 }
 
 func (s *Server) users(http.ResponseWriter, *http.Request) (any, error) {
@@ -43,7 +45,7 @@ func (s *Server) users(http.ResponseWriter, *http.Request) (any, error) {
 type userForm struct {
 	Name, Password, Role string
 	Folders              []store.Folder
-	RunApps              bool
+	RunApps, Agents      bool
 }
 
 // mayManage: admins look after limited users, and only the owner looks after admins.
@@ -86,7 +88,7 @@ func (s *Server) addUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 			return err
 		}
 		u := store.NewUser(name, in.Role, hash)
-		u.Folders, u.RunApps = in.Folders, in.RunApps
+		u.Folders, u.RunApps, u.Agents = in.Folders, in.RunApps, in.Agents
 		c.Users = append(c.Users, u)
 		made = s.public(&u)
 		return nil
@@ -134,7 +136,7 @@ func (s *Server) saveUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 		if err != nil {
 			return err
 		}
-		u.Name, u.Role, u.Folders, u.RunApps = name, in.Role, in.Folders, in.RunApps
+		u.Name, u.Role, u.Folders, u.RunApps, u.Agents = name, in.Role, in.Folders, in.RunApps, in.Agents
 		if hash != "" {
 			u.PasswordHash = hash
 			c.EndSessions(u.ID)
@@ -178,6 +180,7 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 		return nil, err
 	}
 	if gone != nil && gone.ID != "" {
+		s.Agents.Forget(context.WithoutCancel(r.Context()), gone.ID)
 		os.RemoveAll(s.wallpaperDir(gone))
 		os.Remove(s.pictureFile(gone.ID))
 	}

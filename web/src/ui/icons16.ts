@@ -96,6 +96,12 @@ const art: Record<string, string[]> = {
     ....KKKKKKKKKK.. ....KVVVVVVVVK.. ....KVUUUUUUVK.. ....KVUUUUUUVK.. ....KVUUUUUUVK.. ..K.KVUUUUUUVK.. ..KKKVVVVVVVVK.. KKKEKKVVVVVYVK..
     KEEEEEKUUUUYVK.. KKKEKKUUUUUUVK.. ..KKKVUUUUUUVK.. ..K.KVUUUUUUVK.. ....KVUUUUUUVK.. ....KVVVVVVVVK.. ....KKKKKKKKKK.. ................`),
   info: over(disc('W'), rows('..BB. ..BB. ..... .BBB. ..BB. ..BB. ..BB. ..BB. .BBBB'), 5, 3),
+  agent: rows(`
+    .......KK....... .......KK....... .......KK....... ..KKKKKKKKKKKK.. ..KWWWWWWWWWWK.. .KKWGGGGGGGGDKK. KGKWGNNGGNNGDKGK KGKWGNCGGNCGDKGK
+    KGKWGGGGGGGGDKGK .KKWGGKKKKGGDKK. ..KDDDDDDDDDDK.. ..KKKKKKKKKKKK.. .....KGGGGK..... ..KKKKKKKKKKKK.. ..KWWWWWWWWEWK.. ..KKKKKKKKKKKK..`),
+  hourglass: rows(`
+    ................ ...KKKKKKKKKK... ...KGGGGGGGGK... ....KWWWWWWK.... ....KWWWWWWK.... ....KWOOOOWK.... .....KWOOWK..... ......KOOK......
+    ......KWOK...... .....KWOWWK..... ....KWWOWWWK.... ....KWWOOWWK.... ....KWOOOOWK.... ...KGGGGGGGGK... ...KKKKKKKKKK... ................`),
   question: over(disc('W'), rows('.BBBB. BB..BB BB..BB ....BB ...BB. ..BB.. ..BB.. ...... ..BB.. ..BB..'), 5, 3),
   warning: rows(`
     .......KK....... ......KYYK...... ......KYYK...... .....KYYYYK..... .....KYKKYK..... ....KYYKKYYK.... ....KYYKKYYK.... ...KYYYKKYYYK...

@@ -1,5 +1,6 @@
 // What can be done with files, shared by File Explorer and the desktop.
 import { locale, t, tr } from './i18n'
+import { agentItem } from './agents'
 import { download, get, post, q } from './api'
 import { clipboard } from './clipboard.svelte'
 import { alert, confirm, prompt, showError } from './dialogs.svelte'
@@ -171,6 +172,7 @@ export function fileMenu(dir: string, list: FileEntry[], can: boolean, does: { o
     { label: t`Delete`, disabled: !can, run: () => remove(dir, list) },
     { label: t`Rename`, disabled: !one || !can, run: does.rename },
     ...(isAdmin() && one && e.dir ? [null, { label: t`Share...`, run: () => open('share', { path: p }) }, { label: t`Back Up...`, run: () => open('backup', { source: p, name: e.name, done: () => {} }) }] : []),
+    ...(can && one && e.dir ? agentItem(p) : []),
     { label: t`Properties`, disabled: !one, run: () => info(dir, e) },
   ]
 }

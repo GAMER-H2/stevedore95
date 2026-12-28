@@ -67,8 +67,9 @@ type User struct {
 	Name         string            `json:"name"`
 	Role         string            `json:"role"`
 	PasswordHash string            `json:"passwordHash"`
-	Folders      []Folder          `json:"folders"` // limited users only
-	RunApps      bool              `json:"runApps"` // limited users only: start, stop and restart
+	Folders      []Folder          `json:"folders"`          // limited users only
+	RunApps      bool              `json:"runApps"`          // limited users only: start, stop and restart
+	Agents       bool              `json:"agents,omitempty"` // limited users only: AI agents, in a sandbox
 	Prefs        Prefs             `json:"prefs"`
 	Positions    map[string][2]int `json:"positions"`
 }

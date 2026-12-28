@@ -9,7 +9,8 @@ Linux as a single program and manages Docker apps, files and disks.
 > so be cautious: look through the code before you trust it. Disks, RAID, backups and
 > file sharing have **only been tested on virtual disks**, so keep a separate copy of
 > anything you can't lose. Only Ubuntu has been tested on a real server, the other
-> systems in virtual machines, and ARM not at all. Phones and tablets were only simulated.
+> systems in virtual machines, and ARM not at all. Phones and tablets were only simulated,
+> and agents were tested without real Claude and OpenAI accounts.
 
 ## Install
 
@@ -54,7 +55,8 @@ with `sudo`. Your apps, files, disks and settings stay.
 | **Remote access** | Set up and manage [Tailscale](https://tailscale.com) |
 | **Setup Wizard** | Network, Docker, disks, updates and security for a new server |
 | **Terminal, Task Manager** | A shell, live graphs, and every process and container |
-| **Viewer** | Graphical Linux programs in windows on the desktop, with sound |
+| **Viewer** | Graphical Linux programs in windows on the desktop, with sound, and the pages of Docker apps too |
+| **Agents** | Claude Code, Codex and local models work on your projects or the server, in a sandbox or with full access |
 | **Accounts** | Limited users see only the folders you give them |
 | **Themes** | Windows 95, XP and 7 Aero, wallpapers (also videos), screen savers and sounds |
 | **Programs** | Add [programs](docs/programs.md) and [themes](docs/themes.md) others made, or make your own |
@@ -93,6 +95,8 @@ For disks, sharing, backups, accounts and other ports, see the [guide](docs/guid
 - Nothing updates by itself. Symbols next to the clock show when something can.
 - Each app is a folder with a `compose.yaml` in `/opt/stacks`, so
   [Dockge](https://github.com/louislam/dockge) can manage the same apps.
+- An agent with full access can do anything on your server, also by mistake. The sandbox is
+  the safer choice.
 - AI agents that work on your server find instructions in `/opt/stevedore95/AGENTS.md`.
 - Programs that others made run on your server. Only add those you trust.
 

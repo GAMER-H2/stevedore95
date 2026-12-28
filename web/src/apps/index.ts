@@ -3,6 +3,7 @@ import type { Component } from 'svelte'
 import type { AppName } from '../lib/windows/apps'
 import Calendar from './accessories/Calendar.svelte'
 import Mines from './accessories/Mines.svelte'
+import Agents from './agents/Agents.svelte'
 import Backup from './backups/Backup.svelte'
 import Backups from './backups/Backups.svelte'
 import OtherComputer from './backups/OtherComputer.svelte'
@@ -22,6 +23,7 @@ import Notepad from './files/Notepad.svelte'
 import Preview from './files/Preview.svelte'
 import Installer from './programs/Installer.svelte'
 import Program from './programs/Program.svelte'
+import AppPage from './programs/AppPage.svelte'
 import Viewer from './programs/Viewer.svelte'
 import ViewerWindow from './programs/ViewerWindow.svelte'
 import Account from './settings/Account.svelte'
@@ -73,6 +75,8 @@ export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   program: Program,
   viewerWindow: ViewerWindow,
   viewer: Viewer,
+  appPage: AppPage,
+  agents: Agents,
 }
 /** xterm is large, so it only loads with the first terminal. */
 export const terminal = () => import('./system/Terminal.svelte')

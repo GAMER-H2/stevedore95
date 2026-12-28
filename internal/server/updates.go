@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/agents"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
@@ -42,6 +43,7 @@ type updateView struct {
 	Upgrading  bool              `json:"upgrading"`
 	AppsAt     time.Time         `json:"appsAt"`
 	Programs   []programs.Update `json:"programs"` // and themes
+	Agents     []agents.Update   `json:"agents"`   // the programs of AI agents
 	ProgramsAt time.Time         `json:"programsAt"`
 	Every      int               `json:"every"` // hours between checks, or -1
 }
@@ -58,7 +60,7 @@ func (s *Server) updater(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if v.Packages == nil {
 		v.Packages = []packages.Update{}
 	}
-	v.Programs = s.newPrograms()
+	v.Programs, v.Agents = s.newPrograms(), s.newAgents()
 	return v, nil
 }
 
@@ -144,10 +146,11 @@ func (s *Server) checkApps(ctx context.Context) ([]docker.UpdateStatus, error) {
 
 func (s *Server) checkPrograms(ctx context.Context) error {
 	list, err := s.Programs.Updates(ctx)
+	agents, e := s.Agents.Updates(ctx)
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
-	s.updates.view.Programs, s.updates.view.ProgramsAt = list, time.Now()
-	return err
+	s.updates.view.Programs, s.updates.view.Agents, s.updates.view.ProgramsAt = list, agents, time.Now()
+	return errors.Join(err, e)
 }
 
 // newPrograms leaves out what was updated or removed since the check. The caller holds the lock.
@@ -156,6 +159,16 @@ func (s *Server) newPrograms() []programs.Update {
 	have := s.Store.Get().Programs
 	for _, u := range s.updates.view.Programs {
 		if have[u.ID].Version == u.From {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+func (s *Server) newAgents() []agents.Update {
+	out := []agents.Update{}
+	for _, u := range s.updates.view.Agents {
+		if s.Agents.Version(u.ID) == u.From {
 			out = append(out, u)
 		}
 	}
@@ -210,7 +223,7 @@ func (s *Server) found() *found {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
 	v := &s.updates.view
-	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Programs: len(s.newPrograms()), Packages: len(v.Packages), Reboot: s.Packages.RestartNeeded()}
+	f := &found{Checked: !v.AppsAt.IsZero() || !v.ReleaseAt.IsZero() || !v.PackagesAt.IsZero(), Programs: len(s.newPrograms()) + len(s.newAgents()), Packages: len(v.Packages), Reboot: s.Packages.RestartNeeded()}
 	if v.Release != nil && v.Release.Newer {
 		f.Release = v.Release.Version
 	}
@@ -240,6 +253,9 @@ func (s *Server) installUpdate(r *http.Request) (any, error) {
 		if j.Status == "running" {
 			return nil, errors.New("wait for this to finish first: " + j.Title)
 		}
+	}
+	if t := s.Agents.Busy(); t != "" {
+		return nil, errors.New("wait for this agent to finish first, or stop it: " + t)
 	}
 	return s.Jobs.Start("Updating Stevedore95 to "+rel.Version, "packages", func(ctx context.Context, w io.Writer) error { return s.Updater.Install(ctx, w, rel) })
 }

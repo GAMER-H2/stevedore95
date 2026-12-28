@@ -10,6 +10,7 @@ import (
 
 	"github.com/creack/pty"
 
+	"github.com/GAMER-H2/stevedore95/internal/agents"
 	"github.com/GAMER-H2/stevedore95/internal/cli"
 	"github.com/GAMER-H2/stevedore95/internal/server"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -26,6 +27,12 @@ const (
 
 func main() {
 	args := os.Args[1:]
+	if filepath.Base(os.Args[0]) == "sudo" {
+		os.Exit(agents.Sudo(args))
+	}
+	if len(args) > 0 && args[0] == "agent-relay" {
+		os.Exit(agents.Relay(args[1:]))
+	}
 	// Without anything, a person gets the help and systemd gets the service.
 	if _, _, err := pty.Getsize(os.Stdout); len(args) == 0 && err == nil {
 		args = []string{"help"}

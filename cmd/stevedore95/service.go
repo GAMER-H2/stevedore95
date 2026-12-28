@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -20,6 +21,8 @@ import (
 
 	"github.com/GAMER-H2/stevedore95"
 	catalogfiles "github.com/GAMER-H2/stevedore95/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/account"
+	"github.com/GAMER-H2/stevedore95/internal/agents"
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/basics"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
@@ -116,6 +119,9 @@ func start() error {
 	handler := srv.Handler()
 	go srv.Background(ctx)
 	srv.Programs.Start(ctx)
+	if err := srv.Agents.Start(ctx); err != nil {
+		log.Printf("Agents can't be used: %v", err)
+	}
 	hs := &http.Server{Handler: handler, ConnContext: server.ConnContext, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()
@@ -124,6 +130,13 @@ func start() error {
 		defer cancel()
 		hs.Shutdown(wait)
 	}()
+	if *cert != "" || *key != "" {
+		pair, err := tls.LoadX509KeyPair(*cert, *key)
+		if err != nil {
+			return err
+		}
+		srv.TLS = &tls.Config{Certificates: []tls.Certificate{pair}}
+	}
 	listeners, err := listenAll(*listen)
 	if err != nil {
 		return err
@@ -198,6 +211,16 @@ func newServer(st *store.Store, data, dockerSocket string) (*server.Server, erro
 		Network:   &network.Service{Run: runner, Has: run.Has, Sys: "/sys/class/net", Netplan: "/etc/netplan", Pending: in("network-before.json"), Reach: network.Reach, Wait: 2 * time.Minute},
 		Basics:    &basics.Service{Run: runner, Has: run.Has, Packages: system, Root: "/", Docker: stevedore95.Installer, Zoned: func(l *time.Location) { time.Local = l }},
 	}
+	srv.Agents = &agents.Service{Run: runner, Has: run.Has, Account: func() (*account.Account, error) { return account.Find(st.Get().Settings.TerminalUser) },
+		Stacks: func() string { return st.Get().Settings.StacksDir }, Model: func() string { return st.Get().Settings.ModelServer }, May: srv.AgentsMay,
+		Dir: optDir + "/agents", Data: in("agents"), Sockets: "/run/stevedore95-agents", Keep: []string{optDir, data}, Exe: exe, Guide: optDir + "/AGENTS.md", Peer: server.Peer,
+		Name: func(id string) string {
+			c := st.Get()
+			if u := c.User(id); u != nil {
+				return u.Name
+			}
+			return id
+		}}
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
 	return srv, nil
 }

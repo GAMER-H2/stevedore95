@@ -5,13 +5,13 @@ import { language, t } from './i18n'
 import type { IconName } from '../ui/icons'
 import { alert, confirmCheck, showError } from './dialogs.svelte'
 import { follow } from './jobs.svelte'
-import { isAdmin } from './session.svelte'
+import { isAdmin, session } from './session.svelte'
 import { refreshApps, saveSettings, server } from './state.svelte'
 import type { InstalledProgram, JobView, Manifest } from './types'
 import type { MenuItem } from '../ui/menu.svelte'
 import { close, open, openOnce, wm } from './windows/wm.svelte'
 
-export interface Program { id: string; label: string; icon: IconName; /** A picture instead of the icon. */ image?: string; run: () => unknown; admin?: boolean; words?: string }
+export interface Program { id: string; label: string; icon: IconName; /** A picture instead of the icon. */ image?: string; run: () => unknown; admin?: boolean; /** Only for those who may use agents. */ agents?: boolean; words?: string }
 
 // The words are English: that finds a program in every language.
 const all: Program[] = [
@@ -32,6 +32,7 @@ const all: Program[] = [
   { id: 'calendar', label: t`Calendar`, icon: 'calendar', run: () => openOnce('calendar'), words: 'calendar date time clock month year day zone world' },
   { id: 'installer', label: t`Program Installer`, icon: 'installer', run: () => openOnce('installer'), admin: true, words: 'program installer run add install setup address github third party extra' },
   { id: 'viewer', label: t`Viewer`, icon: 'viewer', run: () => openOnce('viewer'), admin: true, words: 'viewer graphical programs gui x11 windows linux run xvfb sound pulseaudio' },
+  { id: 'agents', label: t`Agents`, icon: 'agent', run: () => openOnce('agents'), agents: true, words: 'agents ai assistant claude codex openai anthropic chatgpt ollama local model chat code git' },
   { id: 'mines', label: t`Minesweeper`, icon: 'mines', run: () => open('mines'), words: 'minesweeper game play' },
 ]
 const text = (m: Manifest, what: 'name' | 'description') => m.translations?.[language]?.[what] || m.translations?.[language.split('-')[0]!]?.[what] || m[what] || ''
@@ -65,7 +66,7 @@ export async function removeProgram(p: InstalledProgram) {
 const added = (): Program[] => server.programs.filter((p) => !p.theme).map((p) => ({ id: 'p:' + p.id, label: nameOf(p), icon: 'programs', image: imageOf(p), words: `${p.name} ${p.id} ${p.words ?? ''}`, run: () => startProgram(p) }))
 export const isAdded = (p: Program) => p.id.startsWith('p:')
 
-export const programs = () => [...all.filter((p) => !p.admin || isAdmin()), ...added()]
+export const programs = () => [...all.filter((p) => isAdmin() || !p.admin && (!p.agents || session.user?.agents)), ...added()]
 export const program = (id: string) => programs().find((p) => p.id === id)!
 
 /** Shows a page of Settings, also when the window is already open. */

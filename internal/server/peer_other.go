@@ -8,4 +8,5 @@ import (
 )
 
 // Only the demo runs on other systems.
-func peer(*net.UnixConn) (int, error) { return os.Geteuid(), nil }
+// Peer is the account on the other end of a socket.
+func Peer(*net.UnixConn) (int, error) { return os.Geteuid(), nil }

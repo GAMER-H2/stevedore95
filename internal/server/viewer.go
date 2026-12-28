@@ -11,13 +11,13 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/GAMER-H2/stevedore95/internal/programs"
+	"github.com/GAMER-H2/stevedore95/internal/account"
 	"github.com/GAMER-H2/stevedore95/internal/viewer"
 )
 
 // AsTerminalUser prepares programs that run as the terminal account.
 func (s *Server) AsTerminalUser(ctx context.Context, name string, args ...string) (*exec.Cmd, error) {
-	a, err := programs.Account(s.Store.Get().Settings.TerminalUser)
+	a, err := account.Find(s.Store.Get().Settings.TerminalUser)
 	if err != nil {
 		return nil, err
 	}

@@ -51,7 +51,7 @@
     {#each users as x (x.id)}
       <tr class={{ sel: picked === x.id }} onclick={() => (picked = x.id)} ondblclick={() => mine && edit(x)}>
         <td><Face user={x} /> {x.name}{x.id === me.id ? t` (you)` : ''}</td><td>{roleNames[x.role]}</td>
-        <td>{x.role !== 'user' ? t`Everything` : [x.folders.length === 1 ? t`1 folder` : t`${x.folders.length} folders`, x.runApps && t`start and stop apps`].filter(Boolean).join(', ')}</td></tr>
+        <td>{x.role !== 'user' ? t`Everything` : [x.folders.length === 1 ? t`1 folder` : t`${x.folders.length} folders`, x.runApps && t`start and stop apps`, x.agents && t`agents`].filter(Boolean).join(', ')}</td></tr>
     {/each}
   </tbody></table>
 </div>

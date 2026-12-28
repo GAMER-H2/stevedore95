@@ -43,6 +43,9 @@
   <span class="help">{t`One folder per app, each with a compose file. Dockge uses /opt/stacks, so both can share it.`}</span>
   <label for="m{id}">{t`Media:`}</label><input id="m{id}" type="text" bind:value={form.mediaDir} />
   <span class="help">{t`Suggested to apps from the store. Set it to your merged drive, if you have one.`}</span></div></fieldset>
+<fieldset data-section="agents"><legend>{t`Agents`}</legend><div class="form">
+  <label for="l{id}">{t`Local models:`}</label><input id="l{id}" type="text" bind:value={form.modelServer} placeholder="http://gaming-pc:11434" spellcheck="false" />
+  <span class="help">{t`The address of Ollama, or of another server that works like OpenAI's. Leave it empty to use Ollama on this server.`}</span></div></fieldset>
 <div data-section="docker"><Docker /></div>
 
 <style>

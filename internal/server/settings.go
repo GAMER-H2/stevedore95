@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"os/user"
 	"path/filepath"
 	"regexp"
@@ -57,6 +58,12 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 		if _, err := user.Lookup(in.TerminalUser); err != nil {
 			return nil, bad("there is no account called " + in.TerminalUser)
 		}
+	}
+	if in.ModelServer = strings.TrimRight(strings.TrimSpace(in.ModelServer), "/"); in.ModelServer != "" {
+		if u, err := url.Parse(in.ModelServer); err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Host == "" {
+			return nil, bad("the address of the local models must start with http:// or https://")
+		}
+		in.ModelServer = strings.TrimSuffix(in.ModelServer, "/v1")
 	}
 	if in.Sounds == nil {
 		in.Sounds = s.Store.Get().Settings.Sounds

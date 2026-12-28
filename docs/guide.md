@@ -7,7 +7,9 @@
 - [File sharing](#file-sharing)
 - [Backups](#backups)
 - [Updates](#updates)
+- [Docker apps in a window](#docker-apps-in-a-window)
 - [Graphical programs](#graphical-programs)
+- [Agents](#agents)
 - [Sounds](#sounds)
 - [Phones and tablets](#phones-and-tablets)
 - [NixOS](#nixos)
@@ -44,6 +46,8 @@ ExecStart=/usr/local/bin/stevedore95 -listen :9595
 
 For HTTPS, add `-tls-cert FILE -tls-key FILE` to the last line, or put Stevedore95 behind an HTTPS proxy. Updates keep these changes.
 
+The pages of some Docker apps need a port from 9600 to 9999 when you open them in a window. Let those through if the server has a firewall.
+
 ## Accounts
 
 The first account is the owner. Add others in Settings > Accounts.
@@ -52,6 +56,7 @@ The first account is the owner. Add others in Settings > Accounts.
 | --- | --- | --- | --- |
 | Open apps, own desktop and password | yes | yes | yes |
 | Start, stop and restart apps | if allowed | yes | yes |
+| Agents | in the sandbox, if allowed | yes | yes |
 | Files | only folders they were given | all | all |
 | Everything else on the server | no | yes | yes |
 | Make or remove admins, unlock erasing disks | no | no | yes |
@@ -105,7 +110,11 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
   | Arch Linux | pacman, [paru](https://github.com/Morganamilo/paru), [yay](https://github.com/Jguer/yay) |
   | NixOS | nixos-rebuild |
 
-- **Programs and themes:** gets them from their addresses again.
+- **Programs and themes:** gets them from their addresses again. Claude Code and Codex are updated here too.
+
+## Docker apps in a window
+
+Double-clicking an app opens it in a new browser tab. To have it in a window on the desktop, right-click it and choose *Open in Viewer*. If the desktop has HTTPS, the app needs it too.
 
 ## Graphical programs
 
@@ -116,6 +125,41 @@ Type the name of a program in the Terminal, and its window opens on the desktop.
 - 3D is slow, and programs that need Wayland won't start.
 - If the desktop is open in several places, sound plays in the one you used last.
 - Programs started with `sudo` are silent, unless you use `sudo --preserve-env=PULSE_SERVER`.
+
+## Agents
+
+**Agents** in the Start menu gives work to an AI agent and shows what it does. Each conversation has its own agent, folder and access, and goes on if you close the window.
+
+| Agent | What you need |
+| --- | --- |
+| [Claude Code](https://code.claude.com/docs) | a Claude subscription or an Anthropic API key |
+| [Codex](https://github.com/openai/codex) | a ChatGPT subscription or an OpenAI API key |
+| Local model | [Ollama](https://ollama.com) on this server, or a server for models on another computer: enter its address in Settings > Apps |
+
+The first time, the window offers to install the agent, set up the sandbox and sign in. Signing in opens a Terminal with an address for your browser. The sandbox and the server are signed in separately.
+
+| Access | The agent |
+| --- | --- |
+| **Sandbox** | works by itself in a container. It sees only its folder and the internet, not the server, your network or Docker |
+| **Ask first** | works on the server, and waits for your yes before each change and command |
+| **Full access** | works on the server and asks nothing. It can use `sudo` without a password, and `stevedore95 logs` shows what it ran with it |
+
+Only admins can give access to the server. A conversation can't move in or out of the sandbox.
+
+**Where it works:**
+
+- *A new folder of its own*, for questions and small things. It is deleted with the conversation.
+- *A folder or project*. With Git, an agent in the sandbox always gets a copy on its own branch; others do if you tick it.
+- *This server*, for Docker apps, programs for the desktop and finding problems.
+
+**Changes** shows what the agent changed in a Git project. Commit it, then merge it into your project, push it, or open a pull request. *Save branch* only puts the branch into your project.
+
+**Open with** goes on with the same folder elsewhere: a Terminal, the agent's own program, VS Code, Cursor or Zed on your computer over SSH, or [T3 Code](https://t3.codes) if it is installed on the server. Work from the sandbox can only be opened in the last ones after merging it, or as a branch in T3 Code.
+
+- You can write the next message while the agent works. It gets it afterwards.
+- Archive conversations you want to keep out of the way: right-click one in the list.
+- Limited users can use the sandbox if you allow it in Settings > Accounts. They sign in with their own subscription.
+- NixOS can't run these programs by themselves, so only the sandbox works there.
 
 ## Sounds
 

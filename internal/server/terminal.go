@@ -16,6 +16,11 @@ import (
 
 // whileAdmin closes an open terminal soon after its user stops being an admin.
 func (s *Server) whileAdmin(ctx context.Context, stop func(), id string) {
+	s.while(ctx, stop, id, false)
+}
+
+// while is the same; with agents, it is enough that the user may use those.
+func (s *Server) while(ctx context.Context, stop func(), id string, agents bool) {
 	t := time.NewTicker(3 * time.Second)
 	defer t.Stop()
 	for {
@@ -24,7 +29,7 @@ func (s *Server) whileAdmin(ctx context.Context, stop func(), id string) {
 			return
 		case <-t.C:
 			c := s.Store.Get()
-			if u := c.User(id); u == nil || !u.IsAdmin() {
+			if u := c.User(id); u == nil || !u.IsAdmin() && (!agents || !u.Agents) {
 				stop()
 				return
 			}
@@ -36,7 +41,7 @@ var containerID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 
 func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	u := s.auth.redeem(r.FormValue("ticket"))
-	if u == nil || !u.IsAdmin() {
+	if u == nil || !u.IsAdmin() && r.FormValue("kind") != "agent" {
 		http.Error(w, "please log in", http.StatusForbidden)
 		return
 	}
@@ -54,6 +59,11 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 				cmd.SysProcAttr.Setpgid = false // it gets a session of its own
 				cmd.Env = append(append(cmd.Env, "TERM=xterm-256color"), s.Viewer.Env(u.ID)...)
 			}
+		}
+	case kind == "agent":
+		var end func()
+		if cmd, end, err = s.agentTerminal(u, r); err == nil {
+			defer end()
 		}
 	case !containerID.MatchString(id):
 		err = errors.New("bad container")
@@ -78,7 +88,7 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	rows, _ := strconv.ParseUint(r.FormValue("rows"), 10, 16)
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	go s.whileAdmin(ctx, cancel, u.ID)
+	go s.while(ctx, cancel, u.ID, r.FormValue("kind") == "agent")
 	size := term.Size{Cols: uint16(cols), Rows: uint16(rows)}
 	if r.FormValue("kind") == "upgrade" {
 		socket, err := s.upgrade()

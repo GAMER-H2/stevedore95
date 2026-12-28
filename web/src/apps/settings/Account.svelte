@@ -9,7 +9,7 @@
   import Pictured from './UserPicture.svelte'
   let { win, user, done }: { win: Win; user?: User; done: () => void } = $props()
   // svelte-ignore state_referenced_locally
-  let form = $state({ name: user?.name ?? '', password: '', role: user?.role ?? 'user', runApps: user?.runApps ?? false })
+  let form = $state({ name: user?.name ?? '', password: '', role: user?.role ?? 'user', runApps: user?.runApps ?? false, agents: user?.agents ?? false })
   // svelte-ignore state_referenced_locally
   let folders = $state<Folder[]>(user?.folders.map((f) => ({ ...f })) ?? [])
   // svelte-ignore state_referenced_locally
@@ -61,6 +61,7 @@
       <div><button type="button" onclick={() => folders.push({ path: '', write: false })}>{t`Add folder`}</button></div>
     </fieldset>
     <label class="check"><input type="checkbox" bind:checked={form.runApps} />{t`Can start, stop and restart apps`}</label>
+    <label class="check" style="margin-top: 6px"><input type="checkbox" bind:checked={form.agents} />{t`Can use agents, in the sandbox only`}</label>
   {:else}<p class="muted" style="margin-top: 12px">{t`Has full control of the server, including its files and a terminal.`}</p><span class="grow"></span>{/if}
   <div class="row end" style="margin-top: 12px"><button class="default" disabled={busy}>{t`OK`}</button><button type="button" onclick={() => close(win)}>{t`Cancel`}</button></div>
 </form>
