@@ -61,18 +61,20 @@
   const shared = $derived(isAdmin() ? [] : (session.user?.folders ?? []))
   const canWrite = $derived(writable(path))
   // Every mounted data disk and pool, so they are one click away from anywhere.
-  let drives = $state<[string, IconName, string][]>([])
-  const places = $derived<[string, IconName, string][]>(!isAdmin() ? [[HOME, 'computer', HOME], ...shared.map((f): [string, IconName, string] => [basename(f.path), 'folder', f.path])] : [
+  type Shortcut = [string, IconName, string]
+  let drives = $state<Shortcut[]>([])
+  const fixed = $derived<Shortcut[]>(!isAdmin() ? [[HOME, 'computer', HOME], ...shared.map((f): Shortcut => [basename(f.path), 'folder', f.path])] : [
     [HOME, 'computer', HOME], [t`Root folder`, 'disk', '/'], [t`Home folders`, 'folder', '/home'],
-    ...(desk.path ? [[t`Desktop`, 'desktop', desk.path] as [string, IconName, string]] : []),
+    ...(desk.path ? [[t`Desktop`, 'desktop', desk.path] as Shortcut] : []),
     [t`Apps`, 'crate', server.settings?.stacksDir ?? '/opt/stacks'],
-    ...drives,
   ])
+  // /home and others may be on a disk of their own, and are listed once.
+  const places = $derived<Shortcut[]>([...fixed, ...drives.filter((d) => !fixed.some((f) => f[2] === d[2]))])
   async function loadDrives() {
     const o = await get<Overview>('/disks')
     const disks = [...new Set(volumes(o).flatMap((d) => d.mounts))].filter((m) => m !== '/' && !m.startsWith('/boot')).sort()
-    drives = [...o.pools.filter((p) => p.mounted).map((p): [string, IconName, string] => [basename(p.mountpoint), 'pool', p.mountpoint]),
-      ...disks.map((m): [string, IconName, string] => [basename(m), 'disk', m])]
+    drives = [...o.pools.filter((p) => p.mounted).map((p): Shortcut => [basename(p.mountpoint), 'pool', p.mountpoint]),
+      ...disks.map((m): Shortcut => [basename(m), 'disk', m])]
   }
   if (isAdmin()) loadDrives().catch(() => {})
 

@@ -316,7 +316,8 @@ func exitCode(err error) int {
 var systemJunk = []string{"/proc/*", "/sys/*", "/dev/*", "/run/*", "/tmp/*", "/var/tmp/*", "/swap.img", "/swapfile"}
 
 func (s *Service) args(b store.Backup) []string {
-	args := []string{"-aHAX", "--numeric-ids"}
+	// SELinux labels belong to a place, and rsync isn't allowed to remove them.
+	args := []string{"-aHAX", "--numeric-ids", "--filter=-xrs security.selinux", "--filter=-xrs system.*"}
 	if b.Remote != nil {
 		args = append([]string{"-aH", "--numeric-ids", "--protect-args"}, s.sshArgs(*b.Remote)...)
 	} else if mt, err := s.Disks.MountOf(b.Dest); err == nil && slices.Contains(plain, mt.FSType) {

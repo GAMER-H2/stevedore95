@@ -108,7 +108,7 @@
       {#if u.manager}<div class="row"><label for="pm">{t`Package manager:`}</label><select id="pm" bind:value={() => u!.manager, (manager) => save({ manager })} disabled={u.upgrading}>{#each u.managers as m (m)}<option value={m}>{m}</option>{/each}</select><span class="muted cmd">{u.command}</span></div>
       {:else}<p>{t`This system has no package manager that Stevedore95 knows (${'apt, Nala, aptitude, dnf, zypper, pacman, paru, yay, nixos-rebuild'}).`}</p>{/if}
       <div class="sunken packages"><table class="list"><thead><tr><th>{t`Package`}</th><th>{t`Installed`}</th><th>{t`New`}</th></tr></thead><tbody>
-        {#each u.packages as p (p.name)}<tr><td>{p.name}{p.security ? t` (security)` : ''}</td><td>{p.from || t`new`}</td><td>{p.to}</td></tr>{/each}</tbody></table></div>
+        {#each u.packages as p}<tr><td>{p.name}{p.security ? t` (security)` : ''}</td><td>{p.from || t`new`}</td><td>{p.to}</td></tr>{/each}</tbody></table></div>
       {#if u.reboot}<p class="row"><Icon name="warning" /><span class="grow">{t`Restart the server to finish installing earlier updates.`}</span><button onclick={shutdown}>{t`Restart...`}</button></p>{/if}
       {@render problem(problems.packages)}
     </fieldset>
