@@ -220,6 +220,59 @@ func TestRealServer(t *testing.T) {
 }
 
 // The real downloads, and that signing in gets as far as the address to open.
+// In a chat, agents ask in the sandbox too, and remember what was said.
+func TestRealChat(t *testing.T) {
+	s := real(t)
+	if err := s.Prepare(t.Context(), os.Stderr); err != nil {
+		t.Fatal(err)
+	}
+	for _, access := range []string{Sandbox, Ask} {
+		s.env = []string{"ANTHROPIC_BASE_URL=" + map[string]string{Sandbox: "http://" + modelHost, Ask: s.Model()}[access], "ANTHROPIC_API_KEY=sk-fake"}
+		for _, agent := range []string{"claude", "local"} {
+			t.Run(agent+" "+access, func(t *testing.T) {
+				in := New{Agent: agent, Model: map[string]string{"local": "fake-local:7b"}[agent], Access: access, Server: access == Ask, Text: "run: touch one; echo made one\nrun: touch two; echo made two\nsay: Finished."}
+				asked := []string{}
+				say := func() string {
+					ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+					defer cancel()
+					text, err := s.Chat(ctx, "u", "the channel #general", in, func(_ context.Context, it Item) Answer {
+						asked = append(asked, it.Text)
+						return Answer{Allow: len(asked) == 1}
+					})
+					if err != nil {
+						t.Fatal(err)
+					}
+					return text
+				}
+				text := say()
+				if len(asked) != 2 || !strings.Contains(asked[0], "touch one") || !strings.Contains(asked[1], "touch two") {
+					t.Errorf("asked %q, said %q", asked, text)
+				}
+				in.Text = "say: Again"
+				if text := say(); text != "Again" {
+					t.Errorf("%q", text)
+				}
+				if l := s.threads("u", false); len(l) != 0 {
+					t.Error("it is among the conversations", l)
+				}
+				var all []string
+				for _, x := range s.threads("u", true) {
+					if x.Agent != agent || x.Access != access {
+						continue
+					}
+					v, _ := s.Watch(t.Context(), "u", x.ID, -1)
+					for _, it := range v.Items {
+						all = append(all, it.State+" "+it.Output)
+					}
+				}
+				if got := strings.Join(all, "\n"); !strings.Contains(got, "made one") || strings.Contains(got, "made two") {
+					t.Error(got)
+				}
+			})
+		}
+	}
+}
+
 func TestRealInstall(t *testing.T) {
 	if os.Getenv("STEVEDORE95_REAL_AGENTS") == "" {
 		t.Skip("only with the real agents")
