@@ -21,6 +21,8 @@ import FilePicker from './files/FilePicker.svelte'
 import FolderPicker from './files/FolderPicker.svelte'
 import Notepad from './files/Notepad.svelte'
 import Preview from './files/Preview.svelte'
+import Messages from './messages/Messages.svelte'
+import MessageOptions from './messages/Options.svelte'
 import Installer from './programs/Installer.svelte'
 import Program from './programs/Program.svelte'
 import AppPage from './programs/AppPage.svelte'
@@ -58,6 +60,8 @@ export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   picker: FilePicker,
   mines: Mines,
   folder: FolderPicker,
+  messages: Messages,
+  messageOptions: MessageOptions,
   sharing: Sharing,
   instant: Instant,
   share: Share,

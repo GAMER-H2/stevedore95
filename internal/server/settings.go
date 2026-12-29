@@ -32,6 +32,9 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 	if err := in.Prefs.Check(); err != nil {
 		return nil, bad(err.Error())
 	}
+	if a, b := who(r).Prefs, in.Prefs; a.NameColour != b.NameColour || a.MessagesOff != b.MessagesOff || a.MessagesForMe != b.MessagesForMe || a.MessagesNoAgents != b.MessagesNoAgents {
+		defer s.messages.Touch()
+	}
 	savePrefs := func(c *store.Config) error {
 		u := c.User(who(r).ID)
 		if u == nil {

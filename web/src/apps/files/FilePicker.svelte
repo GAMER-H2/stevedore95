@@ -1,15 +1,15 @@
 <script lang="ts">
-  // A small "Open" dialog for choosing one file on the server, or, with folder, a file or a whole folder.
+  // A small "Open" dialog for choosing one file on the server, or, with folder, a file or a whole folder. With any, it can be an empty one.
   import { t } from '../../lib/i18n'
   import { get, q } from '../../lib/api'
   import { basename, bytes, join, parent } from '../../lib/format'
-  import { kindOf } from '../../lib/media'
+  import { iconOf } from '../../lib/files.svelte'
   import { isAdmin, session } from '../../lib/session.svelte'
   import { opens } from '../../lib/touch'
   import type { FileEntry, Listing } from '../../lib/types'
   import { close, type Win } from '../../lib/windows/wm.svelte'
   import Icon from '../../ui/Icon.svelte'
-  let { win, ok, done, folder }: { win: Win; ok: (name: string) => boolean; done: (path: string) => void; folder?: string } = $props()
+  let { win, ok, done, folder, any }: { win: Win; ok: (name: string) => boolean; done: (path: string) => void; folder?: string; any?: boolean } = $props()
 
   const shared = isAdmin() ? null : (session.user?.folders ?? []).map((f) => f.path)
   const KEY = 's95-picker'
@@ -60,11 +60,11 @@
     {:else if !files}<p>{t`Loading...`}</p>
     {:else}
       {#each files as f (f.name)}
-        <button class={{ sel: picked === f.name }} title={f.dir ? f.name : `${f.name} (${bytes(f.size)})`} {...opens(() => (f.dir ? go(f) : (picked = f.name)), () => (picked = f.name))} ondblclick={() => go(f)} onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), go(f))}><Icon name={f.dir ? 'folder' : kindOf(f.name) === 'audio' ? 'sound' : 'picture'} /><span>{f.name}</span></button>
+        <button class={{ sel: picked === f.name }} title={f.dir ? f.name : `${f.name} (${bytes(f.size)})`} {...opens(() => (f.dir ? go(f) : (picked = f.name)), () => (picked = f.name))} ondblclick={() => go(f)} onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), go(f))}><Icon name={iconOf(f)} /><span>{f.name}</span></button>
       {:else}<p class="muted">{t`There is nothing suitable in this folder.`}</p>{/each}
     {/if}
   </div>
-  <div class="row end">{#if folder}<button disabled={!files?.some((f) => !f.dir)} onclick={whole}>{folder}</button><span class="grow"></span>{/if}<button class="default" disabled={!chosen} onclick={() => chosen && go(chosen)}>{t`Open`}</button><button onclick={() => close(win)}>{t`Cancel`}</button></div>
+  <div class="row end">{#if folder}<button disabled={!files || (!any && !files.some((f) => !f.dir))} onclick={whole}>{folder}</button><span class="grow"></span>{/if}<button class="default" disabled={!chosen} onclick={() => chosen && go(chosen)}>{t`Open`}</button><button onclick={() => close(win)}>{t`Cancel`}</button></div>
 </div>
 
 <style>

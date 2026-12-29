@@ -23,6 +23,7 @@ var soundEvents = map[string][]string{
 	"info":     {"asterisk", "ding"},
 	"beep":     {"ding", "beep"},
 	"done":     {"chimes", "notify"},
+	"message":  {"notify", "ding"},
 	"won":      {"win", "tada"},
 }
 

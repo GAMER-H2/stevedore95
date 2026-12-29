@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -43,6 +44,14 @@ type Prefs struct {
 
 	Mute   bool `json:"mute"` // system sounds
 	Volume int  `json:"volume"`
+	// Messages: no icon in the taskbar, also notifications of the browser, and only for messages with an @ and the user's
+	// name, or none for messages from and to agents.
+	MessagesOff      bool `json:"messagesOff"`
+	MessagesPush     bool `json:"messagesPush"`
+	MessagesForMe    bool `json:"messagesForMe"`
+	MessagesNoAgents bool `json:"messagesNoAgents"`
+	// NameColour is #rrggbb, or empty for one that is chosen by itself.
+	NameColour string `json:"nameColour"`
 	// Pins are the programs next to the Start button.
 	Pins []string `json:"pins"`
 }
@@ -55,6 +64,8 @@ var (
 	languages = []string{"", "en-GB", "en-US", "de", "es", "fr", "ja", "ko", "zh", "wingdings"}            // web/src/lib/i18n/index.ts
 	savers    = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
 )
+
+var colourRe = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
 // Folder is a place a limited user may open.
 type Folder struct {
@@ -134,6 +145,9 @@ func (p Prefs) Check() error {
 	}
 	if p.Volume < 1 || p.Volume > 100 {
 		return errors.New("the volume can be from 1 to 100")
+	}
+	if p.NameColour != "" && !colourRe.MatchString(p.NameColour) {
+		return errors.New("a colour is # and six digits or letters from a to f, such as #008080")
 	}
 	if len(p.Pins) > 30 || slices.ContainsFunc(p.Pins, func(s string) bool { return s == "" || len(s) > 40 }) {
 		return errors.New("too many programs on the taskbar")

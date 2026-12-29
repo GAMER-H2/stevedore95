@@ -57,6 +57,7 @@ with `sudo`. Your apps, files, disks and settings stay.
 | **Terminal, Task Manager** | A shell, live graphs, and every process and container |
 | **Viewer** | Graphical Linux programs in windows on the desktop, with sound, and the pages of Docker apps too |
 | **Agents** | Claude Code, Codex and local models work on your projects or the server, in a sandbox or with full access |
+| **Messages** | Channels for everyone on the server, with threads, emojis and pictures. Write @ and the name of an agent to ask it something |
 | **Accounts** | Limited users see only the folders you give them |
 | **Themes** | Windows 95, XP and 7 Aero, wallpapers (also videos), screen savers and sounds |
 | **Programs** | Add [programs](docs/programs.md) and [themes](docs/themes.md) others made, or make your own |

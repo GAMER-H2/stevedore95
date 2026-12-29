@@ -47,6 +47,7 @@ export interface Settings {
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
   /** A file for each event; '' was silenced on purpose. */
   sounds: Record<string, string> | null; mute: boolean; volume: number
+  messagesOff: boolean; messagesPush: boolean; messagesForMe: boolean; messagesNoAgents: boolean; nameColour: string
   pins: string[]
   /** Where agents find local models. */
   modelServer: string
@@ -56,7 +57,7 @@ export interface Settings {
 export interface Shelved { name: string; size: number }
 export interface Sample { time: number; cpu: number; memUsed: number; memTotal: number; down: number; up: number; temp?: number }
 export interface Stats extends Sample {
-  diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number; alerts: number
+  diskUsed: number; diskTotal: number; swapUsed: number; swapTotal: number; load: number; uptime: number; zone: string; offset: number; power: Power; started: number; alerts: number; messages: number
   updates: { checked: boolean; release: string; programs: number; packages: number; security: number; reboot: boolean } | null
 }
 export interface Power { action?: 'reboot' | 'poweroff' | 'service'; at?: number }

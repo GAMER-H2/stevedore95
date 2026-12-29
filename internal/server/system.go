@@ -48,10 +48,11 @@ func (s *Server) power(_ http.ResponseWriter, r *http.Request) (any, error) {
 
 type nowReply struct {
 	stats.Now
-	Power   power.State `json:"power"`
-	Started int64       `json:"started"` // changes when Stevedore95 restarts
-	Alerts  int         `json:"alerts"`  // that an admin hasn't dismissed
-	Updates *found      `json:"updates"` // for admins
+	Power    power.State `json:"power"`
+	Started  int64       `json:"started"`  // changes when Stevedore95 restarts
+	Alerts   int         `json:"alerts"`   // that an admin hasn't dismissed
+	Updates  *found      `json:"updates"`  // for admins
+	Messages int64       `json:"messages"` // changes when something happens in Messages
 }
 
 func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -60,7 +61,7 @@ func (s *Server) statsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if p := s.leaving.Load(); p != nil {
 		state = *p
 	}
-	out := nowReply{Now: s.Stats.Now(r.Context()), Power: state, Started: s.started}
+	out := nowReply{Now: s.Stats.Now(r.Context()), Power: state, Started: s.started, Messages: s.messages.Rev()}
 	if who(r).IsAdmin() {
 		out.Alerts, out.Updates = int(s.watch.open.Load()), s.found()
 	}

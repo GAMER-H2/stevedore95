@@ -141,6 +141,8 @@
 -  The current folder is a copy of the user's Git project on a branch of its own. The user sees your changes in the window and can commit, merge or push them there. Commit when you have finished something, unless the project's rules say otherwise.
 -  You have access to the user's real server. sudo works without a password, and everything it runs is logged. Before you work on the server itself (apps, Docker, disks, sharing, users, programs or themes for the desktop), read {guide} and follow its rules. Tell the user before you do something that can't be undone, or that interrupts apps, the network or the server.
 - unknown terminal
+- the channel #{0}
+- , thread {0}
 - not supported
 - The user didn't answer.
 - The user doesn't want this. Ask what to do instead.

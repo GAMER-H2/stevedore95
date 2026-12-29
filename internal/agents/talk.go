@@ -89,7 +89,7 @@ func (c *talk) done() {
 // tool in the conversation, or nil if it isn't there yet.
 func (c *talk) allowed(it *Item, tool Item, reason string) bool {
 	c.mu.Lock()
-	free := c.thread.Access != Ask || c.always
+	free := !c.thread.asks() || c.always
 	c.mu.Unlock()
 	if free {
 		return true

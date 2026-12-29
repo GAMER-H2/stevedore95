@@ -1,5 +1,5 @@
 // The Markdown that agents write, as data: ui/Markdown.svelte draws it without ever putting their text into HTML.
-export type Inline = string | { kind: 'b' | 'i' | 's'; in: Inline[] } | { kind: 'code'; text: string } | { kind: 'a'; to: string; in: Inline[] }
+export type Inline = string | { kind: 'b' | 'i' | 's'; in: Inline[] } | { kind: 'code'; text: string } | { kind: 'a'; to: string; in: Inline[] } | { kind: 'file'; path: string; in: Inline[] }
 export type Block =
   | { kind: 'p' | 'h'; in: Inline[] }
   | { kind: 'code'; text: string; language: string }
@@ -8,7 +8,17 @@ export type Block =
   | { kind: 'table'; head: Inline[][]; rows: Inline[][][] }
   | { kind: 'hr' }
 
-const marks = /(`+)(.+?)\1(?!`)|\*\*(\S(?:.*?\S)?)\*\*|__(\S(?:.*?\S)?)__(?!\w)|~~(\S(?:.*?\S)?)~~|\*(\S(?:.*?\S)?)\*|(?<!\w)_(\S(?:.*?\S)?)_(?!\w)|!?\[([^\]]*)\]\(<?([^)\s>]+)>?(?:\s+"[^"]*")?\)|(https?:\/\/[^\s<>()`"']*[^\s<>()`"'.,:;!?*_])|\\([\\`*_{}[\]()#+\-.!|~>])/s
+const marks = /(`+)(.+?)\1(?!`)|\*\*(\S(?:.*?\S)?)\*\*|__(\S(?:.*?\S)?)__(?!\w)|~~(\S(?:.*?\S)?)~~|\*(\S(?:.*?\S)?)\*|(?<!\w)_(\S(?:.*?\S)?)_(?!\w)|!?\[([^\]]*)]\((?:<([^>\n]+)>|(\/[^)\n"]*?)|([^)\s>]+))(?:\s+"[^"]*")?\)|(https?:\/\/[^\s<>()`"']*[^\s<>()`"'.,:;!?*_])|\\([\\`*_{}[\]()#+\-.!|~>])/s
+
+function decoded(path: string) {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
+/** A link to a file or folder of the server. */
+export const fileLink = (name: string, path: string) => `[${name.replace(/[[\]]/g, '')}](${path.replace(/[%\s()<>"]/g, (c) => (/[()]/.test(c) ? '%' + c.charCodeAt(0).toString(16) : encodeURIComponent(c)))})`
 
 export function inline(text: string): Inline[] {
   const out: Inline[] = []
@@ -16,13 +26,13 @@ export function inline(text: string): Inline[] {
     const m = marks.exec(text)
     if (!m) break
     if (m.index) out.push(text.slice(0, m.index))
-    const [all, , code, b, b2, s, i, i2, label, to, url, plain] = m
+    const [all, , code, b, b2, s, i, i2, label, to1, to2, to3, url, plain] = m, to = to1 ?? to2 ?? to3
     if (code !== undefined) out.push({ kind: 'code', text: /^ .*\S.* $/s.test(code) ? code.slice(1, -1) : code })
     else if (b ?? b2) out.push({ kind: 'b', in: inline((b ?? b2)!) })
     else if (s) out.push({ kind: 's', in: inline(s) })
     else if (i ?? i2) out.push({ kind: 'i', in: inline((i ?? i2)!) })
-    // Other links are files of the project, which a browser can't open.
-    else if (to) out.push(/^https?:\/\//i.test(to) ? { kind: 'a', to, in: [label || to] } : { kind: 'code', text: label || to })
+    // Links to files are only opened where there is something to open them with.
+    else if (to) out.push(/^https?:\/\//i.test(to) ? { kind: 'a', to, in: [label || to] } : to[0] === '/' ? { kind: 'file', path: decoded(to), in: [label || to] } : { kind: 'code', text: label || to })
     else if (url) out.push({ kind: 'a', to: url, in: [url] })
     else out.push(plain!)
     text = text.slice(m.index + all.length)

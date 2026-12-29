@@ -42,6 +42,10 @@ type Thread struct {
 	Access string `json:"access"`
 	// ModelServer is used instead of the one in the settings, if it is set.
 	ModelServer string `json:"modelServer,omitempty"`
+	// Chat is the place in Messages where the agent answers. These threads aren't in the list.
+	Chat string `json:"chat,omitempty"`
+	// Before is what was said before the first message, for a thread that began in Messages.
+	Before string `json:"before,omitempty"`
 	// Server threads are about the server itself rather than a project.
 	Server bool   `json:"server"`
 	Folder string `json:"folder"` // that was chosen; empty for a thread that only has a folder of its own

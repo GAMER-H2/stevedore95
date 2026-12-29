@@ -32,7 +32,7 @@ func TestSounds(t *testing.T) {
 	owner.want(400, "POST", "/api/sounds/copy", obj{"path": from + "/notes.txt"})
 	_, r := owner.call("POST", "/api/sounds/copy", obj{"path": from})
 	m := r["sounds"].(map[string]any)
-	if m["startup"] != "STARTUP.wav" || m["error"] != "CHORD.WAV" || m["beep"] != "DING.WAV" || m["done"] != nil || len(m) != 6 {
+	if m["startup"] != "STARTUP.wav" || m["error"] != "CHORD.WAV" || m["beep"] != "DING.WAV" || m["done"] != nil || len(m) != 7 {
 		t.Fatal(m)
 	}
 

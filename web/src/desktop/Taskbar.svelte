@@ -5,6 +5,7 @@
   import { bytes, percent } from '../lib/format'
   import { isAdded, openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
   import { setTilingPref } from '../lib/windows/shortcuts.svelte'
+  import { authorOf, chat, colourOf, news, short, show, tray } from '../lib/messages.svelte'
   import { scale } from '../lib/look/scale.svelte'
   import { server } from '../lib/state.svelte'
   import { theme } from '../lib/look/theme.svelte'
@@ -77,6 +78,9 @@
     <StartList {within} {pick} {big} bind:more />
   {/if}
   {#if wm.search !== null}<StartSearch />{/if}
+  {#if chat.balloon}{const m = $derived(chat.balloon)}
+    <div class="balloon"><button class="tool" onclick={() => show(m)}><b class="readable" style:color={colourOf(m)}>{t`${authorOf(m)} in #${m.channel}`}</b><span class="readable">{short(m).slice(0, 160)}</span></button><button class="mini" aria-label={t`Close`} onclick={() => (chat.balloon = null)}>×</button></div>
+  {/if}
   <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={start}><Icon name="logo" /><b>{t`#taskbar Start`}</b></button>
   <div class="sep"></div>
   {#if pins().length}
@@ -96,6 +100,7 @@
   </div>
   {#if s?.alerts}<button class="tool alert" title={s.alerts === 1 ? t`1 thing needs attention` : t`${s.alerts} things need attention`} aria-label={t`Alerts`} onclick={() => openOnce('alerts')}><Icon name="warning" /></button>{/if}
   <div class="notify">
+  {#if tray()}<button class={['updates', { news: news() }]} title={news() ? (news() === 1 ? t`1 new message` : t`${news()} new messages`) : t`Messages`} aria-label={t`Messages`} onclick={() => openOnce('messages')} oncontextmenu={(e) => showMenu(e, [{ label: t`Open Messages`, bold: true, run: () => openOnce('messages') }, { label: t`Messages Settings`, run: () => openOnce('messageOptions') }])}><Icon name="messages" />{#if news()}<b>{news() > 99 ? '99+' : news()}</b>{/if}</button><div class="sep"></div>{/if}
   {#if updates}<button class="updates" title={updates.text} aria-label={t`Updates`} onclick={() => openOnce('updater')} oncontextmenu={(e) => showMenu(e, [{ label: t`Open Updater`, bold: true, run: () => openOnce('updater') }, { label: t`Check for Updates Now`, run: checkAll }])}>{#each updates.icons as i (i)}<Icon name={i} />{/each}</button><div class="sep"></div>{/if}
   <button class="tray" onclick={() => openOnce('tasks')} oncontextmenu={(e) => showMenu(e, [{ label: t`Task Manager`, bold: true, run: () => openOnce('tasks') }, { label: t`Show Desktop`, run: showDesktop }])}
     title={s ? t`CPU ${cpu}%\nMemory ${bytes(s.memUsed)} of ${bytes(s.memTotal)}\nSystem disk ${bytes(s.diskUsed)} of ${bytes(s.diskTotal)}\nDown ${bytes(s.down)}/s, up ${bytes(s.up)}/s` : ''}>
@@ -127,6 +132,9 @@ ${t`Server time`}`} onclick={calendar} oncontextmenu={(e) => showMenu(e, [{ labe
   .tray, .tray:not(:disabled):active { min-width: 0; height: 22px; padding: 0 8px 0 5px; gap: 9px; box-shadow: none; }
   .notify { display: flex; flex: none; height: 22px; box-shadow: var(--thin); }
   .updates, .updates:not(:disabled):active { min-width: 0; height: 22px; min-height: 0; padding: 0 5px 0 6px; gap: 3px; box-shadow: none; }
+  .updates.news b { min-width: 6px; }
+  .balloon { position: absolute; right: 4px; bottom: calc(100% + 6px); max-width: 260px; display: flex; align-items: flex-start; padding: 4px; background: var(--tip); color: var(--tip-text); border: 1px solid var(--tip-line); }
+  .balloon .tool, .balloon .tool:not(:disabled):active { flex-direction: column; align-items: flex-start; gap: 3px; padding: 3px 4px; text-align: left; white-space: normal; overflow-wrap: anywhere; box-shadow: none; color: inherit; } .balloon .mini, .balloon .mini:not(:disabled):active { background: none; box-shadow: none; padding: 0 4px; color: inherit; }
   .notify .sep { flex: none; align-self: center; height: 14px; margin: 0; }
   .notify button, .notify button:not(:disabled):active { background: none; }
   .stat { display: flex; align-items: center; gap: 3px; }

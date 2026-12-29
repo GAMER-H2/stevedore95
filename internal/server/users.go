@@ -184,6 +184,7 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 		s.Agents.Forget(context.WithoutCancel(r.Context()), gone.ID)
 		os.RemoveAll(s.wallpaperDir(gone))
 		os.Remove(s.pictureFile(gone.ID))
+		s.messages.Forget(gone.ID)
 	}
 	s.sharingChanged()
 	return nil, nil

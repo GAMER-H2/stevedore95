@@ -359,6 +359,13 @@ def agent(p):
     p.rect(8, 11, 32, 22.500, 5, steel, line, 1.200); p.shine('M13 12.500h22q3.500 0 3.500 3.500v3q-14.500 3-29 0v-3q0-3.500 3.500-3.500z', '.9', '.1')
     for x in (17, 31): p.circ(x, 20.500, 4, p.rad('#d8fbff', '#2fa6ea', '#0b3f8c'), '#0b2f66', .9); p.circ(x - 1.200, 19.200, 1.200, '#fff')
     p.path('M17 28.500h14', 'none', line, 1.800, 'stroke-linecap="round"'); p.circ(31.500, 40.200, 1.300, '#4fd64f', '#1c7a1c', .5)
+def messages(p):
+    p.ground()
+    for x, y, c, line, back in (3, 5, GOLD, '#7a5200', True), (15, 16, None, '#33527c', False):
+        fill = p.lin('#fff7c0', '#ffe070', '#eeb52a') if back else p.lin('#ffffff', '#eef5ff', '#bcd2f0')
+        if back: p.path(f'M{x + 4} {y}h22q4 0 4 4v12q0 4-4 4H{x + 13}l-7 6.500v-6.500h-2q-4 0-4-4V{y + 4}q0-4 4-4z', fill, line, 1.200)
+        else: p.path(f'M{x + 4} {y}h22q4 0 4 4v13q0 4-4 4h-2v7l-7.500-7H{x + 4}q-4 0-4-4V{y + 4}q0-4 4-4z', fill, line, 1.200)
+        for i, w in enumerate((18, 18, 11) if not back else (16, 5)): p.path(f'M{x + 6} {y + 6 + i * 4.500}h{w}', 'none', '#5b7fb8' if not back else '#b07d10', 1.700, 'stroke-linecap="round"')
 def hourglass(p):
     p.ground()
     wood = p.lin(*((GOLD[:3])))
@@ -468,7 +475,7 @@ def fresh(base):
     return draw
 
 ALL = dict(computer=computer, folder=folder, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
-           settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
+           settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, messages=messages, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
            error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, wizard=wizard,
            network=network, link=link, newApps=fresh(crate), newSystem=fresh(settings), newSecurity=fresh(shield_))
 

@@ -67,6 +67,7 @@ type Service struct {
 	mu     sync.Mutex
 	list   map[string]*live
 	models map[string][]Model
+	chats  map[string]chan struct{} // one message at a time in each
 }
 
 // Start reads the conversations.
@@ -196,7 +197,7 @@ func (s *Service) Overview(ctx context.Context, user string, admin bool) (Overvi
 	if err != nil {
 		return Overview{}, err
 	}
-	o := Overview{Docker: s.Pretend != nil || s.Has("docker"), Threads: s.threads(user)}
+	o := Overview{Docker: s.Pretend != nil || s.Has("docker"), Threads: s.threads(user, false)}
 	o.Sandbox = o.Docker && s.Ready(ctx)
 	if admin {
 		o.Account, o.T3 = acc.Name, s.t3(acc) != ""
@@ -238,13 +239,14 @@ func (s *Service) Overview(ctx context.Context, user string, admin bool) (Overvi
 	return o, nil
 }
 
-func (s *Service) threads(user string) []Thread {
+// threads are those of a user, with or without the ones behind Messages.
+func (s *Service) threads(user string, chats bool) []Thread {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []Thread{}
 	for _, l := range s.list {
-		if t := l.now(); t.User == user {
-			t.Session, t.Queue = "", nil
+		if t := l.now(); t.User == user && (chats || t.Chat == "") {
+			t.Session, t.Queue, t.Before = "", nil, ""
 			out = append(out, t)
 		}
 	}
@@ -356,6 +358,8 @@ func (s *Service) Look(folder string) Look {
 type New struct {
 	Agent, Model, Effort, Access, Folder, Text, ModelServer string
 	Server, Copy                                            bool
+
+	chat, before string
 }
 
 func title(text string) string {
@@ -410,35 +414,44 @@ func (s *Service) check(t Thread) error {
 
 // Create starts a conversation.
 func (s *Service) Create(user string, in New) (Thread, error) {
-	if strings.TrimSpace(in.Text) == "" {
-		return Thread{}, errors.New("tell the agent what to do")
-	}
-	if !slices.Contains([]string{Sandbox, Ask, Full}, in.Access) || !slices.Contains(efforts, in.Effort) || !simple(in.Model) {
-		return Thread{}, errors.New("unknown setting for the agent")
-	}
-	if in.Agent == "local" && in.Model == "" {
-		return Thread{}, errors.New("choose a model")
-	}
-	acc, err := s.Account()
+	l, err := s.make(user, in)
 	if err != nil {
 		return Thread{}, err
 	}
+	s.send(l, in.Text)
+	return l.now(), nil
+}
+
+func (s *Service) make(user string, in New) (*live, error) {
+	if strings.TrimSpace(in.Text) == "" {
+		return nil, errors.New("tell the agent what to do")
+	}
+	if !slices.Contains([]string{Sandbox, Ask, Full}, in.Access) || !slices.Contains(efforts, in.Effort) || !simple(in.Model) {
+		return nil, errors.New("unknown setting for the agent")
+	}
+	if in.Agent == "local" && in.Model == "" {
+		return nil, errors.New("choose a model")
+	}
+	acc, err := s.Account()
+	if err != nil {
+		return nil, err
+	}
 	if in.ModelServer, err = ModelAddress(in.ModelServer); err != nil {
-		return Thread{}, err
+		return nil, err
 	}
 	if in.Agent != "local" {
 		in.ModelServer = ""
 	}
 	now := time.Now()
 	t := Thread{ID: strings.ToLower(rand.Text()[:16]), User: user, Title: title(in.Text), Agent: in.Agent, Model: in.Model, Effort: in.Effort,
-		Access: in.Access, ModelServer: in.ModelServer, Server: in.Server, State: Idle, Created: now, Updated: now}
+		Access: in.Access, ModelServer: in.ModelServer, Server: in.Server, Chat: in.chat, Before: in.before, State: Idle, Created: now, Updated: now}
 	if _, _, err := s.engine(t); err != nil {
-		return t, err
+		return nil, err
 	}
 	switch {
 	case in.Server:
 		if in.Access == Sandbox {
-			return t, errors.New("an agent in a sandbox can't manage the server")
+			return nil, errors.New("an agent in a sandbox can't manage the server")
 		}
 		t.Work = acc.Home
 	case in.Folder == "":
@@ -446,7 +459,7 @@ func (s *Service) Create(user string, in New) (Thread, error) {
 	default:
 		t.Folder = filepath.Clean(in.Folder)
 		if st, err := os.Stat(t.Folder); err != nil || !st.IsDir() {
-			return t, errors.New("this isn't a folder")
+			return nil, errors.New("this isn't a folder")
 		}
 		t.Work = t.Folder
 		if hasGit(t.Folder) && (in.Copy || in.Access == Sandbox) {
@@ -454,15 +467,14 @@ func (s *Service) Create(user string, in New) (Thread, error) {
 		}
 	}
 	if err := s.check(t); err != nil {
-		return t, err
+		return nil, err
 	}
 	l := &live{dir: s.Data, Thread: t}
 	s.mu.Lock()
 	s.list[t.ID] = l
 	s.mu.Unlock()
 	l.set(func(*Thread) {})
-	s.send(l, in.Text)
-	return l.now(), nil
+	return l, nil
 }
 
 // Send gives the agent another message. One that is at work gets it afterwards.
@@ -554,6 +566,9 @@ const (
 
 func (s *Service) instructions(t Thread) string {
 	text := aboutAll
+	if t.Chat != "" {
+		text = s.aboutChat(t)
+	}
 	if t.Access == Sandbox {
 		text += aboutSandbox
 	} else {
@@ -627,6 +642,9 @@ func (s *Service) work(ctx context.Context, l *live, text string) error {
 	t = l.now()
 	if err := s.check(t); err != nil {
 		return err
+	}
+	if t.Before != "" && t.Session == "" {
+		text = "You wrote this earlier, in the chat of the server:\n\n" + t.Before + "\n\nThe user now says:\n\n" + text
 	}
 	about := s.instructions(t)
 	cmd, end, err := s.command(ctx, t, id, false, e.args(t, about))
@@ -793,7 +811,7 @@ func (s *Service) Delete(ctx context.Context, user, id string) error {
 
 // Forget removes everything of a user who was deleted.
 func (s *Service) Forget(ctx context.Context, user string) {
-	for _, t := range s.threads(user) {
+	for _, t := range s.threads(user, true) {
 		if err := s.Delete(ctx, user, t.ID); err != nil {
 			log.Printf("a conversation with an agent can't be deleted: %v", err)
 		}

@@ -1,0 +1,2 @@
+The emojis of Messages (web/src/apps/messages/emojis) are smileys that were common in web forums. Their
+authors are not known. They are not covered by the licence of Stevedore95.

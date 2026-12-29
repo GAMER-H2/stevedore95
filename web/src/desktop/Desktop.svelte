@@ -13,6 +13,7 @@
   import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
   import type { Container, FileEntry } from '../lib/types'
+  import { follow } from '../lib/messages.svelte'
   import { opens } from '../lib/touch'
   import { dropped } from '../lib/upload'
   import { play, preload } from '../lib/sounds.svelte'
@@ -204,8 +205,8 @@
       if (session.fresh && isAdmin()) get<{ show: boolean }>('/welcome').then((w) => w.show && !left && openOnce('welcome'), () => {})
       session.fresh = false
     }, showError)
-    const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000), c = poll(loadDesk, 5000)
-    return () => ((left = true), stopViewer(), a(), b(), c())
+    const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000), c = poll(loadDesk, 5000), d = follow()
+    return () => ((left = true), stopViewer(), a(), b(), c(), d())
   })
 </script>
 

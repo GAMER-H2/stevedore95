@@ -6,7 +6,7 @@ import { server } from './state.svelte'
 
 export const events = [
   ['startup', t`Log on`], ['exit', t`Log off or shut down`], ['error', t`Error message`], ['warning', t`Warning message`], ['question', t`Question`],
-  ['info', t`Information message`], ['beep', t`Click outside a message`], ['done', t`Long task finished`], ['won', t`Minesweeper won`],
+  ['info', t`Information message`], ['beep', t`Click outside a message`], ['done', t`Long task finished`], ['message', t`New message`], ['won', t`Minesweeper won`],
 ] as const
 export type SoundEvent = (typeof events)[number][0]
 

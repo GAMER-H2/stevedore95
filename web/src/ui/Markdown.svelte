@@ -1,10 +1,11 @@
 <script lang="ts">
   import { markdown, type Block, type Inline } from '../lib/markdown'
-  let { text }: { text: string } = $props()
+  import type { Snippet } from 'svelte'
+  let { text, words: own, file }: { text: string; /** Draws plain text. */ words?: Snippet<[string]>; /** Opens a file of the server. */ file?: (path: string) => unknown } = $props()
   const blocks = $derived(markdown(text))
 </script>
 
-{#snippet words(list: Inline[])}{#each list as x, i (i)}{#if typeof x === 'string'}{x}{:else if x.kind === 'code'}<code>{x.text}</code>{:else if x.kind === 'a'}<a href={x.to} target="_blank" rel="noreferrer">{@render words(x.in)}</a>{:else}<svelte:element this={x.kind}>{@render words(x.in)}</svelte:element>{/if}{/each}{/snippet}
+{#snippet words(list: Inline[])}{#each list as x, i (i)}{#if typeof x === 'string'}{#if own}{@render own(x)}{:else}{x}{/if}{:else if x.kind === 'code'}<code>{x.text}</code>{:else if x.kind === 'file'}{#if file}<button class="link" title={x.path} onclick={() => file(x.path)}>{@render words(x.in)}</button>{:else}<code>{@render words(x.in)}</code>{/if}{:else if x.kind === 'a'}<a href={x.to} target="_blank" rel="noreferrer">{@render words(x.in)}</a>{:else}<svelte:element this={x.kind}>{@render words(x.in)}</svelte:element>{/if}{/each}{/snippet}
 {#snippet draw(list: Block[])}
   {#each list as b, i (i)}
     {#if b.kind === 'p'}<p>{@render words(b.in)}</p>
@@ -26,6 +27,7 @@
   pre, code { font: var(--mono-font-size)/var(--mono-line) var(--mono), monospace; } code { background: var(--face); color: var(--text); padding: 0 2px; }
   ul, ol { margin: 0 0 6px; padding-left: 22px; } li > :global(p) { margin-bottom: 2px; }
   blockquote { margin: 0 0 6px; padding-left: 8px; box-shadow: inset 2px 0 var(--shadow); }
+  .link, .link:not(:disabled):active { display: inline; min-width: 0; min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--link); text-decoration: underline; text-align: left; font: inherit; white-space: normal; overflow-wrap: anywhere; }
   .wide { overflow: auto; margin-bottom: 6px; } table { border-collapse: collapse; }
   th, td { padding: 2px 8px; text-align: left; vertical-align: top; box-shadow: inset 0 0 0 1px var(--shadow); } th { background: var(--face); color: var(--text); font-weight: 400; }
 </style>

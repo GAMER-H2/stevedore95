@@ -24,6 +24,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/hub"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
+	"github.com/GAMER-H2/stevedore95/internal/messages"
 	"github.com/GAMER-H2/stevedore95/internal/network"
 	"github.com/GAMER-H2/stevedore95/internal/packages"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
@@ -63,6 +64,8 @@ type Server struct {
 	Basics    *basics.Service
 	Agents    *agents.Service
 	Hub       *hub.Client
+	messages  *messages.Service
+	chats     chats
 	// AppWindows shows Docker apps on the desktop.
 	AppWindows appview.Service
 	// TLS has the certificate, if the desktop uses HTTPS.

@@ -1,16 +1,22 @@
 package server
 
 import (
+	"log"
 	"net/http"
 	"path/filepath"
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/files"
+	"github.com/GAMER-H2/stevedore95/internal/messages"
 )
 
 func (s *Server) Handler() http.Handler {
 	s.auth = newAuth(s.Store, s.HashCost)
 	s.icons = &iconCache{dir: filepath.Join(s.Data, "icons")}
+	s.messages = &messages.Service{Dir: filepath.Join(s.Data, "messages")}
+	if err := s.messages.Start(); err != nil {
+		log.Printf("Messages can't be read: %v", err)
+	}
 	s.started = time.Now().UnixMilli()
 	s.Disks.Needed = s.needed
 	mux := http.NewServeMux()
@@ -112,6 +118,18 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/users/{id}/transfer", s.transfer)
 	anyone("PUT /api/users/{id}/picture", s.savePicture)
 	anyone("DELETE /api/users/{id}/picture", s.deletePicture)
+
+	anyone("GET /api/messages", s.messagesNow)
+	anyone("GET /api/messages/people", s.messagePeople)
+	anyone("GET /api/messages/pictures/{name}", s.messagePicture)
+	anyone("POST /api/messages/stop/{id}", s.stopChat)
+	anyone("POST /api/messages/channels", s.addChannel)
+	anyone("DELETE /api/messages/channels/{channel}", s.deleteChannel)
+	anyone("GET /api/messages/channels/{channel}", s.messagePage)
+	anyone("POST /api/messages/channels/{channel}", s.postMessage)
+	anyone("POST /api/messages/channels/{channel}/read", s.readMessages)
+	anyone("POST /api/messages/channels/{channel}/{n}/{op}", s.messageOp)
+	anyone("DELETE /api/messages/channels/{channel}/{n}", s.deleteMessage)
 
 	// processes and jobs
 	anyone("GET /api/usage", func(_ http.ResponseWriter, r *http.Request) (any, error) { return s.Docker.Usage(r.Context()) })

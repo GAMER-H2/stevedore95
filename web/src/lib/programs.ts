@@ -33,6 +33,7 @@ const all: Program[] = [
   { id: 'installer', label: t`Program Installer`, icon: 'installer', run: () => openOnce('installer'), admin: true, words: 'program installer run add install setup address github third party extra' },
   { id: 'viewer', label: t`Viewer`, icon: 'viewer', run: () => openOnce('viewer'), admin: true, words: 'viewer graphical programs gui x11 windows linux run xvfb sound pulseaudio' },
   { id: 'agents', label: t`Agents`, icon: 'agent', run: () => openOnce('agents'), agents: true, words: 'agents ai assistant claude codex openai anthropic chatgpt ollama local model chat code git' },
+  { id: 'messages', label: t`Messages`, icon: 'messages', run: () => openOnce('messages'), words: 'messages chat talk channels threads users people messenger icq irc discord' },
   { id: 'mines', label: t`Minesweeper`, icon: 'mines', run: () => open('mines'), words: 'minesweeper game play' },
 ]
 const text = (m: Manifest, what: 'name' | 'description') => m.translations?.[language]?.[what] || m.translations?.[language.split('-')[0]!]?.[what] || m[what] || ''

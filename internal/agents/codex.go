@@ -87,7 +87,7 @@ func (x codex) talk(c *talk) error {
 					call(4, "model/list", map[string]any{})
 				}
 				policy := "never"
-				if c.thread.Access == Ask {
+				if c.thread.asks() {
 					policy = "untrusted"
 				}
 				// The container is the sandbox, and the other two are meant to reach everything.

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { inline, markdown, withoutHtml } from './markdown'
+import { fileLink, inline, markdown, withoutHtml } from './markdown'
 
 test('words', () => {
   expect(inline('a **b `c`** _d_ snake_case_name 2 * 3 * 4')).toEqual(['a ', { kind: 'b', in: ['b ', { kind: 'code', text: 'c' }] }, ' ', { kind: 'i', in: ['d'] }, ' snake_case_name 2 * 3 * 4'])
@@ -34,4 +34,12 @@ test('descriptions lose pictures and HTML, but not code', () => {
   expect(withoutHtml('<p align="center"><img src="x"></p>\n# A\n[![b](c)](https://d)\nuse `<name>` <b>now</b><br/>x').trim()).toBe('# A\n\nuse `<name>` now\nx')
   expect(withoutHtml('```\n<a href="https://x">y</a>\n```\n<a href="https://x"><b>y</b></a>')).toBe('```\n<a href="https://x">y</a>\n```\n[y](https://x)')
   expect(withoutHtml('<!-- a\nb -->1 < 2 <script>alert(1)</script>')).toBe('1 < 2 alert(1)')
+})
+test('links to files of the server', () => {
+  for (const path of ['/', '/DATA/My Films (1)/100%.mkv', '/a/<b> "c"/\u3000d', '/x/[y].txt']) {
+    const [p] = markdown('see ' + fileLink(path.split('/').pop() || '/', path) + ' now')
+    expect((p as { in: unknown[] }).in[1]).toMatchObject({ kind: 'file', path })
+  }
+  expect(markdown('[a](/DATA/My Films) [b](/x) [c](javascript:alert(1))')[0]).toMatchObject({ in: expect.arrayContaining([expect.objectContaining({ kind: 'file', path: '/DATA/My Films' }), expect.objectContaining({ kind: 'file', path: '/x' })]) })
+  expect(JSON.stringify(markdown('[c](javascript:alert(1)) [d](//evil.example)'))).not.toMatch(/"kind":"a"/)
 })

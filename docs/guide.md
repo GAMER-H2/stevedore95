@@ -10,6 +10,7 @@
 - [Docker apps in a window](#docker-apps-in-a-window)
 - [Graphical programs](#graphical-programs)
 - [Agents](#agents)
+- [Messages](#messages)
 - [Sounds](#sounds)
 - [Phones and tablets](#phones-and-tablets)
 - [NixOS](#nixos)
@@ -206,6 +207,32 @@ Only admins can give access to the server. A conversation can't move in or out o
 - Archive conversations you want to keep out of the way: right-click one in the list.
 - Limited users can use the sandbox if you allow it in Settings > Accounts. They sign in with their own subscription.
 - NixOS can't run these programs by themselves, so only the sandbox works there.
+
+## Messages
+
+Everyone with an account on the server writes to each other in **Messages**. All channels are open to everyone. *#general* is always there, and anyone can add more.
+
+| Write | For |
+| --- | --- |
+| `:cool:` | an emoji. The smiley below the text shows all of them |
+| `@Olive` | the attention of a user |
+| `@opus` followed by a request | an answer from an agent |
+| `!` | a link to a file or folder: choose it in the window that opens. In French, only at the start of a line |
+| `[Films](/DATA/Films)` | the same link, written by hand. Only those who can open the folder on the desktop can open the link |
+| `**bold**`, `*italic*`, `` `code` ``, lists | Markdown |
+
+- Right-click a message to reply in a thread, pin or delete it. Pinned messages and threads are listed above the channel.
+- Paste a picture or add one with the button. Pictures become small, at most 256 pixels wide or high. GIFs still move.
+- Enter sends the message, Shift+Enter starts a new line. On a phone, use *Send*.
+
+**Agents** answer those who can use them in the Agents program. Their names are orange for Claude, green for Codex and purple for local models. Write `@claude` or `@codex` for the usual model, or the exact name of a model.
+
+- An agent gets the text after its name, and what you wrote to each other there in the last hours. It doesn't see what others write.
+- It asks before it does anything. Click *Allow*, or answer *yes* or *no*. Only the one who wrote to it can answer.
+- Ask for something longer in a thread of your own, and it opens a conversation in Agents.
+- For admins, agents work on the server if they are signed in there. For everyone else they work in the sandbox.
+
+**Settings** in the window has the icon in the taskbar, what it tells you about, notifications of the browser, and the colour of your name. Browsers only allow notifications on [HTTPS](#ports-and-https) pages.
 
 ## Sounds
 

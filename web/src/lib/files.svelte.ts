@@ -66,6 +66,20 @@ async function openText(p: string, name: string) {
 }
 export const folderWindow = (p: string) => open('explorer', { path: p }, { title: p, icon: 'folder' })
 
+/** Opens a file or folder that somebody linked to, with the rights of the user. */
+export async function openPath(path: string) {
+  path = path.replace(/(.)\/+$/, '$1')
+  const folder = await get('/files?path=' + q(path)).then(() => true, () => false)
+  if (folder) return void folderWindow(path)
+  try {
+    const list = (await get<{ entries: FileEntry[] }>('/files?path=' + q(parent(path)))).entries, e = list.find((x) => x.name === basename(path))
+    if (!e) throw new Error(t`${path} doesn't exist any more.`)
+    await openFile(parent(path), e, list)
+  } catch (e) {
+    showError(e, t`Open`)
+  }
+}
+
 /** Runs something that changes folders, and shows what they hold afterwards. */
 async function change(fn: () => Promise<unknown>, ...dirs: string[]) {
   try {

@@ -99,6 +99,9 @@ const art: Record<string, string[]> = {
   agent: rows(`
     .......KK....... .......KK....... .......KK....... ..KKKKKKKKKKKK.. ..KWWWWWWWWWWK.. .KKWGGGGGGGGDKK. KGKWGNNGGNNGDKGK KGKWGNCGGNCGDKGK
     KGKWGGGGGGGGDKGK .KKWGGKKKKGGDKK. ..KDDDDDDDDDDK.. ..KKKKKKKKKKKK.. .....KGGGGK..... ..KKKKKKKKKKKK.. ..KWWWWWWWWEWK.. ..KKKKKKKKKKKK..`),
+  messages: rows(`
+    .KKKKKKKKK...... KYYYYYYYYYK..... KYYYYYYYYYK..... KYOOOOOOYYK..... KYYYYKKKKKKKKKK. KYOOKWWWWWWWWWWK KYYYKWWWWWWWWWWK KYYYKWNNNNNNNNWK
+    .KYKKWWWWWWWWWWK .KYKKWNNNNNNNNWK .KK.KWWWWWWWWWWK .K..KWNNNNNWWWWK .....KKKKKKWWKK. ...........KWK.. ............KK.. .............K..`),
   hourglass: rows(`
     ................ ...KKKKKKKKKK... ...KGGGGGGGGK... ....KWWWWWWK.... ....KWWWWWWK.... ....KWOOOOWK.... .....KWOOWK..... ......KOOK......
     ......KWOK...... .....KWOWWK..... ....KWWOWWWK.... ....KWWOOWWK.... ....KWOOOOWK.... ...KGGGGGGGGK... ...KKKKKKKKKK... ................`),
