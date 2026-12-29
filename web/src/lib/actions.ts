@@ -112,4 +112,5 @@ export const stackMenu = (s: Stack): MenuItem[] => [
   { label: t`Update...`, disabled: !s.managed, run: () => openOnce('updater') },
   null,
   { label: t`Remove...`, disabled: !s.managed, run: () => removeStack(s) },
+  { label: t`Properties`, disabled: !s.containers.length, run: () => properties(s.containers.find((c) => c.web) ?? s.containers[0]!) },
 ]

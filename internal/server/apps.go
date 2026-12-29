@@ -56,6 +56,39 @@ func (s *Server) saveShortcut(_ http.ResponseWriter, r *http.Request) (any, erro
 	})
 }
 
+// changeApp changes the settings of an app's container in its compose file, and applies them.
+func (s *Server) changeApp(_ http.ResponseWriter, r *http.Request) (any, error) {
+	in, err := body[struct {
+		Setup docker.Setup
+		Stamp string
+	}](r)
+	if err != nil {
+		return nil, err
+	}
+	st, apply, err := s.Docker.Change(r.Context(), r.PathValue("name"), in.Setup, in.Stamp, portBusy)
+	if err != nil || apply == nil {
+		return nil, err
+	}
+	return s.stackJob("Applying changes to "+st.Title, st, func(ctx context.Context, w io.Writer) error {
+		if err := s.ownFolders(st, in.Setup.Volumes); err != nil {
+			return err
+		}
+		return apply(ctx, w)
+	})
+}
+
+func (s *Server) autostart(_ http.ResponseWriter, r *http.Request) (any, error) {
+	in, err := body[struct {
+		On    bool
+		Stamp string
+	}](r)
+	if err != nil {
+		return nil, err
+	}
+	stamp, err := s.Docker.SetAutostart(r.Context(), r.PathValue("name"), in.On, in.Stamp)
+	return map[string]string{"stamp": stamp}, err
+}
+
 type stackBody struct {
 	Name string
 	docker.Source

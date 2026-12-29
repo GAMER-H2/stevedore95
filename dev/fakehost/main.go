@@ -21,6 +21,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/fakehost"
 	"github.com/GAMER-H2/stevedore95/internal/files"
+	"github.com/GAMER-H2/stevedore95/internal/hub"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/server"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
@@ -114,7 +115,7 @@ func main() {
 	} else {
 		bare.Ready()
 	}
-	srv.Packages = h.Packages(nil)
+	srv.Packages, srv.Hub = h.Packages(nil), hub.New()
 	srv.Updater = h.Updater("v0.1.0")
 	srv.Updater.API = *api
 	srv.Updater.Demo = `echo "This is where the package manager runs."; printf "Do you want to continue? [Y/n] "; read x; for i in 1 2 3 4; do echo "Unpacking package $i"; sleep 1; done; echo Finished.`

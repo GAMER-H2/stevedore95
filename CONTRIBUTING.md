@@ -20,6 +20,7 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 | `internal/cli` | the `stevedore95` command, which asks the service through a socket |
 | `internal/packages` | the package managers of each Linux, and the names of packages there |
 | `internal/*` | what the server can do, one package for each part. They don't know about the API |
+| `internal/docker` | containers and compose files; `setup.go` reads and changes one service of a file and leaves the rest as it was written |
 | `internal/agents` | AI agents: `claude.go` and `codex.go` speak to their programs, `sandbox.go`, `egress.go` and `root.go` limit or allow what they reach |
 | `internal/fakehost`, `dev/fakehost` | the simulated server for tests and the demo |
 | `web/src/desktop` | the desktop itself: icons, taskbar, Start menu, window frames, logging on |

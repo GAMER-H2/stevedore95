@@ -54,9 +54,23 @@ func (e notFound) Error() string { return e.msg }
 func IsNotFound(err error) bool { var nf notFound; return errors.As(err, &nf) }
 
 func (e *Engine) do(ctx context.Context, method, path string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, method, "http://docker"+path, nil)
+	return e.send(ctx, method, path, nil, out)
+}
+
+func (e *Engine) send(ctx context.Context, method, path string, in, out any) error {
+	raw, err := json.Marshal(in)
 	if err != nil {
 		return err
+	}
+	if in == nil {
+		raw = nil
+	}
+	req, err := http.NewRequestWithContext(ctx, method, "http://docker"+path, bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	if in != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	res, err := e.http.Do(req)
 	if err != nil {
@@ -105,6 +119,35 @@ func (e *Engine) Action(ctx context.Context, id, action string) error {
 		return e.do(ctx, "DELETE", p+"?force=1", nil)
 	}
 	return fmt.Errorf("unknown action %q", action)
+}
+
+type restartPolicy struct{ Name string }
+
+func (e *Engine) restartPolicy(ctx context.Context, id string) (string, error) {
+	var c struct {
+		HostConfig struct{ RestartPolicy restartPolicy }
+	}
+	err := e.do(ctx, "GET", "/containers/"+url.PathEscape(id)+"/json", &c)
+	return c.HostConfig.RestartPolicy.Name, err
+}
+
+// setRestartPolicy counts at once. The container goes on running.
+func (e *Engine) setRestartPolicy(ctx context.Context, id, policy string) error {
+	return e.send(ctx, "POST", "/containers/"+url.PathEscape(id)+"/update", map[string]any{"RestartPolicy": restartPolicy{policy}}, nil)
+}
+
+// networks lists those that containers can join, apart from the ones every Docker has.
+func (e *Engine) networks(ctx context.Context) ([]string, error) {
+	var list []struct{ Name, Scope string }
+	err := e.do(ctx, "GET", "/networks", &list)
+	out := []string{}
+	for _, n := range list {
+		if !slices.Contains([]string{"host", "none", "bridge", "docker_gwbridge", "ingress"}, n.Name) {
+			out = append(out, n.Name)
+		}
+	}
+	slices.Sort(out)
+	return out, err
 }
 
 type Info struct {

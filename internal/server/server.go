@@ -22,6 +22,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
+	"github.com/GAMER-H2/stevedore95/internal/hub"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/network"
 	"github.com/GAMER-H2/stevedore95/internal/packages"
@@ -61,6 +62,7 @@ type Server struct {
 	Network   *network.Service
 	Basics    *basics.Service
 	Agents    *agents.Service
+	Hub       *hub.Client
 	// AppWindows shows Docker apps on the desktop.
 	AppWindows appview.Service
 	// TLS has the certificate, if the desktop uses HTTPS.
@@ -119,7 +121,7 @@ func wrap(h handler) http.HandlerFunc {
 		switch {
 		case errors.As(err, &ae):
 			status = ae.status
-		case errors.Is(err, fs.ErrNotExist) || errors.Is(err, agents.ErrNone) || docker.IsNotFound(err):
+		case errors.Is(err, fs.ErrNotExist) || errors.Is(err, agents.ErrNone) || errors.Is(err, hub.ErrNone) || docker.IsNotFound(err):
 			status = http.StatusNotFound
 		case errors.Is(err, fs.ErrPermission):
 			status = http.StatusForbidden

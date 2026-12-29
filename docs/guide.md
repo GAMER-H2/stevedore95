@@ -112,6 +112,29 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 
 - **Programs and themes:** gets them from their addresses again. Claude Code and Codex are updated here too.
 
+## Docker apps
+
+**Internet Explorer** is the store. Its search looks through Docker Hub as well, and needs no account there. Pick an image, check the order form and press *Install now*:
+
+- The form is filled in from the maker's example and from the image. Read the description for anything it still needs.
+- Passwords in examples are replaced with new ones.
+- Anyone can put images on Docker Hub. Official ones are marked; install others only if you trust who made them.
+- If an app needs several containers, such as a database, choose *Use the example* or add your own compose file.
+
+**To change an app,** right-click it and choose *Properties*:
+
+| Tab | |
+| --- | --- |
+| General | name, icon, web address, and *Start with the server* |
+| Network | ports, and the network it is on |
+| Folders | which folders of the server the app sees |
+| Variables | its environment variables |
+| Advanced | image, command, limits for memory and processor, devices, rights |
+
+- *OK* changes the app's compose file and restarts the app if needed. If it doesn't start, the old settings come back.
+- *Start with the server* counts for all containers of an app. When it is off, the app also stays off after a crash.
+- Containers that weren't made from a compose file only have *General*.
+
 ## Docker apps in a window
 
 Double-clicking an app opens it in a new browser tab. To have it in a window on the desktop:

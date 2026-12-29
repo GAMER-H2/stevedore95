@@ -4,6 +4,7 @@
 package fakehost
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -57,7 +58,7 @@ type container struct {
 	id, name, image, project, service, state, dir, file string
 	ports                                               [][2]int
 	host                                                bool
-	health                                              string
+	health, restart                                     string
 }
 
 // Host is the simulated machine. It implements run.Runner.
@@ -519,7 +520,12 @@ func (h *Host) compose(ctx context.Context, w io.Writer, args []string) error {
 	case "pull":
 		fmt.Fprintln(w, " Image Pulling\n Image Pulled")
 	case "up":
-		return h.up(w, project, dir, file)
+		if err := h.up(w, project, dir, file); err != nil {
+			return err
+		}
+		if slices.Contains(rest, "--no-start") {
+			mine(func(c *container) { c.state = "exited" })
+		}
 	}
 	return nil
 }
@@ -539,8 +545,9 @@ func (h *Host) up(w io.Writer, project, dir, file string) error {
 	var c struct {
 		Services map[string]struct {
 			Image       string
-			Ports       []string
+			Ports       []any
 			NetworkMode string `yaml:"network_mode"`
+			Restart     string
 		}
 	}
 	if err := yaml.Unmarshal([]byte(text), &c); err != nil {
@@ -550,8 +557,9 @@ func (h *Host) up(w io.Writer, project, dir, file string) error {
 		n := project + "-" + svc + "-1"
 		fmt.Fprintf(w, " Image %s Pulled\n Container %s Started\n", s.Image, n)
 		k := h.add(n, s.Image, project, svc, dir, file)
-		k.host = s.NetworkMode == "host"
+		k.host, k.restart = s.NetworkMode == "host", cmp.Or(s.Restart, "no")
 		for _, p := range s.Ports {
+			p := fmt.Sprint(p)
 			var a, b int
 			if fmt.Sscanf(p, "%d:%d", &a, &b); a != 0 && !strings.HasSuffix(p, "/udp") {
 				k.ports = append(k.ports, [2]int{a, b})
@@ -588,7 +596,7 @@ func (h *Host) AddContainer(name, image, state, health string, ports ...[2]int) 
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	c := h.add(name, image, "", "", "", "")
-	c.state, c.health, c.ports = state, health, ports
+	c.state, c.health, c.ports, c.restart = state, health, ports, "always"
 }
 
 // ServeDocker answers the Docker API on Socket until ctx ends.
@@ -659,6 +667,25 @@ func (h *Host) docker() http.Handler {
 		change(w, r, func(c *container) {
 			c.state = map[string]string{"start": "running", "restart": "running", "stop": "exited"}[r.PathValue("action")]
 		})
+	})
+	mux.HandleFunc("GET /containers/{id}/json", func(w http.ResponseWriter, r *http.Request) {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		for _, c := range h.containers {
+			if c.id == r.PathValue("id") {
+				send(w, map[string]any{"HostConfig": map[string]any{"RestartPolicy": map[string]string{"Name": c.restart}}})
+				return
+			}
+		}
+		w.WriteHeader(http.StatusNotFound)
+	})
+	mux.HandleFunc("POST /containers/{id}/update", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ RestartPolicy struct{ Name string } }
+		json.NewDecoder(r.Body).Decode(&in)
+		change(w, r, func(c *container) { c.restart = in.RestartPolicy.Name })
+	})
+	mux.HandleFunc("GET /networks", func(w http.ResponseWriter, _ *http.Request) {
+		send(w, []map[string]string{{"Name": "bridge"}, {"Name": "host"}, {"Name": "none"}, {"Name": "proxy"}})
 	})
 	mux.HandleFunc("DELETE /containers/{id}", func(w http.ResponseWriter, r *http.Request) {
 		change(w, r, func(c *container) { delete(h.containers, c.name) })

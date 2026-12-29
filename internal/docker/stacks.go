@@ -211,17 +211,19 @@ func (s *Service) Do(ctx context.Context, w io.Writer, st Stack, action string) 
 		return s.compose(ctx, w, st, "up", "-d", "--remove-orphans")
 	case "stop", "restart", "down":
 		return s.compose(ctx, w, st, action)
-	case "update":
-		if err := s.compose(ctx, w, st, "pull", "--ignore-buildable"); err != nil {
-			return err
-		}
+	case "apply":
 		// Only recreates containers whose image or settings changed. A stopped
 		// app is recreated but left stopped.
 		args := []string{"up", "-d", "--remove-orphans"}
 		if st.State == "stopped" || st.State == "down" {
 			args = []string{"up", "--no-start", "--remove-orphans"}
 		}
-		if err := s.compose(ctx, w, st, args...); err != nil {
+		return s.compose(ctx, w, st, args...)
+	case "update":
+		if err := s.compose(ctx, w, st, "pull", "--ignore-buildable"); err != nil {
+			return err
+		}
+		if err := s.Do(ctx, w, st, "apply"); err != nil {
 			return err
 		}
 		s.mu.Lock()

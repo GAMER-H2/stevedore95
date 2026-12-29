@@ -19,6 +19,9 @@
 - sync && mv {0} {1} && sync
 - {0} stevedore95
 - unable to authenticate
+- Exited (0)
+- Bearer {0}
+- application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json
 - {0} has no x-stevedore95 block
 - lsblk: {0}
 - Mount failed. Putting fstab back as it was.

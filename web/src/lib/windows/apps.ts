@@ -21,7 +21,7 @@ const table = {
   browser: { title: t`Internet Explorer`, icon: 'ie', w: 860, h: 600, lasting: true },
   notepad: { title: t`Notepad`, icon: 'notepad', w: 700, h: 500, lasting: true },
   preview: { title: t`Preview`, icon: 'picture', w: 720, h: 540, lasting: true },
-  properties: { title: t`Properties`, icon: 'crate', w: 400, h: 440, fixed: true, lasting: true },
+  properties: { title: t`Properties`, icon: 'crate', w: 500, h: 510, lasting: true },
   compose: { title: t`Compose Editor`, icon: 'notepad', w: 700, h: 540, lasting: true },
   tasks: { title: t`Task Manager`, icon: 'tasks', w: 680, h: 600, lasting: true },
   account: { title: t`User`, icon: 'user', w: 440, h: 460, fixed: true },

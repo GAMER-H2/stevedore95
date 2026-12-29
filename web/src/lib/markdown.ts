@@ -31,6 +31,16 @@ export function inline(text: string): Inline[] {
   return out
 }
 
+/** For descriptions from elsewhere: takes out pictures and HTML, but nothing in code. */
+export function withoutHtml(text: string): string {
+  return text.split(/(^[ \t]*```[\s\S]*?^[ \t]*```|`[^`\n]+`)/m).map((part, i) => {
+    if (i % 2) return part
+    return part.replace(/<!--[\s\S]*?-->/g, '').replace(/<a\s[^>]*href=["'](https?:[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, to, inside) => (inside.replace(/<[^>]*>/g, '').trim() ? `[${inside.replace(/<[^>]*>/g, '').trim()}](${to})` : ''))
+      .replace(/<br\s*\/?>/gi, '\n').replace(/<h[1-6][^>]*>\s*/gi, '\n### ').replace(/<\/(h[1-6]|p|div|tr|li)>/gi, '\n\n').replace(/<\/?[a-z][^<>]*>/gi, '')
+      .replace(/!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])/g, '').replace(/\[\s*\]\([^)]*\)/g, '')
+  }).join('')
+}
+
 const fence = /^\s*(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/, item = /^(\s*)([-*+]|\d{1,9}[.)])(\s+)(.*)$/, rule = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/, heading = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/
 const divider = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 const cells = (line: string) => line.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => inline(c.trim().replaceAll('\\|', '|')))

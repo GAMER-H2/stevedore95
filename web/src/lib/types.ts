@@ -7,6 +7,15 @@ export interface Container {
   /** Where its page opens; without it, as in the settings. */
   open?: 'window' | 'tab'
 }
+/** What can be changed about a container without writing a compose file; see internal/docker/setup.go. */
+export interface AppSetup {
+  image: string; command: string; hostname: string; network: string; privileged: boolean; capabilities: string[]; memory: number; cpus: number; shares: number
+  ports: { host: string; container: string; protocol: string; from?: number }[]
+  volumes: { source: string; target: string; readOnly: boolean; from?: number }[]
+  env: { key: string; value: string; from?: number }[]
+  devices: { host: string; container: string; from?: number }[]
+}
+export interface HubImage { name: string; description: string; stars: number; pulls: number; official: boolean }
 export interface Stack {
   name: string; title: string; icon?: string; dir: string; files: string[]; managed: boolean; inStacks: boolean
   state: 'running' | 'partial' | 'stopped' | 'down'; update: boolean; containers: Container[]

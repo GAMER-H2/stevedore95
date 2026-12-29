@@ -29,6 +29,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/files"
+	"github.com/GAMER-H2/stevedore95/internal/hub"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/network"
 	"github.com/GAMER-H2/stevedore95/internal/packages"
@@ -200,6 +201,7 @@ func newServer(st *store.Store, data, dockerSocket string) (*server.Server, erro
 		Files:    &files.Browser{Run: runner, MountInfo: paths.MountInfo},
 		Jobs:     jobs.New(),
 		Stats:    &stats.Sampler{},
+		Hub:      hub.New(),
 		Packages: system,
 		Updater:  &updater.Service{Run: runner, API: updater.Repo, Version: version, Exe: exe, Unit: units + "/stevedore95.service", Data: data, Socket: upgradeSocket},
 		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Packages: system, Dir: in("samba"), Units: shareUnits,

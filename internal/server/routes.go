@@ -79,6 +79,11 @@ func (s *Server) Handler() http.Handler {
 	anyone("POST /api/containers/{id}/{action}", s.containerAction)
 	anyone("POST /api/apps/{name}/window", s.appWindow)
 	api("PUT /api/shortcuts/{name}", s.saveShortcut)
+	api("GET /api/apps/{name}/setup", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		return s.Docker.Setup(r.Context(), r.PathValue("name"))
+	})
+	api("PUT /api/apps/{name}/setup", s.changeApp)
+	api("PUT /api/apps/{name}/autostart", s.autostart)
 	api("GET /api/updater", s.updater)
 	api("PUT /api/updater", s.saveUpdater)
 	api("POST /api/updater/{op}", s.updaterOp)
@@ -93,6 +98,11 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/catalog", func(http.ResponseWriter, *http.Request) (any, error) { return s.catalogWithDefaults(), nil })
 	api("POST /api/catalog/{id}", s.install)
 	anyone("GET /api/icon", s.icon)
+	api("GET /api/hub/search", s.hubSearch)
+	api("GET /api/hub/by", s.hubBy)
+	api("GET /api/hub/image", s.hubImage)
+	api("GET /api/hub/setup", s.hubSetup)
+	api("POST /api/hub/install", s.hubInstall)
 
 	// users
 	api("GET /api/users", s.users)

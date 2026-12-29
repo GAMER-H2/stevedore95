@@ -57,11 +57,7 @@ func (s *Server) install(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Apps that support it run as the everyday account rather than root.
-	uid, gid := "1000", "1000"
-	if u, err := user.Lookup(s.Store.Get().Settings.TerminalUser); err == nil && u.Uid != "0" {
-		uid, gid = u.Uid, u.Gid
-	}
+	uid, gid := s.everyday()
 	for _, i := range app.Inputs {
 		path, given := in.Values[i.Key]
 		if !given {
@@ -96,13 +92,43 @@ func markBusyPorts(app catalog.App, values map[string]string, used map[int]strin
 		if err != nil || p < 1 || p > 65535 || used[p] != "" {
 			continue
 		}
-		l, err := net.Listen("tcp", ":"+strconv.Itoa(p))
-		if err == nil {
-			l.Close()
-		} else if errors.Is(err, syscall.EADDRINUSE) {
+		if portBusy(p) {
 			used[p] = "another program on this server"
 		}
 	}
+}
+
+func portBusy(p int) bool {
+	l, err := net.Listen("tcp", ":"+strconv.Itoa(p))
+	if err == nil {
+		l.Close()
+	}
+	return errors.Is(err, syscall.EADDRINUSE)
+}
+
+// everyday is the account that apps run as if they can, rather than root.
+func (s *Server) everyday() (uid, gid string) {
+	if u, err := user.Lookup(s.Store.Get().Settings.TerminalUser); err == nil && u.Uid != "0" {
+		return u.Uid, u.Gid
+	}
+	return "1000", "1000"
+}
+
+// ownFolders creates the missing folders that an app gets.
+func (s *Server) ownFolders(st docker.Stack, list []docker.Mount) error {
+	uid, gid := s.everyday()
+	for _, v := range list {
+		path := v.Source
+		if strings.HasPrefix(path, ".") {
+			path = filepath.Join(st.Dir, path)
+		}
+		if filepath.IsAbs(path) {
+			if err := makeOwned(filepath.Clean(path), uid, gid); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // makeOwned creates a missing folder for an app. Docker would create it too, but
@@ -116,6 +142,9 @@ func makeOwned(path, uid, gid string) error {
 			return err
 		}
 		missing = append(missing, p)
+	}
+	if len(missing) == 0 { // it can be a file too
+		return nil
 	}
 	if err := os.MkdirAll(path, 0o775); err != nil {
 		return fmt.Errorf("can't create %s (is its disk mounted?): %w", path, err)

@@ -3,7 +3,7 @@
   import { t, tr } from '../../lib/i18n'
   import Rich, { SLOT } from '../../ui/Rich.svelte'
   import { tick } from 'svelte'
-  import { get, post } from '../../lib/api'
+  import { get, post, q } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
   import { password } from '../../lib/format'
   import { follow } from '../../lib/jobs.svelte'
@@ -14,13 +14,15 @@
   import type { Win } from '../../lib/windows/wm.svelte'
   import AppIcon from '../../ui/AppIcon.svelte'
   import Icon from '../../ui/Icon.svelte'
+  import HubImage from './HubImage.svelte'
+  import HubList from './HubList.svelte'
 
   const SITE = 'http://www.appdepot.stevedore95/'
   /** A page and how far it was scrolled. */
   type Place = [page: string, top: number]
   let { win, page: first = '' }: { win: Win; page?: string } = $props()
   // svelte-ignore state_referenced_locally
-  let page = $state(first) // '', 'category/<name>', 'app/<id>', 'search/<text>', 'custom'
+  let page = $state(first) // '', 'category/<name>', 'app/<id>', 'search/<text>', 'custom', 'hub/<image>', 'by/<publisher>'
   // svelte-ignore state_referenced_locally
   let address = $state(SITE + first)
   let past = $state<Place[]>([])
@@ -141,7 +143,7 @@
     <div class="site">
       <header><h1>{'The App Depot'}</h1><p>{t`Your one-stop shop for software on the Information Superhighway!`}</p></header>
       <div class="ticker"><span>{t`*** Welcome to The App Depot! *** ${apps.length} apps in stock *** Every one runs on YOUR server *** No shareware! No trial periods! *** Tell your friends! ***`}</span></div>
-      <div class="cols">
+      <div class={['cols', { inner: page !== '' }]}>
         <nav>
           <div class="cap">{t`Departments`}</div>
           <ul>
@@ -150,6 +152,8 @@
           </ul>
           <div class="cap">{t`Search`}</div>
           <form onsubmit={search}><input type="text" bind:value={query} aria-label={t`Search apps`} /><button>{t`Find it!`}</button></form>
+          <div class="cap">{'Docker Hub'}</div>
+          <ul><li>{@render link('by/library', t`Official images`)}</li><li>{@render link('by/linuxserver', 'LinuxServer.io')}</li></ul>
           <div class="cap">{t`Webmasters`}</div>
           <ul><li>{@render link('custom', t`Add your own compose file`)}</li></ul>
           <p class="best">{t`Best viewed in`}<br /><b>800 x 600</b><br />{t`with 256 colours`}</p>
@@ -159,6 +163,7 @@
             {#if pick}
               <div class="pick"><div class="burst">{t`COOL APP`}<br />{t`OF THE DAY`}</div><AppIcon src={pick.icon} size={64} /><div><h2>{@render link('app/' + pick.id, pick.title)}</h2><i>"{pick.tagline}"</i><p>{pick.description}</p></div></div>
             {/if}
+            <p class="new"><b class="free">{t`NEW!`}</b> {t`The search finds everything on Docker Hub too.`}</p>
             <hr class="rainbow" />
             <h2>{t`All apps, A to Z`}</h2>
             {#each categories as c (c)}
@@ -195,10 +200,16 @@
               <button class="buy" disabled={busy}>{busy ? t`Installing...` : t`SUBMIT!`}</button>
             </form>
             {#if server.stacks.some((s) => s.name === custom.name)}<p>{t`${custom.name} exists.`} <button onclick={() => editStack(custom.name)}>{t`Edit it`}</button></p>{/if}
+          {:else if kind === 'hub'}
+            {#key arg}<HubImage id={win.id} name={arg} {busy} {link} {install} example={(name, compose) => ((custom = { name, compose, env: '' }), go('custom'))} />{/key}
+          {:else if kind === 'by'}
+            <h2>{arg === 'library' ? t`Official images` : arg}</h2>
+            {#key arg}<HubList from={'/hub/by?who=' + q(arg)} {link} />{/key}
           {:else if kind === 'category' || kind === 'search'}
             <h2>{kind === 'search' ? t`Results for "${arg}"` : arg}</h2>
             {#if found.length}<table class="results"><tbody>{#each found as a (a.id)}{@render row(a)}{/each}</tbody></table>
             {:else}<p><Rich text={t`Sorry, no matches! Try another word, or ${SLOT}.`}>{@render link('custom', t`add your own compose file`)}</Rich></p>{/if}
+            {#if kind === 'search' && arg}<hr class="rainbow" /><h2>{t`On Docker Hub`}</h2>{#key arg}<HubList from={'/hub/search?q=' + q(arg)} {link} />{/key}{/if}
           {:else}<h2>{t`404 Not Found`}</h2><p><Rich text={t`That page has moved to a new GeoCity. Try the ${SLOT}.`}>{@render link('', t`home page`)}</Rich></p>{/if}
         </main>
       </div>
@@ -217,12 +228,12 @@
   .site { min-height: 100%; padding: 12px; background-color: #000033; background-image: radial-gradient(#fff 1px, transparent 1.4px), radial-gradient(#99f 1px, transparent 1.4px), radial-gradient(#ffc 1px, transparent 1.2px); background-size: 97px 89px, 61px 71px, 131px 113px; background-position: 10px 20px, 40px 50px, 80px 5px; }
   header { text-align: center; color: #ffff66; } header p { margin: 0 0 8px; color: #66ffff; font-style: italic; }
   h1 { margin: 0; font: 700 38px/1.1 var(--web,) 'Comic Sans MS', 'Comic Neue', 'Times New Roman', cursive; text-shadow: 2px 2px #ff0066, 4px 4px #000; }
-  h2 { margin: 0 0 6px; font-size: 22px; color: #990000; } h3 { margin: 10px 0 2px; font-size: 16px; color: #006600; }
+  .site :global(h2) { margin: 0 0 6px; font-size: 22px; color: #990000; } .site :global(h3) { margin: 10px 0 2px; font-size: 16px; color: #006600; }
   .ticker { overflow: hidden; background: #000; color: #00ff00; border: 2px ridge #c0c0c0; font: 13px var(--web,) 'Courier New', monospace; padding: 2px 0; margin-bottom: 10px; }
   .ticker span { display: inline-block; white-space: nowrap; padding-left: 100%; animation: ticker 32s linear infinite; } @keyframes ticker { to { transform: translateX(-100%); } }
   .cols { display: flex; gap: 10px; align-items: flex-start; }
   nav { width: 160px; flex: none; background: #ffffcc; border: 4px outset #cccc99; padding: 6px; font-size: 14px; }
-  .cap { background: #000080; color: #fff; font: 700 13px var(--web,) Arial, sans-serif; padding: 2px 6px; margin-bottom: 4px; }
+  .site :global(.cap) { background: #000080; color: #fff; font: 700 13px var(--web,) Arial, sans-serif; padding: 2px 6px; margin-bottom: 4px; }
   ul { margin: 0 0 10px; padding-left: 18px; } nav form { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; } nav input { width: 100%; }
   .best { text-align: center; font-size: 12px; border: 2px dashed #990000; padding: 4px; margin: 0; }
   main { flex: 1; min-width: 0; background: #fff; border: 4px outset #c0c0c0; padding: 12px; }
@@ -230,15 +241,17 @@
   .burst { background: #ff0000; color: #ffff00; font: 700 13px/1.2 var(--web,) Arial, sans-serif; padding: 8px; text-align: center; rotate: -8deg; border: 2px solid #ffff00; outline: 2px solid #ff0000; }
   .rainbow { height: 5px; margin: 12px 0; border: 0; background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, magenta); }
   .az { margin: 0; line-height: 1.7; } .nb { white-space: nowrap; }
-  .results td { padding: 8px; vertical-align: top; border-bottom: 1px solid #c0c0c0; } .ico { width: 48px; }
-  .hero td { padding-right: 14px; } .got { background: #006600; color: #fff; font: 700 10px var(--web,) Arial, sans-serif; padding: 1px 4px; } .got2 { color: #006600; font-weight: 700; }
-  .noteb { background: #ffffcc; border: 1px solid #999900; padding: 8px; margin-bottom: 10px; }
-  .order { background: #e8e8e8; border: 3px ridge #c0c0c0; padding: 8px; margin-bottom: 12px; }
-  .fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: baseline; padding: 6px; } .fields input { width: 100%; max-width: 340px; } .fields small { display: block; color: #505050; }
-  .order textarea { width: 100%; margin: 2px 0 8px; }
-  .buy { font: 700 15px var(--web,) Arial, sans-serif; color: #fff; background: #ff6600; padding: 6px 16px; margin: 4px 6px; } .free { color: #cc0000; font-size: 18px; }
-  pre { overflow: auto; background: #000; color: #00ff00; padding: 8px; font: 12px var(--web,) 'Courier New', monospace; } summary { color: #0000ff; }
+  .site :global(.results td) { padding: 8px; vertical-align: top; border-bottom: 1px solid #c0c0c0; } .site :global(.ico) { width: 48px; }
+  .site :global(.hero td) { padding-right: 14px; } .site :global(.got) { background: #006600; color: #fff; font: 700 10px var(--web,) Arial, sans-serif; padding: 1px 4px; } .site :global(.got2) { color: #006600; font-weight: 700; }
+  .site :global(.md), .site :global(.md *:not(pre, code)) { font-family: inherit; }
+  .site :global(.noteb) { background: #ffffcc; border: 1px solid #999900; padding: 8px; margin-bottom: 10px; }
+  .site :global(.order) { background: #e8e8e8; border: 3px ridge #c0c0c0; padding: 8px; margin-bottom: 12px; }
+  .site :global(.fields) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: baseline; padding: 6px; } .site :global(.fields input) { width: 100%; max-width: 340px; } .site :global(.fields small) { display: block; color: #505050; }
+  .site :global(.order textarea) { width: 100%; margin: 2px 0 8px; }
+  .site :global(.buy) { font: 700 15px var(--web,) Arial, sans-serif; color: #fff; background: #ff6600; padding: 6px 16px; margin: 4px 6px; } .site :global(.free) { color: #cc0000; font-size: 18px; }
+  pre { overflow: auto; background: #000; color: #00ff00; padding: 8px; font: 12px var(--web,) 'Courier New', monospace; } .site :global(summary) { color: #0000ff; }
   footer { text-align: center; color: #fff; padding-top: 6px; } footer a { color: #66ffff; } .counter { background: #000; color: #ff3300; font: 700 16px var(--web,) 'Courier New', monospace; letter-spacing: 3px; padding: 1px 4px; border: 2px inset #808080; }
-  :global(.w620) .cols { flex-direction: column; } :global(.w620) nav { width: 100%; } :global(.w620) main { width: 100%; }
+  :global(.w620) .cols { flex-direction: column; } :global(.w620) nav { width: 100%; } :global(.w620) .inner nav { order: 1; } :global(.w620) main { width: 100%; }
   @media (prefers-reduced-motion: reduce) { .ticker span { animation: none; padding-left: 6px; } .throb.busy :global(svg) { animation: none; } }
+  .new { text-align: center; margin: 12px 0 0; }
 </style>

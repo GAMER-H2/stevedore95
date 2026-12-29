@@ -49,6 +49,9 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `GET`, `PUT /api/stacks/NAME` `{"compose","env","deploy":true}` | reads or changes it |
 | `POST /api/stacks/NAME/up`, `stop`, `restart`, `down`, `update` | |
 | `DELETE /api/stacks/NAME` | removes its containers; `?files=1` also deletes its folder |
+| `GET`, `PUT /api/apps/CONTAINER/setup` | image, ports, folders, variables and limits of one container's compose service; send back `setup` changed, with the same `stamp` |
+| `PUT /api/apps/CONTAINER/autostart` `{"on","stamp"}` | whether the app starts with the server |
+| `GET /api/hub/search?q=`, `/api/hub/setup?name=&tag=`, `POST /api/hub/install` | Docker Hub: find an image, a suggested setup, install it |
 | `GET /api/catalog`, `POST /api/catalog/ID` `{"name","values":{}}` | ready-made apps; `inputs` lists the values |
 | `GET /api/disks`, `/api/disks/health?device=sdX`, `/api/parity` | disks, merged drives, RAID, SnapRAID |
 | `GET /api/shares`, `/api/backups`, `/api/computers` | file sharing, backups, computers that back up to here |

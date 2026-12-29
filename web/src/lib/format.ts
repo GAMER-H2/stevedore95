@@ -22,6 +22,9 @@ export function duration(seconds: number): string {
 export const date = (iso: string) =>
   new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
 
+/** Large numbers in a few letters, such as 1.2M. */
+export const count = (n: number) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+
 /** Where an app's page is, seen from the address the browser is already using. */
 export function webUrl(c: Container, host: string): string | null {
   const w = c.web
