@@ -11,6 +11,7 @@
   import { open } from '../../lib/windows/wm.svelte'
   import Icon from '../../ui/Icon.svelte'
   import Emoji from './Emoji.svelte'
+  import Name from './Name.svelte'
   let { channel, thread, drafts, sent }: { channel: string; thread: number; drafts: Record<string, string>; sent: (m: Said) => void } = $props()
   const key = $derived(`${channel}/${thread}`)
   const text = $derived(drafts[key] ?? '')
@@ -102,7 +103,7 @@
 <form class="col say" onsubmit={(e) => (e.preventDefault(), void send())}>
   {#if hints.length}
     <div class="panel hints" role="listbox">
-      {#each hints as h, i (h.insert)}<button type="button" class={['tool', { sel: i === pick }]} role="option" aria-selected={i === pick} onpointerdown={(e) => e.preventDefault()} onclick={() => take(h)}>{#if h.emoji}<span class="small"><Emoji name={h.name} /></span>:{h.name}:{:else}<b style:color={i === pick ? undefined : h.colour}>@{h.name}</b>{/if}</button>{/each}
+      {#each hints as h, i (h.insert)}<button type="button" class={['tool', { sel: i === pick }]} role="option" aria-selected={i === pick} onpointerdown={(e) => e.preventDefault()} onclick={() => take(h)}>{#if h.emoji}<span class="small"><Emoji name={h.name} /></span>:{h.name}:{:else}<Name name={'@' + h.name} colour={i === pick ? undefined : h.colour} bot={!!h.colour} />{/if}</button>{/each}
     </div>
   {:else if grid}
     <div class="panel hints grid">{#each emojis.keys() as e (e)}<button type="button" class="tool" title=":{e}:" aria-label=":{e}:" onpointerdown={(ev) => ev.preventDefault()} onclick={() => put(`:${e}: `, here(), field?.selectionEnd ?? here())}><Emoji name={e} /></button>{/each}</div>

@@ -47,7 +47,7 @@ export interface Settings {
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
   /** A file for each event; '' was silenced on purpose. */
   sounds: Record<string, string> | null; mute: boolean; volume: number
-  messagesOff: boolean; messagesPush: boolean; messagesForMe: boolean; messagesNoAgents: boolean; nameColour: string
+  messagesOff: boolean; messagesPush: boolean; messagesForMe: boolean; messagesNoAgents: boolean; messagesCompact: boolean; messagesDays: number; nameColour: string
   pins: string[]
   /** Where agents find local models. */
   modelServer: string

@@ -12,10 +12,13 @@
   import Icon from '../../ui/Icon.svelte'
   import Markdown from '../../ui/Markdown.svelte'
   import { showMenu, type MenuItem } from '../../ui/menu.svelte'
+  import { server } from '../../lib/state.svelte'
   import Emoji from './Emoji.svelte'
-  let { m, base, go, joined, root, lit }: { m: Said; base: string; go: (channel: string, thread?: number) => void; joined?: boolean; /** The first one of the thread that is open. */ root?: boolean; lit?: boolean } = $props()
+  import Name from './Name.svelte'
+  let { m, base, go, joined, dark, root, lit }: { m: Said; base: string; go: (channel: string, thread?: number) => void; joined?: boolean; dark?: boolean; /** The first one of the thread that is open. */ root?: boolean; lit?: boolean } = $props()
   let answered = $state(false)
   const own = $derived(mine(m))
+  const compact = $derived(!!server.settings?.messagesCompact)
   const time = $derived(new Date(m.time).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }))
 
   type Part = string | { emoji: string } | { at: string; colour?: string; me: boolean }
@@ -52,10 +55,11 @@
 {#snippet words(text: string)}{#each parts(text) as p, i (i)}{#if typeof p === 'string'}{p}{:else if 'emoji' in p}<Emoji name={p.emoji} big={only} />{:else}<b class={{ me: p.me }} style:color={p.colour}>{p.at}</b>{/if}{/each}{/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class={['said', { joined, lit }]} data-n={m.n} oncontextmenu={(e) => (getSelection()?.isCollapsed === false && !(e.target as Element).closest('img')) || showMenu(e, menu())}>
-  <span class="face">{#if joined}{:else if m.agent}<Icon name="agent" size={32} />{:else}<Face user={person(m.by) as never} size={32} />{/if}</span>
+<div class={['said', { joined: joined && !compact, compact, dark, lit }]} data-n={m.n} oncontextmenu={(e) => (getSelection()?.isCollapsed === false && !(e.target as Element).closest('img')) || showMenu(e, menu())}>
+  {#if !compact}<span class="face">{#if joined}{:else if m.agent}<Icon name="agent" size={32} />{:else}<Face user={person(m.by) as never} size={32} />{/if}</span>{/if}
   <div class="grow what">
-    {#if !joined}<div class="head"><b class="readable" style:color={colourOf(m)}>{authorOf(m)}</b><span class="muted">{time}</span>{#if m.pinned}<span class="muted">{t`Pinned`}</span>{/if}</div>{/if}
+    {#if compact}<span class="first" title={time}><Name name={authorOf(m) + ':'} colour={colourOf(m)} bot={!!m.agent} /></span>
+    {:else if !joined}<div class="head"><Name name={authorOf(m)} colour={colourOf(m)} bot={!!m.agent} /><span class="muted">{time}</span>{#if m.pinned}<span class="muted">{t`Pinned`}</span>{/if}</div>{/if}
     {#if m.failed}<p class="row"><Icon name="error" /><span class="grow selectable">{tr(m.text!)}</span></p>
     {:else if m.text}<Markdown text={m.text} {words} file={openPath} />{/if}
     {#if m.image}{#await picture(m.image) then src}<img class="picture" {src} alt={t`Picture`} draggable="false" />{:catch}<p class="muted">{t`This picture can't be shown.`}</p>{/await}{/if}
@@ -76,9 +80,12 @@
 </div>
 
 <style>
-  .said { display: flex; gap: 8px; padding: 5px 4px 1px; } .said.joined { padding-top: 1px; } .lit { background: var(--tip); color: var(--tip-text); }
+  .said { display: flex; gap: 8px; padding: 5px 12px; } .said.joined, .said.compact { padding-top: 3px; padding-bottom: 3px; } .dark { background: var(--stripe); } .lit { background: var(--tip); color: var(--tip-text); }
   .face { width: 32px; flex: none; } .what { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; } .what > :global(.md) { max-width: 100%; }
-  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; } .head b { overflow-wrap: anywhere; } p { margin: 0; } .me { background: var(--tip); padding: 0 1px; }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; } p { margin: 0; } .me { background: var(--tip); padding: 0 1px; }
+  .compact .what { display: block; min-width: 0; } .first { float: left; margin-right: 5px; } .compact .what > :global(* + *) { margin-top: 2px; } .compact .what > .first + :global(*) { margin-top: 0; } .compact .first + :global(.md) > :global(:is(ul, ol, blockquote):first-child) { clear: left; }
+  .compact .ask { padding-top: 0; }
+  .compact .replies { clear: left; display: block; }
   .picture { max-width: 100%; height: auto; box-shadow: var(--thin); image-rendering: pixelated; }
   .ask { max-width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 2px 0 4px; } .ask button { min-width: 0; }
   pre { margin: 0; padding: 4px 6px; max-height: 160px; overflow: auto; background: var(--face); color: var(--text); box-shadow: var(--thin); }

@@ -16,6 +16,7 @@
   --raised: inset 0 0 0 1px #b0b5bb;
   --pressed: inset 0 0 0 1px #8a9199;
   --sunken: inset 0 0 0 1px #abadb3;
+  --stripe: #ebf3fb;
   --thin: inset 0 0 0 1px #c5c9ce;
   --window: 0 0 0 1px #979797, 3px 3px 5px #0004;
   --button: linear-gradient(#f2f2f2, #ebebeb 48%, #dddddd 49%, #cfcfcf);

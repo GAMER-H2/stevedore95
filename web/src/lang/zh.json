@@ -1651,7 +1651,13 @@
   "Message in #{0}": "在 #{0} 中发消息",
   "Emojis": "表情",
   "Add a picture": "添加图片",
-  "Link a file or folder": "链接文件或文件夹"
+  "Link a file or folder": "链接文件或文件夹",
+  "Chat": "聊天",
+  "Compact view, without pictures of users": "紧凑视图，不显示用户图片",
+  "Agents I call remember:": "我调用的智能体记住：",
+  "#memory 1 day": "1 天",
+  "#memory {0} days": "{0} 天",
+  "Show help when Instant Mount opens a folder": "即时挂载打开文件夹时显示帮助"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",

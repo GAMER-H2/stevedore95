@@ -142,6 +142,9 @@
 -  You have access to the user's real server. sudo works without a password, and everything it runs is logged. Before you work on the server itself (apps, Docker, disks, sharing, users, programs or themes for the desktop), read {guide} and follow its rules. Tell the user before you do something that can't be undone, or that interrupts apps, the network or the server.
 - unknown terminal
 - the channel #{0}
+- angel angry cheesy cool cry embarrassed evil grin huh kiss laugh rolleyes sad shocked shrug smiley tongue undecided wink
+- (wanted to use a tool, {0}) {1}
+- agents can remember from 1 to 30 days
 - , thread {0}
 - not supported
 - The user didn't answer.

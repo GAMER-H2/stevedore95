@@ -1651,7 +1651,13 @@
   "Message in #{0}": "#{0}에 보낼 메시지",
   "Emojis": "이모지",
   "Add a picture": "그림 추가",
-  "Link a file or folder": "파일 또는 폴더 링크"
+  "Link a file or folder": "파일 또는 폴더 링크",
+  "Chat": "채팅",
+  "Compact view, without pictures of users": "간단히 보기(사용자 그림 없음)",
+  "Agents I call remember:": "내가 부른 에이전트가 기억하는 기간:",
+  "#memory 1 day": "1일",
+  "#memory {0} days": "{0}일",
+  "Show help when Instant Mount opens a folder": "즉시 마운트로 폴더를 열 때 도움말 표시"
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",

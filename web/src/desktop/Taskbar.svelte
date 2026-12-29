@@ -5,6 +5,7 @@
   import { bytes, percent } from '../lib/format'
   import { isAdded, openSettings, pinItem, pinMenu, pins, programs, type Program } from '../lib/programs'
   import { setTilingPref } from '../lib/windows/shortcuts.svelte'
+  import Name from '../apps/messages/Name.svelte'
   import { authorOf, chat, colourOf, news, short, show, tray } from '../lib/messages.svelte'
   import { scale } from '../lib/look/scale.svelte'
   import { server } from '../lib/state.svelte'
@@ -79,7 +80,7 @@
   {/if}
   {#if wm.search !== null}<StartSearch />{/if}
   {#if chat.balloon}{const m = $derived(chat.balloon)}
-    <div class="balloon"><button class="tool" onclick={() => show(m)}><b class="readable" style:color={colourOf(m)}>{t`${authorOf(m)} in #${m.channel}`}</b><span class="readable">{short(m).slice(0, 160)}</span></button><button class="mini" aria-label={t`Close`} onclick={() => (chat.balloon = null)}>×</button></div>
+    <div class="balloon"><button class="tool" onclick={() => show(m)}><Name name={t`${authorOf(m)} in #${m.channel}`} colour={colourOf(m)} bot={!!m.agent} /><span class="readable">{short(m).slice(0, 160)}</span></button><button class="mini" aria-label={t`Close`} onclick={() => (chat.balloon = null)}>×</button></div>
   {/if}
   <button class={['startbtn', { on: wm.start }]} aria-expanded={wm.start} onclick={start}><Icon name="logo" /><b>{t`#taskbar Start`}</b></button>
   <div class="sep"></div>

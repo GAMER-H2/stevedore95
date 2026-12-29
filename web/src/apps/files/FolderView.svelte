@@ -12,7 +12,7 @@
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
   import { changes, desk, fileMenu, folderWindow, iconOf, openFile, writable } from '../../lib/files.svelte'
-  import { mountItem } from '../../lib/mount'
+  import { mountItem } from '../../lib/mount.svelte'
   import { agentItem } from '../../lib/agents'
   import { basename, bytes, date, join, parent } from '../../lib/format'
   import { isAdmin, session } from '../../lib/session.svelte'

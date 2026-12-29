@@ -66,6 +66,7 @@ Your style sheet is added to that of Windows 95, and always wins: a simple `.tas
 | `--light`, `--hi`, `--shadow`, `--dark` | the four colours of edges, light to dark. `--shadow` is also the text of what can't be used |
 | `--text`, `--muted`, `--link` | text on `--face`, less important text, links |
 | `--field`, `--field-text` | text fields and lists |
+| `--stripe` | every second message in Messages. Made from the two above if you leave it out |
 | `--title`, `--title-text` | title bars |
 | `--select`, `--select-text` | what is selected |
 | `--tip`, `--tip-text`, `--tip-line` | the small yellow hints |
@@ -123,7 +124,7 @@ Programs in windows get the theme too, with the same variables and controls.
 
 Name a picture like the icon it replaces: `icons/computer.svg`. Use SVG, or PNG with at least 64 x 64 pixels. If the drawing is too fine for menus, add a simpler one in the folder `16`: `icons/16/computer.svg`. Leave out those that should stay as they are.
 
-`backup`, `calendar`, `computer`, `crate`, `desktop`, `disk`, `error`, `file`, `film`, `folder`, `ie`, `info`, `installer`, `link`, `logo`, `logoff`, `mines`, `network`, `newApps`, `newSecurity`, `newSelf`, `newSystem`, `notepad`, `pdf`, `picture`, `pool`, `programs`, `question`, `search`, `settings`, `share`, `shield`, `shutdown`, `sound`, `tasks`, `terminal`, `up`, `update`, `updated`, `user`, `viewer`, `warning`, `wizard`.
+`backup`, `calendar`, `computer`, `crate`, `desktop`, `disk`, `error`, `file`, `film`, `folder`, `ie`, `info`, `installer`, `link`, `logo`, `logoff`, `messages`, `mines`, `network`, `newApps`, `newSecurity`, `newSelf`, `newSystem`, `notepad`, `pdf`, `picture`, `pool`, `programs`, `question`, `search`, `settings`, `share`, `shield`, `shutdown`, `sound`, `tasks`, `terminal`, `up`, `update`, `updated`, `user`, `viewer`, `warning`, `wizard`.
 
 ## Before you share it
 

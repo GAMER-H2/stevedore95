@@ -1,2 +1,7 @@
-The emojis of Messages (web/src/apps/messages/emojis) are smileys that were common in web forums. Their
-authors are not known. They are not covered by the licence of Stevedore95.
+The emojis of Messages (web/src/apps/messages/emojis) are from a pack called "classicemoticons". What it says
+about its copyright:
+
+    Original smileys belong to phpbb - http://www.phpbb.com/
+    Some minor mods by evolmate
+
+phpBB is free software under the GNU General Public License, version 2. The pack itself names no licence.

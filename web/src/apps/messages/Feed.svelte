@@ -4,10 +4,11 @@
   import { get, post, q } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
   import { locale, t } from '../../lib/i18n'
-  import { agentColours, authorOf, chat, listen, mine, short, type Page, type Said } from '../../lib/messages.svelte'
+  import { agentColours, authorOf, colourOf, chat, listen, mine, short, type Page, type Said } from '../../lib/messages.svelte'
   import { isAdmin } from '../../lib/session.svelte'
   import { wm, type Win } from '../../lib/windows/wm.svelte'
   import Message from './Message.svelte'
+  import Name from './Name.svelte'
   import Say from './Say.svelte'
   let { win, channel, thread, at, drafts, go }: { win: Win; channel: string; thread: number; at: number; drafts: Record<string, string>; go: (channel: string, thread?: number, at?: number) => void } = $props()
   // svelte-ignore state_referenced_locally
@@ -16,6 +17,7 @@
   let error = $state('')
   let box = $state<HTMLElement>()
   let lit = $state(0)
+  let shift = $state(0) // so that each message keeps its shade when older ones come above it
   let below = $state(true) // it stays at the end, unless someone reads further up
   /** Those that think, not those that wait for an answer. */
   const working = $derived(chat.working.filter((w) => w.channel === channel && w.thread === thread && !page?.messages.some((m) => m.asked?.state === 'ask' && m.agent!.for === w.agent.for && m.agent!.model === w.agent.model && m.agent!.kind === w.agent.kind)))
@@ -33,6 +35,7 @@
     const more = await get<Page>(`${base}?thread=${thread}&before=${p.messages[0]?.n ?? 0}`).catch(showError)
     if (!more || p !== page) return
     p.messages.unshift(...more.messages)
+    shift += more.messages.length
     p.more = more.more
     await tick()
     box!.scrollTop = box!.scrollHeight - high
@@ -106,7 +109,7 @@
 {#if strip.length}
   <div class="sunken strip">
     {#each strip as { m, kind, unread } (kind + m.n)}
-      <button class={['tool top', { unread }]} onclick={() => (kind === t`Thread` ? go(channel, m.n) : go(channel, m.thread, m.n))}><span class="muted">{kind}</span><span class="grow line readable"><b style:color={m.agent && agentColours[m.agent.kind]}>{authorOf(m)}:</b> {short(m)}</span>{#if kind === t`Thread`}<span class="muted">{m.replies}</span>{/if}</button>
+      <button class={['tool top', { unread }]} onclick={() => (kind === t`Thread` ? go(channel, m.n) : go(channel, m.thread, m.n))}><span class="muted">{kind}</span><span class="grow line readable"><Name name={authorOf(m) + ':'} colour={m.agent && colourOf(m)} bot={!!m.agent} /> {short(m)}</span>{#if kind === t`Thread`}<span class="muted">{m.replies}</span>{/if}</button>
     {/each}
   </div>
 {/if}
@@ -119,10 +122,10 @@
     {#each page.messages as m, i (m.n)}
       {const b = $derived(page.messages[i - 1])}
       {#if !b || day(b.time) !== day(m.time)}<div class="day muted"><span>{day(m.time)}</span></div>{/if}
-      <Message {m} {base} {go} joined={follows(m, b)} lit={lit === m.n} />
+      <Message {m} {base} {go} joined={follows(m, b)} dark={(i + shift) % 2 === 1} lit={lit === m.n} />
     {:else}<p class="muted">{thread ? t`No replies yet.` : t`No messages yet. Say hello!`}</p>{/each}
     {#each working as w (w.id)}
-      <p class="muted row" role="status"><span><b style:color={agentColours[w.agent.kind]}>{authorOf({ agent: w.agent } as Said)}</b> {t`is thinking...`}</span>{#if mine(w) || isAdmin()}<button class="mini" onclick={() => post('/messages/stop/' + w.id).catch(showError)}>{t`Stop`}</button>{/if}</p>
+      <p class="muted row" role="status"><span><Name name={authorOf({ agent: w.agent } as Said)} colour={agentColours[w.agent.kind]} bot /> {t`is thinking...`}</span>{#if mine(w) || isAdmin()}<button class="mini" onclick={() => post('/messages/stop/' + w.id).catch(showError)}>{t`Stop`}</button>{/if}</p>
     {/each}
   {/if}
 </div>
@@ -132,6 +135,6 @@
   .strip { flex: none; max-height: 64px; overflow: auto; padding: 2px; }
   .top, .top:not(:disabled):active { width: 100%; justify-content: flex-start; gap: 6px; min-height: 19px; padding: 1px 5px; text-align: left; color: var(--field-text); } .top.unread { font-weight: 700; }
   .line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .feed { overflow: auto; padding: 6px 8px; min-height: 60px; overflow-anchor: none; } p { margin: 6px 0; }
-  .day { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; } .day::before, .day::after { content: ''; flex: 1; height: 1px; background: var(--shadow); }
+  .feed { overflow: auto; padding: 6px var(--edge); min-height: 60px; overflow-anchor: none; } .feed > p, .feed > div:not(.day) { margin: 6px 10px; } .feed > hr { margin: 4px 0; }
+  .day { display: flex; align-items: center; gap: 8px; margin: 8px 10px 4px; } .day::before, .day::after { content: ''; flex: 1; height: 1px; background: var(--shadow); }
 </style>

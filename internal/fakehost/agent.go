@@ -111,13 +111,15 @@ func IfAgent() {
 		said, _ := m["message"].(map[string]any)["content"].(string)
 		known := false
 		for line := range strings.Lines(said) {
-			what, rest, ok := strings.Cut(strings.TrimSpace(line), ": ")
+			what, rest, ok := strings.Cut(strings.TrimRight(line, "\r\n"), ": ")
 			if !ok {
 				continue
 			}
 			switch what {
 			case "say":
 				text(rest)
+			case "repeat": // everything it was told
+				text(said)
 			case "run":
 				run(rest)
 			case "write":

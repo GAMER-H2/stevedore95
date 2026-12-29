@@ -153,7 +153,7 @@ export async function prepare(file: Blob): Promise<string> {
   try {
     img.src = url
     await img.decode()
-    const by = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight))
+    const by = Math.min(1, 128 / Math.max(img.naturalWidth, img.naturalHeight))
     const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(img.naturalWidth * by)), height: Math.max(1, Math.round(img.naturalHeight * by)) })
     canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
     return canvas.toDataURL('image/png')

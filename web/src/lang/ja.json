@@ -1651,7 +1651,13 @@
   "Message in #{0}": "#{0} へのメッセージ",
   "Emojis": "絵文字",
   "Add a picture": "画像を追加",
-  "Link a file or folder": "ファイルまたはフォルダーをリンク"
+  "Link a file or folder": "ファイルまたはフォルダーをリンク",
+  "Chat": "チャット",
+  "Compact view, without pictures of users": "コンパクト表示 (ユーザーの画像なし)",
+  "Agents I call remember:": "呼び出したエージェントが覚えている期間:",
+  "#memory 1 day": "1 日",
+  "#memory {0} days": "{0} 日",
+  "Show help when Instant Mount opens a folder": "インスタント マウントでフォルダーを開くときにヘルプを表示する"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",

@@ -10,6 +10,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -150,13 +151,13 @@ func TestPictures(t *testing.T) {
 		t.Fatal(ext, err)
 	}
 	img, err := jpeg.Decode(bytes.NewReader(small))
-	if err != nil || img.Bounds().Dx() != 256 || img.Bounds().Dy() != 85 {
+	if err != nil || img.Bounds().Dx() != 128 || img.Bounds().Dy() != 42 {
 		t.Fatal(img.Bounds(), err)
 	}
-	if r, _, _, _ := img.At(40, 40).RGBA(); r>>8 < 170 {
+	if r, _, _, _ := img.At(20, 20).RGBA(); r>>8 < 170 {
 		t.Error("the colour is gone")
 	}
-	if r, g, _, _ := img.At(220, 40).RGBA(); r>>8 < 240 || g>>8 < 240 {
+	if r, g, _, _ := img.At(110, 20).RGBA(); r>>8 < 240 || g>>8 < 240 {
 		t.Error("what is transparent isn't white")
 	}
 	moving := &gif.GIF{}
@@ -175,7 +176,7 @@ func TestPictures(t *testing.T) {
 		t.Fatal(ext, err)
 	}
 	out, err := gif.DecodeAll(bytes.NewReader(small))
-	if err != nil || len(out.Image) > frames || out.Config.Width != 256 {
+	if err != nil || len(out.Image) > frames || out.Config.Width != 128 {
 		t.Fatal(len(out.Image), out.Config, err)
 	}
 	total := 0
@@ -194,5 +195,93 @@ func TestPictures(t *testing.T) {
 	bomb := append([]byte("GIF89a\x40\x1f\x40\x1f\x00\x00\x00"), bytes.Repeat([]byte{0x2c, 0, 0, 0, 0, 0x40, 0x1f, 0x40, 0x1f, 0, 2, 1, 0, 0}, 1000)...)
 	if _, _, err := Crush(bomb); err == nil {
 		t.Error("a bomb passes")
+	}
+}
+
+// Pictures from before they were this small are made smaller when it starts.
+func TestOldPictures(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(dir+"/images", 0o700)
+	var still, moving bytes.Buffer
+	jpeg.Encode(&still, image.NewRGBA(image.Rect(0, 0, 256, 100)), nil)
+	g := &gif.GIF{}
+	for range 3 {
+		g.Image, g.Delay = append(g.Image, image.NewPaletted(image.Rect(0, 0, 200, 256), color.Palette{color.White, color.Black})), append(g.Delay, 5)
+	}
+	gif.EncodeAll(&moving, g)
+	os.WriteFile(filepath.Join(dir, "images", "a.jpg"), still.Bytes(), 0o600)
+	os.WriteFile(filepath.Join(dir, "images", "b.gif"), moving.Bytes(), 0o600)
+	os.WriteFile(filepath.Join(dir, "images", "c.jpg"), []byte("broken"), 0o600)
+	s := start(t, dir)
+	for name, want := range map[string]image.Point{"a.jpg": {X: 128, Y: 50}, "b.gif": {X: 100, Y: 128}} {
+		var c image.Config
+		for range 100 {
+			raw, err := s.Picture(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c, _, err = image.DecodeConfig(bytes.NewReader(raw)); err != nil {
+				t.Fatal(err)
+			}
+			if c.Width == want.X {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		if c.Width != want.X || c.Height != want.Y {
+			t.Error(name, c.Width, c.Height)
+		}
+	}
+	raw, _ := s.Picture("b.gif")
+	if out, err := gif.DecodeAll(bytes.NewReader(raw)); err != nil || len(out.Image) != 3 {
+		t.Error("it doesn't move any more", err)
+	}
+}
+
+func TestTalk(t *testing.T) {
+	s := start(t, t.TempDir())
+	opus, other := Agent{Kind: "claude", Model: "opus", For: "a"}, Agent{Kind: "claude", For: "a"}
+	to := func(by, text string, thread int, names ...string) Message {
+		m := Message{By: by, Text: text, Thread: thread}
+		for _, n := range names {
+			m.Mentions = append(m.Mentions, Mention{Name: n, Agent: "claude"})
+		}
+		return m
+	}
+	last := 0
+	for _, m := range []Message{
+		to("a", "old", 0, "opus"), to("a", "one", 0, "opus"), {Agent: &opus, Text: "answer"}, to("a", "to nobody", 0), to("a", "to another", 0, "claude", "opus"),
+		{Agent: &other, Text: "from another"}, {Agent: &opus, Text: "broken", Failed: true}, to("b", "from b", 0, "opus"), to("a", "in thread", 3, "opus"), to("a", "new", 0, "opus"),
+	} {
+		m, err := s.Post(General, m, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = m.N
+	}
+	s.channels[0].list[0].Time = time.Now().Add(-73 * time.Hour)
+	talk := func(thread, before int, may func(string) bool) string {
+		out := []string{}
+		for _, m := range s.Talk(General, thread, before, opus, time.Now().Add(-72*time.Hour), may) {
+			out = append(out, m.Text)
+		}
+		return strings.Join(out, ", ")
+	}
+	anybody := func(string) bool { return true }
+	for got, want := range map[string]string{
+		talk(0, last, anybody):                                 "one, answer, from b",
+		talk(0, last, func(u string) bool { return u == "a" }): "one, answer",
+		talk(3, last+1, anybody):                               "one, answer, in thread",
+	} {
+		if got != want {
+			t.Errorf("%q instead of %q", got, want)
+		}
+	}
+	s.Post(General, to("a", strings.Repeat("x", 3999), 0, "opus"), nil)
+	for range 5 {
+		s.Post(General, to("a", strings.Repeat("y", 3999), 0, "opus"), nil)
+	}
+	if n := len(s.Talk(General, 0, 1000, opus, time.Time{}, anybody)); n != 4 {
+		t.Error("long talks aren't cut:", n)
 	}
 }

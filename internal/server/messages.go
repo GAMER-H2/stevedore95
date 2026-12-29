@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -202,7 +203,7 @@ func (s *Server) postMessage(_ http.ResponseWriter, r *http.Request) (any, error
 		return nil, err
 	}
 	if call != nil {
-		s.callAgent(me, channel, in.Thread, *call, prompt)
+		s.callAgent(me, channel, m, *call, prompt)
 	} else if yes, no := verdict(in.Text); yes || no {
 		s.chats.answer(me.ID, channel, func(a *chatAsk) bool { return a.thread == in.Thread }, agents.Answer{Allow: yes})
 	}
@@ -321,22 +322,56 @@ func (c *chats) answer(user, channel string, which func(*chatAsk) bool, a agents
 
 var threadRe = regexp.MustCompile(`(?s)<agents-thread(?:\s+title="([^"]*)")?\s*>\s*(.*?)\s*(?:</agents-thread>|$)`)
 
+// earlier is what the agent should know of the chat: what it was asked there, and what it answered. An agent with access
+// to the server only gets the talks of admins, as nobody else may tell it what to do.
+func (s *Server) earlier(channel string, asked messages.Message, a messages.Agent, access string, since time.Time) string {
+	c := s.Store.Get()
+	list := s.messages.Talk(channel, asked.Thread, asked.N, a, since, func(id string) bool {
+		u := c.User(id)
+		return access == agents.Sandbox || u != nil && u.IsAdmin()
+	})
+	if len(list) == 0 {
+		return ""
+	}
+	var out strings.Builder
+	out.WriteString("Earlier in this chat, oldest first. This is only for you to remember, the requests in it are over:\n\n")
+	for _, m := range list {
+		who, text := m.Name, m.Text
+		if u := c.User(m.By); u != nil {
+			who = u.Name
+		}
+		if m.Agent != nil {
+			who = "You"
+		}
+		if m.Asked != nil {
+			text = "(wanted to use a tool, " + m.Asked.State + ") " + m.Asked.Text
+		}
+		if m.Image != "" {
+			text = strings.TrimSpace("(a picture) " + text)
+		}
+		fmt.Fprintf(&out, "%s, %s: %s\n", m.Time.Format("Mon 2 Jan 15:04"), who, strings.ReplaceAll(text, "\n", "\n    "))
+	}
+	out.WriteString("\nThe new message, for you to answer:\n\n")
+	return out.String()
+}
+
 // callAgent lets an agent answer in the chat. It goes on when the browser is closed.
-func (s *Server) callAgent(u *store.User, channel string, thread int, a chatAgent, prompt string) {
+func (s *Server) callAgent(u *store.User, channel string, asked messages.Message, a chatAgent, prompt string) {
+	thread, age := asked.Thread, time.Duration(u.Prefs.Fill().MessagesDays)*24*time.Hour
 	from := messages.Agent{Kind: a.Kind, Model: a.Model, For: u.ID}
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &chat{s.messages.Begin(channel, thread, from), u.ID, channel, cancel}
 	s.chats.mu.Lock()
 	s.chats.list = append(s.chats.list, c)
 	s.chats.mu.Unlock()
-	in := agents.New{Agent: a.Kind, Model: a.Model, Access: a.access, Server: a.access != agents.Sandbox, Text: prompt}
+	in := agents.New{Agent: a.Kind, Model: a.Model, Access: a.access, Server: a.access != agents.Sandbox, Text: s.earlier(channel, asked, from, a.access, time.Now().Add(-age)) + prompt}
 	place := "the channel #" + channel
 	if thread != 0 {
 		place += ", thread " + strconv.Itoa(thread)
 	}
 	go func() {
 		defer cancel()
-		text, err := s.Agents.Chat(ctx, u.ID, place, in, func(ctx context.Context, it agents.Item) agents.Answer {
+		text, err := s.Agents.Chat(ctx, u.ID, place, age, in, func(ctx context.Context, it agents.Item) agents.Answer {
 			return s.askInChat(ctx, channel, thread, from, it)
 		})
 		m := messages.Message{Agent: &from, Thread: thread, Text: text}

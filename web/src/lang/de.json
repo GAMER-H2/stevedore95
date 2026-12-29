@@ -1651,7 +1651,13 @@
   "Message in #{0}": "Nachricht in #{0}",
   "Emojis": "Emojis",
   "Add a picture": "Bild hinzufügen",
-  "Link a file or folder": "Datei oder Ordner verlinken"
+  "Link a file or folder": "Datei oder Ordner verlinken",
+  "Chat": "Chat",
+  "Compact view, without pictures of users": "Kompakte Ansicht ohne Benutzerbilder",
+  "Agents I call remember:": "Von mir gerufene Agenten erinnern sich an:",
+  "#memory 1 day": "1 Tag",
+  "#memory {0} days": "{0} Tage",
+  "Show help when Instant Mount opens a folder": "Hilfe zeigen, wenn Sofort einbinden einen Ordner öffnet"
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",

@@ -8,7 +8,7 @@
   import { close, type Win } from '../../lib/windows/wm.svelte'
   let { win }: { win: Win } = $props()
   const s = server.settings!
-  let form = $state({ messagesOff: s.messagesOff, messagesPush: s.messagesPush && canPush(), messagesForMe: s.messagesForMe, messagesNoAgents: s.messagesNoAgents, nameColour: s.nameColour })
+  let form = $state({ messagesOff: s.messagesOff, messagesPush: s.messagesPush && canPush(), messagesForMe: s.messagesForMe, messagesNoAgents: s.messagesNoAgents, messagesCompact: s.messagesCompact, messagesDays: s.messagesDays, nameColour: s.nameColour })
   const usual = usualColour(session.user!.id)
   const shown = $derived(/^#[0-9a-f]{6}$/i.test(form.nameColour) ? form.nameColour : usual)
 
@@ -40,6 +40,10 @@
       <label class="check"><input type="radio" value={true} disabled={form.messagesOff} bind:group={form.messagesForMe} />{t`Only for messages with @${session.user!.name}`}</label>
       <label class="check"><input type="checkbox" disabled={form.messagesOff} bind:checked={form.messagesNoAgents} />{t`Not for messages to and from agents`}</label>
     </div>
+  </fieldset>
+  <fieldset><legend>{t`Chat`}</legend>
+    <label class="check"><input type="checkbox" bind:checked={form.messagesCompact} />{t`Compact view, without pictures of users`}</label>
+    <div class="row other"><label for="d{win.id}">{t`Agents I call remember:`}</label><select id="d{win.id}" bind:value={form.messagesDays}>{#each [1, 3, 7, 14, 30] as n (n)}<option value={n}>{n === 1 ? t`#memory 1 day` : t`#memory ${n} days`}</option>{/each}</select></div>
   </fieldset>
   <fieldset><legend>{t`Colour of my name`}</legend>
     <div class="row wrap">{#each nameColours as c (c)}<button type="button" class={['swatch', { on: shown === c }]} style:background={c} aria-label={t`Colour ${c}`} onclick={() => (form.nameColour = c)}></button>{/each}</div>

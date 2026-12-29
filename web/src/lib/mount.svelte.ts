@@ -13,7 +13,9 @@ import type { MenuItem } from '../ui/menu.svelte'
 export const system = /Android|CrOS/.test(navigator.userAgent) ? '' : /^Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2 ? 'mac' : /^Linux/.test(navigator.platform) ? 'linux' : ''
 
 const QUIET = 's95-mount-quiet'
-export const quiet = { get: () => localStorage.getItem(QUIET) === '1', set: (on: boolean) => (on ? localStorage.setItem(QUIET, '1') : localStorage.removeItem(QUIET)) }
+let hidden = $state(localStorage.getItem(QUIET) === '1')
+/** Whether the window with help stays away. */
+export const quiet = { get: () => hidden, set: (on: boolean) => ((hidden = on), on ? localStorage.setItem(QUIET, '1') : localStorage.removeItem(QUIET)) }
 
 /** File sharing has logins of its own, made from the Stevedore95 password. True if it worked. */
 export async function setLogin(): Promise<boolean> {

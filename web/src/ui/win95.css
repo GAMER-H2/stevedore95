@@ -7,7 +7,7 @@
   --ui: 'W95 11'; --plain: 'W95 11'; --mono: 'W95 Mono 11'; --k: 1; --glyph: 1;
   /* The rest is there for themes, which docs/themes.md explains. --font and --font-mono go before the fonts of the desktop. */
   --font-size: 11px; --line: 14px; --mono-font-size: 11px; --mono-line: 14px; --smooth: none;
-  --text: #000; --muted: #505050; --link: #0000ff; --field: #fff; --field-text: #000;
+  --text: #000; --muted: #505050; --link: #0000ff; --field: #fff; --field-text: #000; --stripe: color-mix(in srgb, var(--field) 91%, var(--field-text));
   --face: #c0c0c0; --light: #dfdfdf; --hi: #fff; --shadow: #808080; --dark: #000;
   --title: #000080; --title-text: #fff; --select: #000080; --select-text: #fff; --tip: #ffffe1; --tip-text: #000; --tip-line: #000; --desk-text: #fff; --art: #008080;
   --taskbar: 30px; --round: 0; --edge: 2px;
@@ -25,7 +25,7 @@
 .touch { --taskbar: 40px; overscroll-behavior: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .touch .title:has(> button) { min-height: 34px !important; }
 .touch .title > button { min-width: 32px !important; min-height: 28px !important; }
-.touch :is(button, .btn, select):not(.title > *, .mini, .key) { min-height: 28px !important; }
+.touch :is(button, .btn, select):not(.title > *, .mini, .key, .link) { min-height: 28px !important; }
 .touch :is(.menu button, .programs button, .left button, .right button, .tree button, .list button, .results button) { min-height: 34px !important; }
 .touch input:is(:not([type]), [type='text'], [type='password'], [type='number']) { min-height: 28px; }
 .touch :is(table.list td, .droplist .option) { padding-top: 8px; padding-bottom: 8px; }

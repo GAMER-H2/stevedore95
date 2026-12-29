@@ -222,17 +222,18 @@ Everyone with an account on the server writes to each other in **Messages**. All
 | `**bold**`, `*italic*`, `` `code` ``, lists | Markdown |
 
 - Right-click a message to reply in a thread, pin or delete it. Pinned messages and threads are listed above the channel.
-- Paste a picture or add one with the button. Pictures become small, at most 256 pixels wide or high. GIFs still move.
+- Paste a picture or add one with the button. Pictures become small, at most 128 pixels wide or high. GIFs still move.
 - Enter sends the message, Shift+Enter starts a new line. On a phone, use *Send*.
 
 **Agents** answer those who can use them in the Agents program. Their names are orange for Claude, green for Codex and purple for local models. Write `@claude` or `@codex` for the usual model, or the exact name of a model.
 
-- An agent gets the text after its name, and what you wrote to each other there in the last hours. It doesn't see what others write.
+- An agent gets the text after its name, and what it was asked and answered in that channel or thread in the last 3 days. It sees no other messages. *Settings* changes the number of days.
+- If it works on the server, it only gets what admins asked it, not what limited users did.
 - It asks before it does anything. Click *Allow*, or answer *yes* or *no*. Only the one who wrote to it can answer.
 - Ask for something longer in a thread of your own, and it opens a conversation in Agents.
 - For admins, agents work on the server if they are signed in there. For everyone else they work in the sandbox.
 
-**Settings** in the window has the icon in the taskbar, what it tells you about, notifications of the browser, and the colour of your name. Browsers only allow notifications on [HTTPS](#ports-and-https) pages.
+**Settings** in the window has a compact view, the icon in the taskbar, what it tells you about, notifications of the browser, and the colour of your name. Browsers only allow notifications on [HTTPS](#ports-and-https) pages.
 
 ## Sounds
 

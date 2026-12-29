@@ -53,7 +53,7 @@ const table = {
   appPage: { title: t`Program`, icon: 'viewer', w: 900, h: 640, lasting: true },
   agents: { title: t`Agents`, icon: 'agent', w: 820, h: 580, lasting: true },
   messages: { title: t`Messages`, icon: 'messages', w: 760, h: 560, lasting: true },
-  messageOptions: { title: t`Messages Settings`, icon: 'messages', w: 400, h: 365, fixed: true },
+  messageOptions: { title: t`Messages Settings`, icon: 'messages', w: 400, h: 475, fixed: true },
   viewer: { title: t`Viewer`, icon: 'viewer', w: 460, h: 320, lasting: true },
   health: { title: t`Disk Health`, icon: 'disk', w: 360, h: 300, fixed: true, lasting: true },
 } satisfies Record<string, AppWindow>

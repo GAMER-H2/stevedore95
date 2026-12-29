@@ -1,13 +1,12 @@
 <script lang="ts">
   // What to do if a folder doesn't open by itself on this computer.
   import { t } from '../../lib/i18n'
-  import { quiet, system } from '../../lib/mount'
+  import { quiet, system } from '../../lib/mount.svelte'
   import { session } from '../../lib/session.svelte'
   import { close, type Win } from '../../lib/windows/wm.svelte'
   import Icon from '../../ui/Icon.svelte'
   import Rich, { SLOT } from '../../ui/Rich.svelte'
   let { win, name, url }: { win: Win; name: string; url: string } = $props()
-  let hide = $state(quiet.get())
   const plain = $derived(url.replace(/\/\/[^@/]*@/, '//'))
 </script>
 
@@ -25,7 +24,7 @@
   </fieldset>
   <p class="muted">{system === 'mac' ? t`It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.` : t`It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.`}</p>
   <span class="grow"></span>
-  <label class="check"><input type="checkbox" bind:checked={() => hide, (on) => quiet.set((hide = on))} />{t`Don't show this again`}</label>
+  <label class="check"><input type="checkbox" bind:checked={quiet.get, quiet.set} />{t`Don't show this again`}</label>
   <div class="row end"><button onclick={() => (location.href = url)}>{t`Open again`}</button><button class="default" onclick={() => close(win)}>{t`Close`}</button></div>
 </div>
 

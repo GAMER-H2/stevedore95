@@ -4,7 +4,7 @@
   import Rich, { SLOT } from '../../ui/Rich.svelte'
   import { api, get, post, q } from '../../lib/api'
   import { alert, confirm, showError } from '../../lib/dialogs.svelte'
-  import { openShare, setLogin, system } from '../../lib/mount'
+  import { openShare, quiet, setLogin, system } from '../../lib/mount.svelte'
   import { macPath, winPath } from '../../lib/pc'
   import { openSettings } from '../../lib/programs'
   import { isAdmin, session } from '../../lib/session.svelte'
@@ -77,6 +77,7 @@
       {#if system && s?.access}<button disabled={!data.nameOK} onclick={() => openShare(s.name, '', data!.ready).then(load)}>{t`Instant Mount`}</button>{/if}
       {#if isAdmin()}<span class="grow"></span><button onclick={() => alert(t`Admins can open every shared folder. Limited users can open the ones inside folders they were given in Settings, under Accounts, with the same rights as there.`, t`File Sharing`)}>{t`Who has access?`}</button>{/if}
     </div>
+    {#if system}<label class="check"><input type="checkbox" bind:checked={() => !quiet.get(), (on) => quiet.set(!on)} />{t`Show help when Instant Mount opens a folder`}</label>{/if}
   {/if}
 </div>
 

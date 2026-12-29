@@ -1651,7 +1651,13 @@
   "Message in #{0}": "Mensaje en #{0}",
   "Emojis": "Emojis",
   "Add a picture": "Añadir una imagen",
-  "Link a file or folder": "Enlazar un archivo o carpeta"
+  "Link a file or folder": "Enlazar un archivo o carpeta",
+  "Chat": "Chat",
+  "Compact view, without pictures of users": "Vista compacta, sin imágenes de usuario",
+  "Agents I call remember:": "Los agentes que llamo recuerdan:",
+  "#memory 1 day": "1 día",
+  "#memory {0} days": "{0} días",
+  "Show help when Instant Mount opens a folder": "Mostrar ayuda cuando Montaje instantáneo abra una carpeta"
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",

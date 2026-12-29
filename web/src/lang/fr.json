@@ -1651,7 +1651,13 @@
   "Message in #{0}": "Message dans #{0}",
   "Emojis": "Émojis",
   "Add a picture": "Ajouter une image",
-  "Link a file or folder": "Lier un fichier ou un dossier"
+  "Link a file or folder": "Lier un fichier ou un dossier",
+  "Chat": "Discussion",
+  "Compact view, without pictures of users": "Vue compacte, sans images d'utilisateur",
+  "Agents I call remember:": "Les agents que j'appelle se souviennent de :",
+  "#memory 1 day": "1 jour",
+  "#memory {0} days": "{0} jours",
+  "Show help when Instant Mount opens a folder": "Afficher l'aide quand Montage instantané ouvre un dossier"
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",

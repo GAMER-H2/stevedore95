@@ -180,3 +180,39 @@ func TestAgentsInMessages(t *testing.T) {
 	}
 	t.Error("it goes on")
 }
+
+// Agents know what was said to them in the chat. With access to the server, that is only what admins said.
+func TestAgentsRemember(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	id := c.add("Kid", store.Limited, nil)
+	c.want(200, "PUT", "/api/users/"+id, obj{"name": "Kid", "role": "user", "agents": true, "folders": []obj{}})
+	kid := c.as("Kid", "pw")
+	kid.call("POST", general, obj{"text": "@opus say: words of a kid"})
+	c.hears(general, func(m map[string]any) bool { return m["text"] == "words of a kid" })
+	c.call("POST", general, obj{"text": "nothing for agents"})
+	c.call("POST", general, obj{"text": "@opus say: blue it is"})
+	c.hears(general, func(m map[string]any) bool { return m["text"] == "blue it is" })
+	c.call("POST", general, obj{"text": "@opus repeat: all"})
+	m := c.hears(general, func(m map[string]any) bool {
+		s, _ := m["text"].(string)
+		return m["agent"] != nil && strings.Contains(s, "repeat: all")
+	})
+	got := m["text"].(string)
+	for _, want := range []string{"Olive: @opus say: blue it is", "You: blue it is", "for you to answer:\n\nrepeat: all"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q isn't in %q", want, got)
+		}
+	}
+	if strings.Contains(got, "nothing for agents") || strings.Contains(got, "words of a kid") {
+		t.Error("it sees what isn't for it:", got)
+	}
+	kid.call("POST", general, obj{"text": "@opus repeat: for the kid"})
+	m = c.hears(general, func(m map[string]any) bool {
+		s, _ := m["text"].(string)
+		return m["agent"] != nil && strings.HasSuffix(s, "repeat: for the kid")
+	})
+	if got := m["text"].(string); !strings.Contains(got, "words of a kid") || !strings.Contains(got, "blue it is") {
+		t.Error("in the sandbox it knows all that was said to it:", got)
+	}
+}

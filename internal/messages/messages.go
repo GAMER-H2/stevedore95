@@ -4,9 +4,11 @@ package messages
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"image"
 	"io/fs"
 	"log"
 	"maps"
@@ -166,7 +168,33 @@ func (s *Service) Start() error {
 			log.Printf("messages in %s: %v", c.Name, err)
 		}
 	}
+	go s.crushOld()
 	return nil
+}
+
+// crushOld makes pictures smaller that are from before the size they have now.
+func (s *Service) crushOld() {
+	files, _ := os.ReadDir(filepath.Join(s.Dir, "images"))
+	for _, f := range files {
+		raw, err := s.Picture(f.Name())
+		if err != nil {
+			continue
+		}
+		if c, _, err := image.DecodeConfig(bytes.NewReader(raw)); err != nil || c.Width <= side && c.Height <= side {
+			continue
+		}
+		small, _, err := Crush(raw)
+		if err == nil {
+			s.mu.Lock()
+			if _, err = os.Stat(s.image(f.Name())); err == nil { // it may have been deleted meanwhile
+				err = store.WriteFile(s.image(f.Name()), small, 0o600)
+			}
+			s.mu.Unlock()
+		}
+		if err != nil {
+			log.Printf("the picture %s can't be made smaller: %v", f.Name(), err)
+		}
+	}
 }
 
 func (s *Service) load(c *channel) error {
@@ -354,6 +382,43 @@ func (s *Service) Post(channel string, m Message, picture []byte) (Message, erro
 		os.Remove(s.image(m.Image))
 	}
 	return m, err
+}
+
+// Talk returns what was said to an agent with an @ in a channel or thread since then, and what it answered, up to a
+// message. A thread goes on from the channel above it. may says whose talks with the agent count.
+func (s *Service) Talk(channel string, thread, before int, with Agent, since time.Time, may func(user string) bool) []Message {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.find(channel)
+	if c == nil {
+		return nil
+	}
+	out, letters := []Message{}, 0
+	for _, m := range slices.Backward(c.list[:min(before-1, len(c.list))]) {
+		if m.Deleted || m.Failed || m.Thread != thread && (m.Thread != 0 || m.N > thread) || m.Time.Before(since) {
+			continue
+		}
+		user := m.By
+		if m.Agent != nil {
+			if user = m.Agent.For; m.Agent.Kind != with.Kind || m.Agent.Model != with.Model {
+				continue
+			}
+		} else if i := slices.IndexFunc(m.Mentions, func(x Mention) bool { return x.Agent != "" }); i < 0 || m.Mentions[i].Agent != with.Kind || m.Mentions[i].Name != with.Name() {
+			continue
+		}
+		if !may(user) {
+			continue
+		}
+		if letters += len(m.Text); m.Asked != nil {
+			letters += len(m.Asked.Text)
+		}
+		if len(out) == 60 || letters > 16000 {
+			break
+		}
+		out = append(out, *m)
+	}
+	slices.Reverse(out)
+	return out
 }
 
 // Change edits a message that is there.

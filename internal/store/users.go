@@ -50,6 +50,9 @@ type Prefs struct {
 	MessagesPush     bool `json:"messagesPush"`
 	MessagesForMe    bool `json:"messagesForMe"`
 	MessagesNoAgents bool `json:"messagesNoAgents"`
+	// MessagesCompact puts names beside messages. MessagesDays is how far agents called by the user look back in the chat.
+	MessagesCompact bool `json:"messagesCompact"`
+	MessagesDays    int  `json:"messagesDays"`
 	// NameColour is #rrggbb, or empty for one that is chosen by itself.
 	NameColour string `json:"nameColour"`
 	// Pins are the programs next to the Start button.
@@ -111,6 +114,9 @@ func (p Prefs) Fill() Prefs {
 	if p.Volume == 0 {
 		p.Volume = 70
 	}
+	if p.MessagesDays == 0 {
+		p.MessagesDays = 3
+	}
 	if p.Pins == nil {
 		p.Pins = []string{}
 	}
@@ -142,6 +148,9 @@ func (p Prefs) Check() error {
 	}
 	if p.SaverMinutes < 1 || p.SaverMinutes > 999 {
 		return errors.New("the screen saver can wait from 1 to 999 minutes")
+	}
+	if p.MessagesDays < 1 || p.MessagesDays > 30 {
+		return errors.New("agents can remember from 1 to 30 days")
 	}
 	if p.Volume < 1 || p.Volume > 100 {
 		return errors.New("the volume can be from 1 to 100")

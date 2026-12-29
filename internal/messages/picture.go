@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	side    = 256
+	side    = 128
 	quality = 12 // of 100: a picture is meant to look like one from 1995
 	frames  = 80
 	// maxPixels is for all frames of a picture together, before it is made small.

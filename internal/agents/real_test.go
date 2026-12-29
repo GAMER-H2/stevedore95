@@ -220,7 +220,7 @@ func TestRealServer(t *testing.T) {
 }
 
 // The real downloads, and that signing in gets as far as the address to open.
-// In a chat, agents ask in the sandbox too, and remember what was said.
+// In a chat, agents ask in the sandbox too, and each answer begins anew.
 func TestRealChat(t *testing.T) {
 	s := real(t)
 	if err := s.Prepare(t.Context(), os.Stderr); err != nil {
@@ -235,7 +235,7 @@ func TestRealChat(t *testing.T) {
 				say := func() string {
 					ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 					defer cancel()
-					text, err := s.Chat(ctx, "u", "the channel #general", in, func(_ context.Context, it Item) Answer {
+					text, err := s.Chat(ctx, "u", "the channel #general", time.Hour, in, func(_ context.Context, it Item) Answer {
 						asked = append(asked, it.Text)
 						return Answer{Allow: len(asked) == 1}
 					})
