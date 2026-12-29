@@ -5,8 +5,9 @@
 // One with data-spring is clicked when files are held over it.
 import type { IconName } from '../../ui/icons'
 import { get, q } from '../api'
-import { desk, inside, transfer, writable } from '../files.svelte'
+import { desk, inside, remove, transfer, writable } from '../files.svelte'
 import { join, parent } from '../format'
+import { BIN } from '../recycle.svelte'
 import { scale } from '../look/scale.svelte'
 
 export interface Dragged { path: string; name: string; icon: IconName }
@@ -44,6 +45,7 @@ export function dragFrom(e: PointerEvent, items: Dragged[], hooks: Hooks = {}) {
   const from = items.length ? parent(items[0]!.path) : ''
 
   const decide = (k: { ctrlKey: boolean; altKey: boolean; shiftKey: boolean }, over: string): typeof drag.how => {
+    if (over === BIN && items.length) return writable(from) ? 'move' : 'none'
     if (!items.length || !over || !writable(over) || items.some((i) => inside(over, i.path))) return 'none'
     if (k.ctrlKey || k.altKey || !writable(from)) return 'copy'
     if (over === from) return 'none'
@@ -62,7 +64,7 @@ export function dragFrom(e: PointerEvent, items: Dragged[], hooks: Hooks = {}) {
       target = now
     }
     drag.to = target?.dataset.drop ?? ''
-    if (drag.to && items.length) for (const p of [from, drag.to]) if (!disks.has(p)) void diskOf(p).then(() => on && look(k))
+    if (drag.to && drag.to !== BIN && items.length) for (const p of [from, drag.to]) if (!disks.has(p)) void diskOf(p).then(() => on && look(k))
     drag.how = decide(k, drag.to)
     target?.classList.toggle('droptarget', drag.how !== 'none')
     document.documentElement.dataset.drag = !items.length || (drag.to === desk.path && from === desk.path && drag.how === 'none') ? 'own' : drag.how
@@ -114,6 +116,7 @@ export function dragFrom(e: PointerEvent, items: Dragged[], hooks: Hooks = {}) {
   }
   async function give(over: string, keys: Parameters<typeof decide>[0], x: number, y: number) {
     if (decide(keys, over) === 'none') return
+    if (over === BIN) return remove(from, items.map((i) => i.name), 'recycle')
     await Promise.all([diskOf(from), diskOf(over)])
     const how = decide(keys, over)
     if (how === 'none') return

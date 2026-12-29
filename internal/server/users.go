@@ -282,7 +282,7 @@ func allow(u *store.User, path string, how access) error {
 			real = filepath.Join(dir, filepath.Base(path))
 		}
 	}
-	if err != nil {
+	if err != nil || files.InBin(real) {
 		return errNoAccess // don't reveal what exists elsewhere
 	}
 	for _, f := range u.Folders {

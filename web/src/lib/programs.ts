@@ -18,6 +18,7 @@ const all: Program[] = [
   { id: 'ie', label: t`Internet Explorer`, icon: 'ie', run: () => openOnce('browser'), admin: true, words: 'internet explorer app store add install programs web' },
   { id: 'files', label: t`File Explorer`, icon: 'folder', run: () => open('explorer', { path: '/' }, { title: '/', icon: 'folder' }), admin: true, words: 'file explorer folders documents' },
   { id: 'computer', label: t`My Computer`, icon: 'computer', run: () => open('explorer'), words: 'my computer disks drives storage files' },
+  { id: 'bin', label: t`Recycle Bin`, icon: 'bin', run: () => openOnce('bin'), words: 'recycle bin trash deleted files restore undelete' },
   { id: 'sharing', label: t`File Sharing`, icon: 'share', run: () => openOnce('sharing'), words: 'file sharing smb samba network shared folders nas windows mac' },
   { id: 'backups', label: t`Backups`, icon: 'backup', run: () => openOnce('backups'), admin: true, words: 'backups backup restore time machine kopia copy schedule computers' },
   { id: 'protect', label: t`Disk Protection`, icon: 'shield', run: () => openOnce('protect'), admin: true, words: 'disk protection raid snapraid parity mirror redundancy failed' },

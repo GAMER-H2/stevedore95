@@ -161,3 +161,6 @@
 - the version of Claude Code can't be read
 - the download has no checksum
 + Stopped.
+- already in the Recycle Bin
+- no Recycle Bin on this disk
+- the Recycle Bin can keep items for 1 to 365 days

@@ -28,6 +28,7 @@ const maxText = 2 << 20
 type Browser struct {
 	Run       run.Runner
 	MountInfo string
+	Extra     []disks.Mount // disks that only simulated servers have
 }
 
 type Entry struct {
@@ -118,7 +119,7 @@ func (b *Browser) Removable(path string) error {
 			return fmt.Errorf("%s is part of the system; use the terminal if you're sure", path)
 		}
 	}
-	mounts, err := disks.ReadMounts(b.MountInfo)
+	mounts, err := b.mounts()
 	if err != nil {
 		return fmt.Errorf("can't check for mounted disks: %w", err)
 	}
@@ -245,7 +246,11 @@ func (b *Browser) Transfer(ctx context.Context, w io.Writer, paths []string, des
 		if move {
 			cmd = []string{"mv"}
 		}
-		if err := b.Run.Stream(ctx, w, "", cmd[0], append(cmd[1:], "--", s.from, s.to)...); err != nil {
+		err := b.Run.Stream(ctx, w, "", cmd[0], append(cmd[1:], "--", s.from, s.to)...)
+		if st, lerr := os.Lstat(s.to); lerr == nil && st.IsDir() && !move {
+			os.RemoveAll(filepath.Join(s.to, Bin)) // of a whole disk
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -377,6 +382,9 @@ func (b *Browser) Zip(w io.Writer, dir string) error {
 	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if d.IsDir() && d.Name() == Bin {
+			return filepath.SkipDir
 		}
 		info, err := d.Info()
 		if err != nil {

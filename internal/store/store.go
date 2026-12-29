@@ -33,6 +33,16 @@ type Settings struct {
 	ModelServer string `json:"modelServer"`
 	// Sounds holds a file from the sounds folder for each event; "" is silence.
 	Sounds map[string]string `json:"sounds"`
+	// RecycleDays is how long the Recycle Bin keeps items; -1 is until somebody deletes them.
+	RecycleDays int `json:"recycleDays"`
+}
+
+// Fill gives values that weren't chosen their defaults.
+func (s Settings) Fill() Settings {
+	if s.RecycleDays == 0 {
+		s.RecycleDays = 30
+	}
+	return s
 }
 
 type Config struct {

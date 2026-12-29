@@ -132,6 +132,11 @@ func (h *Host) Paths() disks.Paths {
 	return disks.Paths{Fstab: filepath.Join(h.Root, "etc/fstab"), MountInfo: filepath.Join(h.Root, "mountinfo"), Swaps: filepath.Join(h.Root, "swaps"), MDStat: filepath.Join(h.Root, "mdstat"), Prefix: h.Root}
 }
 
+// Here is the disk with the simulated files, which File Explorer really changes.
+func (h *Host) Here() []disks.Mount {
+	return []disks.Mount{{Target: h.Root, FSType: "ext4", Source: "/dev/nvme0n1p2"}}
+}
+
 func (h *Host) Disks() *disks.Manager {
 	return &disks.Manager{Run: h, Paths: h.Paths(), Kernel: "6.8.0-45-generic", Has: func(string) bool { return true }, Usage: h.Usage}
 }

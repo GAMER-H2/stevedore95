@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/disks"
+	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
@@ -209,7 +210,7 @@ func (s *Service) Check(ctx context.Context, b *store.Backup, all []store.Backup
 		return err
 	}
 	if id == "" {
-		if have, err := p.list(ctx); err == nil && len(have) > 0 && !slices.Equal(have, []string{"lost+found"}) {
+		if have, err := p.list(ctx); err == nil && len(have) > 0 && slices.ContainsFunc(have, func(n string) bool { return n != "lost+found" && n != files.Bin }) {
 			return fmt.Errorf("%s already contains other files; choose an empty or new folder", b.Dest)
 		}
 	}
@@ -370,7 +371,7 @@ func (s *Service) Do(ctx context.Context, w io.Writer, b store.Backup) error {
 			return fmt.Errorf("%s is empty, so the backup stopped to protect the earlier copy; if that is right, take the folder out of this backup", src)
 		}
 	}
-	args := append(s.args(b), "--delete", "--delete-excluded")
+	args := append(s.args(b), "--delete", "--delete-excluded", "--exclude="+files.Bin+"/")
 	if slices.Contains(b.Sources, "/") {
 		args = append(args, "--one-file-system")
 		for _, x := range systemJunk {

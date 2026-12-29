@@ -159,6 +159,24 @@ def folder(p, k=1.0, papers=True):
         p.path('M4 40V17.5q0-2 2-2h37q2 0 2 2V38q0 3-3 3H7q-3 0-3-1z', p.lin('#fff7c4', '#ffe07a', '#f7bd3a', to=(.6, 1)), edge)
         p.path('M5.4 38V17.8q0-1 1-1h36.2q1 0 1 1', 'none', '#fffbe0', 1.2)
 
+def bin_(p, full=False):
+    """The Recycle Bin: of white plastic in XP, of glass in 7."""
+    p.ground(24, 43, 17, 2.8)
+    top, low, edge = (('#f4fbff/.95', '#a9c6de/.85', '#5f7f9b') if p.seven else ('#ffffff', '#b9cbe6', '#6a7fa8'))
+    p.circ(24, 13, 15.5, p.lin('#5e7c96', '#a9c3d8') if p.seven else p.lin('#8fa3c4', '#cdd9ec'), edge, 1, ry=4)
+    if full:
+        line = '#7c8b9b' if p.seven else '#6a7fa8'
+        p.path('M13 13L10.500 5.500L19 2.500L23 13z', p.lin('#fff', '#d5e0ec', to=(1, 1)), line, .9, 'stroke-linejoin="round"')
+        p.path('M20 14L22.500 3.500L33 5.500L31 14z', p.lin('#fff', '#dfe8f1', to=(1, 1)), line, .9, 'stroke-linejoin="round"')
+        p.path('M29 14L32 7.500L37.500 10L35 14z', p.lin('#fffbe0', '#f0dc8a', to=(1, 1)), '#a08a3c', .9, 'stroke-linejoin="round"')
+        p.path('M24.500 7.200L30 8.300M24 9.700L29.500 10.800', 'none', '#9fb0c2', 1)
+    p.path('M8.500 13.500Q24 21 39.500 13.500L35.500 41Q24 45.500 12.500 41z', p.lin((top, 0), (low, .55), (top, 1), to=(1, 0)) if p.seven else p.lin((low, 0), (top, .35), (low, 1), to=(1, 0)), edge, 1, 'stroke-linejoin="round"')
+    p.path('M8.500 13A15.500 4 0 0 0 39.500 13', 'none', '#fff', 1.400)
+    a, c, e = ('#9be06a', '#2f9a1c', '#1c6a10') if not p.seven else ('#8fdcff', '#1f7fd0', '#0e4f92')
+    for i in range(3):
+        p.group(f'translate(24 29.500) rotate({i * 120})', lambda: p.path('M-4.500-6.500L-1.500-9.300H2.500L4.800-6L6.600-7.200L6-1.600L.800-3.600L2.500-4.700L.800-7L-2.300-3.900z', p.lin(a, c), e, .7, 'stroke-linejoin="round"'))
+    if p.seven: p.path('M11 17Q17 19.500 22 19.700L20 40.500Q16.500 40.500 14.300 39.700z', p.lin('#fff/.7', '#fff/.05'))
+
 def crate(p):
     """A shipping container."""
     p.ground(24, 42, 22, 2.6)
@@ -474,7 +492,7 @@ def fresh(base):
     def draw(p): base(p); arrow(p, 35, 34, 1.200)
     return draw
 
-ALL = dict(computer=computer, folder=folder, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
+ALL = dict(computer=computer, bin=bin_, binFull=lambda p: bin_(p, True), folder=folder, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
            settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, messages=messages, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
            error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, wizard=wizard,
            network=network, link=link, newApps=fresh(crate), newSystem=fresh(settings), newSecurity=fresh(shield_))

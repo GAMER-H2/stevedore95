@@ -20,6 +20,8 @@
   <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clockSeconds} />{t`Show seconds`}</label></fieldset>
 <fieldset><legend>{t`Icons`}</legend>
   <label class="check"><input type="checkbox" bind:checked={form.hideNonWeb} />{t`Only show containers that have a web page`}</label></fieldset>
+<fieldset><legend>{t`Files`}</legend>
+  <label class="check"><input type="checkbox" bind:checked={() => !form.keepProgress, (on) => (form.keepProgress = !on)} />{t`Close the progress window by itself when files are copied, moved, deleted or uploaded`}</label></fieldset>
 <fieldset data-section="windows"><legend>{t`Moving and resizing`}</legend>
   <label class="check"><input type="radio" name="d{id}" value="theme" bind:group={form.windowDrag} />{t`As the theme does it`}</label>
   <label class="check" style="margin-top: 8px"><input type="radio" name="d{id}" value="frame" bind:group={form.windowDrag} />{t`Show only an outline, like Windows 95`}</label>

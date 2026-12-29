@@ -10,12 +10,18 @@ const screen = p(K, 'M4 3h24v19H4z') + p(G, 'M5 4h22v17H5z') + p(W, 'M5 4h22v1H5
 const crate = p(K, 'M2 8h28v18H2z') + p('#4a90d9', 'M3 9h26v16H3z') + p('#9cc9f5', 'M3 9h26v1H3zM3 9h1v16H3z') + p('#1f5a99', 'M4 24h25v1H4zM28 10h1v15h-1zM8 12h1v11H8zM13 12h1v11h-1zM18 12h1v11h-1zM23 12h1v11h-1z')
 const circle = (c: string) => p(K, 'M11 2h10v1h3v1h2v2h2v2h1v3h1v10h-1v3h-1v2h-2v2h-2v1h-3v1H11v-1H8v-1H6v-2H4v-2H3v-3H2V11h1V8h1V6h2V4h2V3h3z') + p(c, 'M11 3h10v1h3v2h2v2h2v3h1v10h-1v3h-2v2h-2v2h-3v1H11v-1H8v-2H6v-2H4v-3H3V11h1V8h2V6h2V4h3z')
 
+const basket = p(K, 'M5 7h22v4h-1v5h-1v7h-1v7H8v-7H7v-7H6v-5H5z') + p(G, 'M6 8h20v2H6zM7 11h18v5h-1v7h-1v6H9v-6H8v-7H7z') + p(W, 'M6 8h20v1H6zM8 11h2v5h1v7h1v6H9v-6H8v-5z') + p(D, 'M7 10h19v1H7zM23 11h2v5h-1v7h-1v6h-2v-6h1v-7h1z') +
+  p(F, 'M15 13h3v1h1v1h1v1h-3v-1h-1v1h-1v1h-2v-2h1v-1h1zM19 17h2v3h1v2h-1v2h-3v1h-1v-4h1v1h1v-2h-1v-1h1zM12 18h2v1h1v1h-1v2h2v2h-4v-1h-1v-3h1z')
+const papers = p(K, 'M9 2h8v1h3V2h3v2h1v3H7V4h2z') + p(W, 'M10 3h6v4H8V5h2zM20 3h2v2h1v2h-6V4h3z') + p(D, 'M11 5h4v1h-4zM18 6h4v1h-4z')
+
 /** Marks an icon as having an update. */
 const newer = p(K, 'M23 11l9 10v2h-4v9H18v-9h-4v-2z') + p(E, 'M23 14l7 8h-4v8h-6v-8h-4z')
 
 const art = {
   computer: p(K, 'M5 3h22v17H5zM2 21h28v7H2z') + p(G, 'M6 4h20v15H6zM3 22h26v5H3z') + p(W, 'M6 4h20v1H6zM6 4h1v15H6zM3 22h26v1H3z') + p(D, 'M8 6h16v11H8z') + p(T, 'M9 7h14v9H9z') + p(K, 'M18 24h9v1h-9z') + p(E, 'M5 24h2v1H5z'),
   folder,
+  bin: basket,
+  binFull: papers + basket,
   desktop: p(K, 'M3 5h26v22H3z') + p(T, 'M4 6h24v17H4z') + p(G, 'M4 23h24v3H4z') + p(W, 'M4 23h24v1H4zM7 8h4v4H7zM7 15h4v4H7z') + p(N, 'M8 9h2v2H8z') + p(Y, 'M8 16h2v2H8z') + p(D, 'M5 25h6v1H5zM22 25h5v1h-5z') + p(K, 'M12 24h1v2h-1zM21 24h1v2h-1z'),
   mines: p(K, 'M15 2h2v4h3v1h2v1h2v2h1v2h1v3h4v2h-4v3h-1v2h-1v2h-2v1h-2v1h-3v4h-2v-4h-3v-1h-2v-1H8v-2H7v-2H6v-3H2v-2h4v-3h1v-2h1V8h2V7h2V6h3zM6 5h2v1h1v2H7V7H6zM24 5h2v2h-1v1h-2V6h1zM7 24h2v2H8v1H6v-2h1zM23 24h2v1h1v2h-2v-1h-1z') + p(W, 'M11 10h4v1h-1v1h-1v1h-1v2h-1z') + p(D, 'M20 20h1v1h-1v1h-3v-1h2v-1z'),
   file: page + p(D, 'M10 12h12v1H10zM10 15h12v1H10zM10 18h12v1H10zM10 21h8v1h-8z'),

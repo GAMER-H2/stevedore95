@@ -98,7 +98,7 @@ func main() {
 	manager := h.Disks()
 	share, back, par := h.Storage(st, manager)
 	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
-		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
+		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo, Extra: h.Here()}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
 		Data: h.Root, Version: "dev (simulated server)"}
 	srv.Home = func(string) (string, error) {
 		home := filepath.Join(h.Root, "home/user")

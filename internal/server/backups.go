@@ -15,6 +15,7 @@ import (
 
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
+	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/parity"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 )
@@ -378,7 +379,7 @@ func (s *Server) rebuild(ctx context.Context, lost []store.ParityDisk) (any, err
 				if err != nil {
 					return nil, bad("there is no folder " + path)
 				}
-				if slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.Name() != "lost+found" }) {
+				if slices.ContainsFunc(entries, func(e os.DirEntry) bool { return e.Name() != "lost+found" && e.Name() != files.Bin }) {
 					return nil, bad(path + " already contains files; use an empty disk")
 				}
 				if d.Was == "" {

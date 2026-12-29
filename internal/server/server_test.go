@@ -71,7 +71,7 @@ func setup(t *testing.T) *client {
 	manager := h.Disks()
 	share, back, par := h.Storage(st, manager)
 	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
-		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
+		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo, Extra: h.Here()}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
 		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Data: h.Root, HashCost: bcrypt.MinCost}
 	srv.Version = "v0.1.0"
 	srv.Tailscale, _ = h.Tailscale(ctx)

@@ -44,7 +44,7 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 		return nil
 	}
 	if !who(r).IsAdmin() { // only their own preferences
-		in.Settings = s.Store.Get().Settings
+		in.Settings = s.Store.Get().Settings.Fill()
 		return in, s.Store.Update(savePrefs)
 	}
 	in.ServerName = strings.TrimSpace(in.ServerName)
@@ -61,6 +61,9 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 		if _, err := user.Lookup(in.TerminalUser); err != nil {
 			return nil, bad("there is no account called " + in.TerminalUser)
 		}
+	}
+	if in.Settings = in.Settings.Fill(); in.RecycleDays < -1 || in.RecycleDays > 365 {
+		return nil, bad("the Recycle Bin can keep items for 1 to 365 days")
 	}
 	if in.ModelServer, err = agents.ModelAddress(in.ModelServer); err != nil {
 		return nil, bad(err.Error())

@@ -7,8 +7,9 @@
   import { clipboard } from '../lib/clipboard.svelte'
   import { showError } from '../lib/dialogs.svelte'
   import { arrive, band, drag as files, dragFrom, dragged } from '../lib/windows/drag.svelte'
-  import { changes, copy, desk, fileMenu, folderWindow, iconOf, loadDesk, newFolder, openFile, paste, pickUpload, remove, rename, upload, writable } from '../lib/files.svelte'
+  import { changes, copy, desk, fileMenu, forget, folderWindow, iconOf, loadDesk, newFolder, openFile, paste, pickUpload, remove, rename, upload, writable } from '../lib/files.svelte'
   import { join, layout, moveIcons, newPlaces, type Cell } from '../lib/format'
+  import { BIN, bin, loadBin } from '../lib/recycle.svelte'
   import { start as startViewer } from '../lib/viewer/viewer.svelte'
   import { isAdmin, session } from '../lib/session.svelte'
   import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
@@ -43,6 +44,7 @@
   const items = $derived<Item[]>([
     { id: 'sys:computer', label: t`My Computer`, icon: 'computer', run: () => open('explorer') },
     ...(isAdmin() ? [{ id: 'sys:ie', label: t`Internet Explorer`, icon: 'ie' as const, run: () => openOnce('browser') }] : []),
+    { id: 'sys:bin', label: t`Recycle Bin`, icon: bin.items.length ? 'binFull' : 'bin', run: () => openOnce('bin') },
     ...server.containers
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
@@ -99,7 +101,7 @@
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), paths = chosen.map((x) => join(desk.path, x.name))
     const act = k === 'enter' ? item.run : mod && k === 'v' ? () => desk.write && paste(desk.path)
       : !chosen.length ? null : mod && k === 'c' ? () => copy(paths, false)
-      : !desk.write ? null : mod && k === 'x' ? () => copy(paths, true) : k === 'delete' ? () => remove(desk.path, chosen) : k === 'f2' && chosen.length === 1 ? () => renameFile(chosen[0]!) : null
+      : !desk.write ? null : mod && k === 'x' ? () => copy(paths, true) : k === 'delete' ? () => remove(desk.path, chosen.map((x) => x.name), e.shiftKey ? 'forever' : 'ask') : k === 'f2' && chosen.length === 1 ? () => renameFile(chosen[0]!) : null
     if (!act) return
     e.preventDefault()
     act()
@@ -108,7 +110,7 @@
     const { container: c, file: f } = item
     if (!selected.includes(item.id)) selected = [item.id]
     if (f) showMenu(e, fileMenu(desk.path, [f, ...chosen.filter((x) => x !== f)], desk.write, { open: item.run, rename: () => renameFile(f) }))
-    else showMenu(e, c ? containerMenu(c) : [{ label: t`Open`, bold: true, run: item.run }])
+    else showMenu(e, c ? containerMenu(c) : [{ label: t`Open`, bold: true, run: item.run }, ...(item.id === 'sys:bin' ? [null, { label: t`Empty Recycle Bin...`, disabled: !bin.items.length, run: () => forget(bin.items, true) }] : [])])
   }
 
   const desktopMenu = (e: MouseEvent) =>
@@ -199,6 +201,7 @@
     loadDesktop().then(() => {
       if (left || speak(server.settings!.language)) return
       restore()
+      void loadBin()
       stopViewer = startViewer() // after the windows from before are back
       if (session.fresh) play('startup')
       // A new server is set up first. Closed, it comes back at the next login.
@@ -229,7 +232,7 @@
     {const cell = $derived(cells[item.id]!)}
     {const c = $derived(item.container)}
     {const moving = $derived(drag?.ids.includes(item.id) ? drag : null)}
-    {const at = $derived(item.file?.dir ? join(desk.path, item.file.name) : undefined)}
+    {const at = $derived(item.id === 'sys:bin' ? BIN : item.file?.dir ? join(desk.path, item.file.name) : undefined)}
     <button class={['icon', { sel: selected.includes(item.id), off: c && c.state !== 'running', cut: item.file && clipboard.cut && clipboard.paths.includes(join(desk.path, item.file.name)) }]}
       style:left="{cell[0] * CW + (moving?.dx ?? 0)}px" style:top="{cell[1] * CH + (moving?.dy ?? 0)}px"
       style:z-index={moving ? 1 : 0} style:pointer-events={moving ? 'none' : undefined}

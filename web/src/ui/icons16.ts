@@ -34,6 +34,9 @@ const gear = rows(`
 const shield = rows(`
   .......KK....... .KKKKKKSWKKKKKK. .KSSSSSSWWWWWWK. .KSSSSSSWWWWWWK. .KSSSSSSWWWWEWK. .KSSSSSSWWWEEWK. .KSSESSSWWEEWWK. .KSSEESSWEEWWWK.
   .KSSSEESEEWWWWK. ..KSSSEEEEWWWK.. ..KSSSSEEWWWWK.. ...KSSSSWWWWK... ....KSSSWWWK.... .....KSSWWK..... ......KSWK...... .......KK.......`)
+const basket = rows(`
+    ................ ................ ................ .KKKKKKKKKKKKKK. .KWWWWWWWWWWGDK. .KKKKKKKKKKKKKK. ..KWGGGFFGGGDK.. ..KWGGFFFFGGDK..
+    ..KWGFGGGGFGDK.. ...KWFFGGFFDK... ...KWFGGGGFDK... ...KWGFFFFGDK... ...KWGGGGGGDK... ...KWGGGGGGDK... ...KDDDDDDDDK... ...KKKKKKKKKK...`)
 /** Marks an icon as having an update. */
 const mark = rows('....K.... ...KEK... ..KEEEK.. .KEEEEEK. KEEEEEEEK KKKEEEKKK ..KEEEK.. ..KEEEK.. ..KKKKK..')
 const newer = (base: string[]) => over(base, mark, 7, 7)
@@ -52,6 +55,7 @@ const art: Record<string, string[]> = {
   computer: rows(`
     ..KKKKKKKKKKKK.. ..KWWWWWWWWWGK.. ..KWKKKKKKKKGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK..
     ..KWWWWWWWWWGK.. ..KGGGGGGGGGGK.. .KKKKKKKKKKKKKK. KWWWWWWWWWWWWWDK KGEGGGGGKKKKKGDK KGGGGGGGGGGGGGDK KDDDDDDDDDDDDDDK KKKKKKKKKKKKKKKK`),
+  bin: basket, binFull: over(basket, rows('...KKKKK.KKK.. ..KWWWWWKWWWK. .KWDDDDWKWDDWK'), 1, 0),
   folder, crate, shield, settings: gear, disk: drive,
   up: over(folder, rows('...F... ..FFF.. .FFFFF. FFFFFFF ..FFF.. ..FFF..'), 4, 5),
   share: over(folder, rows('......KKKK...... ......KCTK...... KKKKKKKTTKKKKKK. TTTTTTTTTTTTTTT. KKKKKKKKKKKKKKK.'), 0, 11),

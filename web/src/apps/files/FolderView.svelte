@@ -180,7 +180,7 @@
 
   const openEntry = (e: FileEntry) => (e.dir ? go(join(path, e.name)) : openFile(path, e, entries))
   const rename = () => chosen.length === 1 && files.rename(path, chosen[0]!)
-  const remove = () => files.remove(path, chosen)
+  const remove = (forever: boolean) => files.remove(path, chosen.map((e) => e.name), forever ? 'forever' : 'ask')
   const copy = (cut: boolean) => files.copy(paths, cut)
   const upload = (found: Upload[] | Promise<Upload[]>, dest = path) => void (!atHome && files.upload(dest, found).catch((e) => showError(e, t`Upload`)))
   function drop(e: DragEvent) {
@@ -220,7 +220,7 @@
     const k = e.key.toLowerCase()
     const act =
       mod && k === 'a' ? () => (selected = entries.map((x) => x.name)) : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
-      : mod && k === 'v' ? () => files.paste(path) : k === 'delete' ? remove : k === 'f2' ? rename
+      : mod && k === 'v' ? () => files.paste(path) : k === 'delete' ? () => remove(e.shiftKey) : k === 'f2' ? rename
       : k === 'backspace' ? goUp : k === 'enter' && chosen.length === 1 ? () => openEntry(chosen[0]!) : null
     if (!act || atHome) return
     e.preventDefault()
@@ -244,7 +244,7 @@
       <button class="tool" disabled={!chosen.length || !canWrite} onclick={() => copy(true)}>{t`Cut`}</button>
       <button class="tool" disabled={!chosen.length} onclick={() => copy(false)}>{t`Copy`}</button>
       <button class="tool" disabled={!clipboard.paths.length || !list || !canWrite} onclick={() => files.paste(path)}>{t`Paste`}</button>
-      <button class="tool" disabled={!chosen.length || !canWrite} onclick={remove}>{t`Delete`}</button>
+      <button class="tool" disabled={!chosen.length || !canWrite} onclick={(e) => remove(e.shiftKey)}>{t`Delete`}</button>
       <div class="sep"></div>
       <button class="tool" disabled={!list || !canWrite} onclick={() => files.newFolder(path)}>{t`New folder`}</button>
       <button class="tool" disabled={!list || !canWrite} onclick={() => picker?.click()}>{t`Upload files`}</button>

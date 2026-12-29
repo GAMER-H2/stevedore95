@@ -58,6 +58,7 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `POST /api/shares/mount` `{"path"}` | Instant Mount: shares a folder for the user who asks only |
 | `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes ; `managers` and `command` tell how this Linux is upgraded |
 | `GET`, `PUT /api/settings` | send back the whole object you got, changed |
+| `GET /api/recycle`, `POST /api/recycle` `{"paths"}`, `POST /api/recycle/restore`, `/delete` `{"ids"}` | the Recycle Bin. Prefer it to `rm` for files of the user; `left` in the answer lists what it couldn't take |
 | `GET /api/agents`, `POST /api/agents/threads` `{"agent","access","folder","text"}`, `GET /api/agents/threads/ID` | conversations with AI agents; `POST .../ID/send` `{"text"}` goes on with one |
 | `GET /api/messages`, `GET`, `POST /api/messages/channels/general` `{"text"}` | Messages, the chat of everyone on the server. Post only if the user asks for it: it appears under their name |
 | `GET /api/users`, `/api/alerts`, `/api/network`, `/api/tailscale` | |
@@ -91,6 +92,7 @@ After editing files by hand: `stevedore95 api POST /api/stacks/NAME/up`.
 | `/opt/stevedore95/agents/` | `bin`: Claude Code and Codex; `work`: folders and copies of projects of conversations; `homes`: home folders of the sandbox. Don't edit or delete these by hand |
 | `/var/lib/stevedore95/agents/` | the conversations |
 | `/var/lib/stevedore95/messages/` | the channels and pictures of Messages |
+| `.stevedore95-bin` at the top of each disk | the Recycle Bin, root only. Its items count as used space. Don't edit it by hand |
 | `/etc/fstab` | lines after `# Managed by Stevedore95` are its own; `.before-stevedore95` and `.bak` next to it are copies |
 | `/etc/systemd/system/stevedore95-smb.service` | its own Samba, apart from `/etc/samba`. On Fedora and its relatives also `stevedore95-wsdd.service` |
 | `/etc/netplan/9?-stevedore95-*.yaml` | network settings made on the desktop |

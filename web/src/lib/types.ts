@@ -42,7 +42,7 @@ export interface Settings {
   background: string; pattern: string; clock24: boolean; clockSeconds: boolean; clockDate: string; otherZone: string
   /** Empty follows the browser. */
   language: string
-  windowDrag: 'theme' | 'frame' | 'full'; tiling: boolean; keys: Record<string, string>
+  windowDrag: 'theme' | 'frame' | 'full'; tiling: boolean; keepProgress: boolean; keys: Record<string, string>
   wallpaper: string; wallpaperFit: 'fill' | 'fit' | 'stretch' | 'tile' | 'centre'; wallpaperSound: boolean
   saver: string; saverWhen: 'always' | 'idle'; saverMinutes: number
   /** A file for each event; '' was silenced on purpose. */
@@ -51,6 +51,8 @@ export interface Settings {
   pins: string[]
   /** Where agents find local models. */
   modelServer: string
+  /** How long the Recycle Bin keeps items; -1 is for ever. */
+  recycleDays: number
   /** Docker apps open in windows of the desktop. */
   appWindows: boolean
 }
@@ -73,6 +75,7 @@ export interface StoreApp {
   inputs: Input[]; images: string[]; compose: string
 }
 export interface FileEntry { name: string; dir: boolean; link?: string; size: number; mode: string; owner: string; modTime: string }
+export interface Recycled { id: string; path: string; time: string; dir: boolean; size: number }
 export interface Listing { path: string; entries: FileEntry[]; total: number; free: number }
 export interface Device {
   path: string; name: string; type: string; size: number; fstype?: string; label?: string; uuid?: string; model?: string; serial?: string

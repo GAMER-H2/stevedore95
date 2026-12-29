@@ -35,13 +35,18 @@ export function finish(t: Task, error?: string) {
 /** Follows a server job to its end. Resolves to true if it worked. */
 export const follow = (job: JobView) => watch(job, newTask(tr(job.title)))
 /** Like follow, but its window only opens if it takes a while, and closes by itself if it worked. */
-export async function quiet(job: JobView): Promise<boolean> {
+export function quiet(job: JobView) {
   const task = newTask(tr(job.title), true)
+  return brief(task, watch(job, task))
+}
+/** Shows a hidden task in that way. With log, what went wrong is in there. */
+export async function brief(task: Task, work: Promise<boolean>, log = false): Promise<boolean> {
   let win: Win | undefined
   const timer = setTimeout(() => (win = open('job', { task }, { title: task.title })), 1500)
-  const ok = await watch(job, task)
+  const ok = await work
   clearTimeout(timer)
   if (ok && win) void close(win)
+  else if (!ok && !win && log) open('job', { task }, { title: task.title })
   else if (!ok && !win) showError(task.error, task.title)
   return ok
 }

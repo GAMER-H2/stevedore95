@@ -17,6 +17,7 @@ import Raid from './disks/Raid.svelte'
 import Replace from './disks/Replace.svelte'
 import StorageWizard from './disks/StorageWizard.svelte'
 import Explorer from './files/Explorer.svelte'
+import Bin from './files/Bin.svelte'
 import FilePicker from './files/FilePicker.svelte'
 import FolderPicker from './files/FolderPicker.svelte'
 import Notepad from './files/Notepad.svelte'
@@ -44,6 +45,7 @@ import Welcome from './welcome/Welcome.svelte'
 
 export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   explorer: Explorer,
+  bin: Bin,
   settings: Settings,
   browser: Browser,
   notepad: Notepad,

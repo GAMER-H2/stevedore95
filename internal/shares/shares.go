@@ -130,6 +130,7 @@ const header = `# Written by Stevedore95. Changes made here are lost.
   inherit owner = yes
   inherit permissions = yes
   map archive = no
+  veto files = /.stevedore95-bin/
   read only = yes
 `
 
@@ -317,6 +318,12 @@ func (s *Service) Running(ctx context.Context) bool {
 
 // Apply makes the running system match the stored shares and users. It is
 // called after every change to either, and does nothing when nothing is shared.
+// Outdated reports whether the settings were written before Stevedore95 had a Recycle Bin, which shares must not show.
+func (s *Service) Outdated() bool {
+	have, err := os.ReadFile(s.conf())
+	return err == nil && !strings.Contains(string(have), "\n  veto files = ")
+}
+
 func (s *Service) Apply(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

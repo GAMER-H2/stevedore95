@@ -32,6 +32,7 @@ type Prefs struct {
 	WindowDrag   string `json:"windowDrag"` // theme (as the theme does it), frame (only an outline) or full
 	Language     string `json:"language"`   // empty follows the browser
 	Tiling       bool   `json:"tiling"`
+	KeepProgress bool   `json:"keepProgress"` // the window of copying, moving and deleting stays open when all went well
 	// Keys holds changed keyboard shortcuts by action; "" turns one off.
 	Keys map[string]string `json:"keys"`
 

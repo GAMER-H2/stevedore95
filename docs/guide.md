@@ -66,6 +66,18 @@ Admins have a terminal on the server, so only make people admins if you trust th
 
 Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore95 password NAME` sets a new one.
 
+## Files
+
+**File Explorer** and the desktop work as in Windows: drag files between windows, right-click for everything else. Files on the desktop are in a folder of the server.
+
+- <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it to restore them or to delete them for good.
+- <kbd>Shift</kbd>+<kbd>Delete</kbd> deletes them for good straight away.
+- Items in the bin are deleted for good after 30 days. Change that in Settings > Server.
+- Files in the bin still take space on their disk.
+- Admins see everything in the bin, limited users only what they deleted.
+- Network folders of other computers have no bin: the desktop asks before it deletes something for good. What other computers delete over File Sharing doesn't go to the bin either.
+- The progress window closes by itself when all went well. Settings > Desktop keeps it open.
+
 ## Disks
 
 Everything is in **My Computer**. What it needs (mergerfs, mdadm, SnapRAID) is installed when you first use it.

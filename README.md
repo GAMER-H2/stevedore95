@@ -46,7 +46,7 @@ with `sudo`. Your apps, files, disks and settings stay.
 | Feature | Description |
 | --- | --- |
 | **Apps** | A shortcut for every Docker container, a store with 35 apps and all of Docker Hub, settings for each app, and your own compose files |
-| **Files** | Browse, upload, edit, copy and preview files, with tabs and drag and drop |
+| **Files** | Browse, upload, edit, copy and preview files, with tabs, drag and drop, and a Recycle Bin |
 | **Disks** | Health, formatting, merged drives (mergerfs), RAID and SnapRAID, with a wizard |
 | **File Sharing** | Folders of the server on Windows, Mac and Linux computers, with *Instant Mount* to open one on a Mac or Linux computer at once |
 | **Backups** | To another disk or computer on a schedule, and from your other computers to the server |

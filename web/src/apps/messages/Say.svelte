@@ -85,13 +85,17 @@
   async function send() {
     if (sending || (!text.trim() && !image)) return
     sending = true
+    // The field is empty at once, so that the next message can be typed meanwhile.
+    const said = text, shown = image, at = key
+    drafts[key] = image = ''
     try {
-      const m = await post<Said>('/messages/channels/' + q(channel), { text, thread, picture: image ? image.split(',')[1] : null })
-      drafts[key] = image = ''
+      const m = await post<Said>('/messages/channels/' + q(channel), { text: said, thread, picture: shown ? shown.split(',')[1] : null })
       hints = []
       grid = false
       sent(m)
     } catch (e) {
+      drafts[at] = [said, drafts[at]].filter(Boolean).join('\n')
+      image ||= shown
       showError(e, t`Messages`)
     }
     sending = false

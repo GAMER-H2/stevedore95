@@ -54,7 +54,7 @@ func (s *Server) Handler() http.Handler {
 
 	// settings and what each user sets up
 	anyone("GET /api/settings", func(_ http.ResponseWriter, r *http.Request) (any, error) {
-		return settings{s.Store.Get().Settings, who(r).Prefs.Fill()}, nil
+		return settings{s.Store.Get().Settings.Fill(), who(r).Prefs.Fill()}, nil
 	})
 	anyone("PUT /api/settings", s.saveSettings)
 	anyone("GET /api/positions", func(_ http.ResponseWriter, r *http.Request) (any, error) { return who(r).Positions, nil })
@@ -179,6 +179,9 @@ func (s *Server) Handler() http.Handler {
 		return nil, s.Files.Upload(q.Get("dir"), q.Get("name"), r.Body)
 	})
 	anyone("POST /api/files/{op}", s.fileOp)
+	anyone("GET /api/recycle", s.recycled)
+	anyone("POST /api/recycle", s.recycle)
+	anyone("POST /api/recycle/{op}", s.recycledOp)
 	mux.HandleFunc("GET /api/files/download", s.download)
 
 	// disks, sharing and backups

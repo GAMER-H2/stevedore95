@@ -31,6 +31,7 @@ type watch struct {
 	asked   time.Time               // when health was last read
 	now     atomic.Pointer[[]alert] // for the Alerts window
 	tried   map[string]time.Time    // alerts that couldn't be sent
+	emptied time.Time               // when old items of the Recycle Bin were last deleted
 }
 
 type healthCheck struct {
@@ -50,7 +51,8 @@ type alert struct {
 // Background runs schedules and checks until ctx ends.
 func (s *Server) Background(ctx context.Context) {
 	s.recover()
-	if s.Packages.Kind() == packages.Nix { // its service for sharing is gone after a restart
+	// The service for sharing is gone after a restart with NixOS.
+	if s.Packages.Kind() == packages.Nix || s.Shares != nil && s.Shares.Outdated() {
 		go s.sharingChanged()
 	}
 	go func() {
@@ -109,6 +111,7 @@ func (s *Server) Tick(ctx context.Context) {
 	if time.Since(s.watch.asked) > 30*time.Minute {
 		s.checkHealth(ctx)
 	}
+	s.expire()
 	s.report(ctx, s.problems(ctx, time.Now()))
 }
 
