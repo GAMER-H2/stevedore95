@@ -86,6 +86,21 @@ Everything is in **My Computer**. What it needs (mergerfs, mdadm, SnapRAID) is i
 
 Open **File Sharing** in the Start menu and pick a folder. It shows how to open it on Windows, Mac and Linux. People log in with their Stevedore95 name and password, and get the folders they have on the desktop. A folder can also be open to everyone.
 
+**Instant Mount** opens a folder in the file manager of the computer you are at: right-click the folder on the desktop or in File Explorer. It works on a Mac (Finder) and on Linux (GNOME Files, Dolphin and others), and nothing has to be installed there.
+
+1. The first time, it asks for your Stevedore95 password to turn on your login for file sharing.
+2. The browser asks whether it may open the link. Allow it.
+3. The file manager asks for the same password. Let it remember it.
+
+On Linux, one command may be needed before the first time. It is shown in the window that opens. With Chrome on KDE in Debian 13, the folder also has to be opened by hand once.
+
+- The folder stays connected until you disconnect it or restart. To have it back at each login, add it to *Login Items* on a Mac, or to the bookmarks of the file manager on Linux.
+- Only you can open it, with the rights you have on the desktop. The whole server is read only this way.
+- It is listed in File Sharing, where you can stop it.
+- It uses the address in the browser, so the server has to be reachable there directly, on your network or over a VPN. An address that goes through a web proxy doesn't work.
+
+It has been tested on Debian and Arch Linux with Firefox and Chromium, but not yet on a real Mac.
+
 Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba server is running, it asks before it takes over. Never forward port 445 to the internet.
 
 ## Backups

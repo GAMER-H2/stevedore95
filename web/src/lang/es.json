@@ -1587,7 +1587,18 @@
   "Takes back what was changed in this box": "Deshace lo que se cambió en este cuadro",
   "Start with the server (all {0} containers of the app)": "Iniciar con el servidor (los {0} contenedores de la aplicación)",
   "Start with the server": "Iniciar con el servidor",
-  "#page None": "Ninguna"
+  "#page None": "Ninguna",
+  "Instant Mount": "Montaje instantáneo",
+  "{0} opens in the file manager of this computer. If the browser asks, allow it.": "{0} se abre en el gestor de archivos de este equipo. Si el navegador pregunta, permítalo.",
+  "If nothing opens": "Si no se abre nada",
+  "Run this once in a terminal of this computer, and open it again:": "Ejecute esto una vez en un terminal de este equipo y vuelva a abrirla:",
+  "Or enter {0} in the file manager once, and let it remember the password.": "O escriba una vez {0} en el gestor de archivos y deje que recuerde la contraseña.",
+  "In Finder, choose Go, then Connect to Server, and enter {0}.": "En el Finder, elija Ir, luego Conectarse al servidor, y escriba {0}.",
+  "It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.": "Permanece hasta que la expulse o reinicie. Para tenerla en cada inicio de sesión, añádala a Ítems de inicio en Ajustes del Sistema.",
+  "It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.": "Permanece hasta que la desconecte o reinicie. Para volver a encontrarla, añádala a los marcadores del gestor de archivos.",
+  "Don't show this again": "No volver a mostrar",
+  "Open again": "Volver a abrir",
+  "Only {0} (Instant Mount)": "Solo {0} (montaje instantáneo)"
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",

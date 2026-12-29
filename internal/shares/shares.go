@@ -74,6 +74,9 @@ func CheckPath(path string) error {
 // Access is what a user may do in a share: "", read or write.
 func Access(u store.User, s store.Share) string {
 	how := ""
+	if s.For != "" && s.For != u.ID {
+		return ""
+	}
 	if u.IsAdmin() {
 		how = "write"
 	}
@@ -194,6 +197,9 @@ func (s *Service) config(c store.Config) string {
 			lines = append(lines, "read only = no")
 		} else if len(writers) > 0 {
 			lines = append(lines, "write list = "+strings.Join(writers, " "))
+		}
+		if sh.For != "" {
+			lines = append(lines, "browseable = no")
 		}
 		if sh.Path == "/" {
 			lines = append(lines, "dont descend = proc,sys,dev,run")

@@ -3,7 +3,8 @@
   import { t, tr } from '../../lib/i18n'
   import Rich, { SLOT } from '../../ui/Rich.svelte'
   import { api, get, post, q } from '../../lib/api'
-  import { alert, confirm, password, showError } from '../../lib/dialogs.svelte'
+  import { alert, confirm, showError } from '../../lib/dialogs.svelte'
+  import { openShare, setLogin, system } from '../../lib/mount'
   import { macPath, winPath } from '../../lib/pc'
   import { openSettings } from '../../lib/programs'
   import { isAdmin, session } from '../../lib/session.svelte'
@@ -31,18 +32,13 @@
     if (await confirm(t`${tr(data?.taken ?? '')}\n\nTurn that one off and use Stevedore95's file sharing instead? Its settings are kept in /etc/samba, but the folders it shares can no longer be opened from other computers.`, t`File Sharing`, t`Turn It Off`, 'warning')) await act('/shares/replace')
   }
   const edit = (share?: ShareView) => open('share', { share, done: load }, share ? { title: t`${share.name} Properties` } : {})
-  async function login() {
-    const pw = await password(t`Type your Stevedore95 password. Shared folders will then accept your user name with this password.`, t`Set Up File Sharing`)
-    if (!pw) return
-    await post('/shares/password', { password: pw }).catch((e) => showError(e, t`File Sharing`))
-    await load()
-  }
+  const login = async () => void ((await setLogin()) && (await load()))
   async function remove() {
     if (!s || !(await confirm(t`Stop sharing ${s.name}?\n\nThe folder and its files stay on the server.`, t`Stop Sharing`, t`Stop Sharing`, 'warning'))) return
     await api('DELETE', '/shares/' + q(s.name)).catch(showError)
     await load()
   }
-  const kind = (x: ShareView) => (isAdmin() ? (x.guest ? x.guest === 'write' ? t`Without password (read and write)` : t`Without password (read)` : x.readOnly ? t`Read only` : t`Read and write`) : x.access === 'write' ? t`Read and write` : t`Read only`)
+  const kind = (x: ShareView) => (x.for ? t`Only ${x.users[0]?.name ?? session.user?.name} (Instant Mount)` : isAdmin() ? (x.guest ? x.guest === 'write' ? t`Without password (read and write)` : t`Without password (read)` : x.readOnly ? t`Read only` : t`Read and write`) : x.access === 'write' ? t`Read and write` : t`Read only`)
 </script>
 
 <div class="body col">
@@ -59,7 +55,7 @@
     <div class="sunken grow list-box">
       <table class="list"><thead><tr><th>{t`Name`}</th>{#if isAdmin()}<th>{t`Folder`}</th>{/if}<th>{t`Access`}</th></tr></thead><tbody>
         {#each data.shares as x (x.name)}
-          <tr class={{ sel: s?.name === x.name }} onclick={() => (picked = x.name)} ondblclick={() => isAdmin() && edit(x)}><td><Icon name="share" /> {x.name}</td>{#if isAdmin()}<td>{x.path}</td>{/if}<td>{kind(x)}</td></tr>
+          <tr class={{ sel: s?.name === x.name }} onclick={() => (picked = x.name)} ondblclick={() => isAdmin() && !x.for && edit(x)}><td><Icon name="share" /> {x.name}</td>{#if isAdmin()}<td>{x.path}</td>{/if}<td>{kind(x)}</td></tr>
         {/each}
       </tbody></table>
       {#if !data.shares.length}<p class="muted none">{isAdmin() ? t`Nothing is shared yet.` : t`No folders are shared with you.`}</p>{/if}
@@ -75,10 +71,12 @@
         </div>
       </fieldset>
     {/if}
-    {#if isAdmin()}
-      <div class="row wrap"><button onclick={() => edit()} disabled={!!data.taken && !data.running}>{t`Share a folder...`}</button><button disabled={!s} onclick={() => edit(s)}>{t`Properties...`}</button><button disabled={!s} onclick={remove}>{t`Stop sharing...`}</button>
-        <span class="grow"></span><button onclick={() => alert(t`Admins can open every shared folder. Limited users can open the ones inside folders they were given in Settings, under Accounts, with the same rights as there.`, t`File Sharing`)}>{t`Who has access?`}</button></div>
-    {/if}
+    <div class="row wrap">
+      {#if isAdmin()}<button onclick={() => edit()} disabled={!!data.taken && !data.running}>{t`Share a folder...`}</button><button disabled={!s || !!s.for} onclick={() => edit(s)}>{t`Properties...`}</button>{/if}
+      {#if isAdmin() || s?.for}<button disabled={!s} onclick={remove}>{t`Stop sharing...`}</button>{/if}
+      {#if system && s?.access}<button disabled={!data.nameOK} onclick={() => openShare(s.name, '', data!.ready).then(load)}>{t`Instant Mount`}</button>{/if}
+      {#if isAdmin()}<span class="grow"></span><button onclick={() => alert(t`Admins can open every shared folder. Limited users can open the ones inside folders they were given in Settings, under Accounts, with the same rights as there.`, t`File Sharing`)}>{t`Who has access?`}</button>{/if}
+    </div>
   {/if}
 </div>
 

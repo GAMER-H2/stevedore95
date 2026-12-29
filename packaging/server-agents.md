@@ -55,6 +55,7 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `GET /api/catalog`, `POST /api/catalog/ID` `{"name","values":{}}` | ready-made apps; `inputs` lists the values |
 | `GET /api/disks`, `/api/disks/health?device=sdX`, `/api/parity` | disks, merged drives, RAID, SnapRAID |
 | `GET /api/shares`, `/api/backups`, `/api/computers` | file sharing, backups, computers that back up to here |
+| `POST /api/shares/mount` `{"path"}` | Instant Mount: shares a folder for the user who asks only |
 | `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes ; `managers` and `command` tell how this Linux is upgraded |
 | `GET`, `PUT /api/settings` | send back the whole object you got, changed |
 | `GET /api/agents`, `POST /api/agents/threads` `{"agent","access","folder","text"}`, `GET /api/agents/threads/ID` | conversations with AI agents; `POST .../ID/send` `{"text"}` goes on with one |

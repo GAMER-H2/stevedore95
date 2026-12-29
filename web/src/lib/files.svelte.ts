@@ -6,6 +6,7 @@ import { clipboard } from './clipboard.svelte'
 import { alert, confirm, prompt, showError } from './dialogs.svelte'
 import { basename, bytes, date, join, parent } from './format'
 import { finish, follow, newTask, quiet } from './jobs.svelte'
+import { mountItem } from './mount'
 import { canBeWallpaper, kindOf, sendFile } from './media'
 import { isAdmin, session } from './session.svelte'
 import { saveSettings, server } from './state.svelte'
@@ -171,7 +172,8 @@ export function fileMenu(dir: string, list: FileEntry[], can: boolean, does: { o
     null,
     { label: t`Delete`, disabled: !can, run: () => remove(dir, list) },
     { label: t`Rename`, disabled: !one || !can, run: does.rename },
-    ...(isAdmin() && one && e.dir ? [null, { label: t`Share...`, run: () => open('share', { path: p }) }, { label: t`Back Up...`, run: () => open('backup', { source: p, name: e.name, done: () => {} }) }] : []),
+    ...(one && e.dir && (isAdmin() || mountItem(p).length) ? [null, ...mountItem(p)] : []),
+    ...(isAdmin() && one && e.dir ? [{ label: t`Share...`, run: () => open('share', { path: p }) }, { label: t`Back Up...`, run: () => open('backup', { source: p, name: e.name, done: () => {} }) }] : []),
     ...(can && one && e.dir ? agentItem(p) : []),
     { label: t`Properties`, disabled: !one, run: () => info(dir, e) },
   ]

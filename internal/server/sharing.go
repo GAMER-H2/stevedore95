@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -15,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -141,6 +143,7 @@ func (s *Server) saveShare(_ http.ResponseWriter, r *http.Request) (any, error) 
 	if err != nil {
 		return nil, err
 	}
+	in.For = ""
 	if err := s.checkShare(&in.Share); err != nil {
 		return nil, err
 	}
@@ -179,9 +182,100 @@ func (s *Server) applyShares(ctx context.Context, undo func(*store.Config)) erro
 	return nil
 }
 
+// mount is what Instant Mount asks for: a share that opens this folder for the
+// one who asks, and the way from the share to the folder.
+func (s *Server) mount(_ http.ResponseWriter, r *http.Request) (any, error) {
+	in, err := body[struct{ Path string }](r)
+	if err != nil {
+		return nil, err
+	}
+	me := who(r)
+	if err := allow(me, in.Path, read); err != nil {
+		return nil, err
+	}
+	if !shares.LoginOK(me.Name) {
+		return nil, bad("your user name has characters that don't work for file sharing; ask an admin to change it")
+	}
+	new := store.Share{Name: "x", Path: in.Path}
+	if err := s.checkShare(&new); err != nil {
+		return nil, err
+	}
+	real := new.Path
+	if !me.IsAdmin() {
+		// The folder they were given, because they could put a link in the place of one inside it.
+		if new.Path = given(me, real); new.Path == "" {
+			return nil, errNoAccess
+		}
+	}
+	new.For, new.ReadOnly = me.ID, new.Path == "/"
+	before := s.Store.Get().Shares
+	if i := slices.IndexFunc(before, func(x store.Share) bool { return x.Path == new.Path && shares.Access(*me, x) != "" }); i >= 0 {
+		new = before[i]
+	} else {
+		if shares.Access(*me, new) == "" {
+			return nil, errNoAccess
+		}
+		err := s.Store.Update(func(c *store.Config) error {
+			new.Name = freeShare(c, new.Path)
+			c.Shares = append(c.Shares, new)
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err := s.applyShares(r.Context(), func(c *store.Config) { c.Shares = before }); err != nil {
+			return nil, err
+		}
+	}
+	rest, err := filepath.Rel(new.Path, real)
+	return map[string]any{"share": new.Name, "rest": strings.TrimPrefix(rest, "."), "ready": s.Shares.Ready(r.Context())[strings.ToLower(me.ID)]}, err
+}
+
+// given is the folder of a limited user that holds this path: one they may
+// write to if there is any, and the outermost of those.
+func given(u *store.User, real string) string {
+	best := store.Folder{}
+	for _, f := range u.Folders {
+		if disks.Under(real, f.Path) && (best.Path == "" || f.Write && !best.Write || f.Write == best.Write && len(f.Path) < len(best.Path)) {
+			best = f
+		}
+	}
+	return best.Path
+}
+
+var notShare = regexp.MustCompile(`[^\p{L}\p{N}_ .-]+`)
+
+// freeShare makes the name of a share from its folder, or from the server for all of it.
+func freeShare(c *store.Config, path string) string {
+	base := filepath.Base(path)
+	if path == "/" {
+		base = c.Settings.ServerName
+	}
+	base = strings.Trim(notShare.ReplaceAllString(base, " "), " .-")
+	if r := []rune(base); len(r) > 34 {
+		base = strings.TrimRight(string(r[:34]), " .-")
+	}
+	if base == "" || strings.HasPrefix(strings.ToLower(base), "backup-") || shares.CheckName(base) != nil {
+		base = "Folder"
+	}
+	name := base
+	for n := 2; slices.ContainsFunc(c.Shares, func(x store.Share) bool { return strings.EqualFold(x.Name, name) }); n++ {
+		name = fmt.Sprintf("%s %d", base, n)
+	}
+	return name
+}
+
+// deleteShare stops sharing a folder. Limited users can do that with their own.
 func (s *Server) deleteShare(_ http.ResponseWriter, r *http.Request) (any, error) {
+	me := who(r)
 	err := s.Store.Update(func(c *store.Config) error {
-		c.Shares = slices.DeleteFunc(c.Shares, func(x store.Share) bool { return x.Name == r.PathValue("name") })
+		i := slices.IndexFunc(c.Shares, func(x store.Share) bool { return x.Name == r.PathValue("name") })
+		if !me.IsAdmin() && (i < 0 || c.Shares[i].For != me.ID) {
+			return forbidden("only admins can do that")
+		}
+		if i >= 0 {
+			c.Shares = slices.Delete(c.Shares, i, i+1)
+		}
 		return nil
 	})
 	if err != nil {

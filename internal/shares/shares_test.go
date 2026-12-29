@@ -23,6 +23,7 @@ func TestAccessFollowsFolders(t *testing.T) {
 	}{
 		{admin, store.Share{Path: "/"}, "write"},
 		{admin, store.Share{Path: "/", ReadOnly: true}, "read"},
+		{admin, store.Share{Path: "/srv", For: "someone"}, ""},
 		{kid, store.Share{Path: "/"}, ""},
 		{kid, store.Share{Path: "/mnt"}, ""},
 		{kid, store.Share{Path: "/mnt/media"}, "read"},

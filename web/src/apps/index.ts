@@ -28,6 +28,7 @@ import Viewer from './programs/Viewer.svelte'
 import ViewerWindow from './programs/ViewerWindow.svelte'
 import Account from './settings/Account.svelte'
 import Settings from './settings/Settings.svelte'
+import Instant from './sharing/Instant.svelte'
 import Share from './sharing/Share.svelte'
 import Sharing from './sharing/Sharing.svelte'
 import Browser from './store/Browser.svelte'
@@ -58,6 +59,7 @@ export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   mines: Mines,
   folder: FolderPicker,
   sharing: Sharing,
+  instant: Instant,
   share: Share,
   backups: Backups,
   backup: Backup,

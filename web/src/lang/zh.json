@@ -1587,7 +1587,18 @@
   "Takes back what was changed in this box": "撤消此框中所做的更改",
   "Start with the server (all {0} containers of the app)": "随服务器启动（应用的全部 {0} 个容器）",
   "Start with the server": "随服务器启动",
-  "#page None": "无"
+  "#page None": "无",
+  "Instant Mount": "即时挂载",
+  "{0} opens in the file manager of this computer. If the browser asks, allow it.": "{0} 将在此计算机的文件管理器中打开。如果浏览器询问，请允许。",
+  "If nothing opens": "如果没有打开",
+  "Run this once in a terminal of this computer, and open it again:": "在此计算机的终端中运行一次以下命令，然后重新打开：",
+  "Or enter {0} in the file manager once, and let it remember the password.": "或在文件管理器中输入一次 {0}，并让它记住密码。",
+  "In Finder, choose Go, then Connect to Server, and enter {0}.": "在“访达”中选择“前往”，然后选择“连接服务器”，并输入 {0}。",
+  "It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.": "它会保留到您将其推出或重新启动为止。要在每次登录时重新连接，请在“系统设置”中将其添加到“登录项”。",
+  "It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.": "它会保留到您断开连接或重新启动为止。要再次找到它，请将其添加到文件管理器的书签中。",
+  "Don't show this again": "不再显示",
+  "Open again": "重新打开",
+  "Only {0} (Instant Mount)": "仅 {0}（即时挂载）"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",

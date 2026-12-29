@@ -173,6 +173,7 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 			delete(times, id)
 		}
 		c.EndSessions(id)
+		c.Shares = slices.DeleteFunc(c.Shares, func(x store.Share) bool { return x.For == id })
 		c.Users = slices.DeleteFunc(c.Users, func(x store.User) bool { return x.ID == id })
 		return nil
 	})

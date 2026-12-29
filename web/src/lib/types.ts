@@ -113,7 +113,7 @@ export interface Run { started: string; finished: string; status: '' | 'running'
 export interface ParityDisk { name: string; path: string; was?: string }
 export interface Parity { data: ParityDisk[]; parity: ParityDisk[]; schedule: Schedule; maxGone: number; scrub: boolean; sync: Run; scrubbed: Run; success: string; damaged: boolean }
 export interface Changes { added: number; removed: number; updated: number; moved: number; copied: number; restored: number }
-export interface Share { name: string; path: string; readOnly: boolean; guest: '' | 'read' | 'write' }
+export interface Share { name: string; path: string; readOnly: boolean; guest: '' | 'read' | 'write'; for?: string }
 export interface ShareView extends Share { access: string; users: { name: string; access: string; ready: boolean }[] }
 export interface Sharing { shares: ShareView[]; ready: boolean; nameOK: boolean; installed?: boolean; running?: boolean; taken?: string; blocked?: boolean }
 export interface Pc {

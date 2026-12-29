@@ -64,6 +64,48 @@ func TestShares(t *testing.T) {
 	}
 }
 
+func TestInstantMount(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	dir := c.host.Root + "/srv/media"
+	for _, d := range []string{"films/new ones", "private"} {
+		if err := os.MkdirAll(filepath.Join(dir, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.add("Kid", store.Limited, obj{"folders": []obj{{"path": dir + "/films", "write": true}}})
+	kid := c.as("Kid", "pw")
+	mount := func(w *client, path, share, rest string) {
+		t.Helper()
+		if code, out := w.call("POST", "/api/shares/mount", obj{"path": path}); code != 200 || out["share"] != share || out["rest"] != rest {
+			t.Error(path, code, out)
+		}
+	}
+	mount(c, dir+"/films/new ones", "new ones", "")
+	mount(c, dir+"/films/new ones", "new ones", "")
+	mount(c, "/", "test", "")
+	mount(kid, dir+"/films/new ones", "films", "new ones")
+	mount(kid, dir+"/films", "films", "")
+	mount(c, dir+"/films", "films 2", "")
+	kid.want(403, "POST", "/api/shares/mount", obj{"path": dir + "/private"})
+	kid.want(403, "POST", "/api/shares/mount", obj{"path": "/"})
+	list := c.store.Get().Shares
+	if len(list) != 4 || !list[1].ReadOnly || list[0].ReadOnly {
+		t.Fatal(list)
+	}
+	if _, few := kid.call("GET", "/api/shares", nil); len(few["shares"].([]any)) != 1 {
+		t.Error("a limited user sees", few)
+	}
+	kid.want(403, "DELETE", "/api/shares/films 2", nil)
+	kid.want(200, "DELETE", "/api/shares/films", nil)
+	mount(kid, dir+"/films", "films", "")
+	conf := c.store.Get()
+	c.want(200, "DELETE", "/api/users/"+conf.UserNamed("Kid").ID, nil)
+	if n := len(c.store.Get().Shares); n != 3 {
+		t.Error("the shares of a deleted user stay", n)
+	}
+}
+
 func TestBackupRuns(t *testing.T) {
 	t.Parallel()
 	c := setup(t).login()

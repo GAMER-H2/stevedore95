@@ -1587,7 +1587,18 @@
   "Takes back what was changed in this box": "この枠の中の変更を元に戻します",
   "Start with the server (all {0} containers of the app)": "サーバーと一緒に起動する (アプリの {0} 個のコンテナすべて)",
   "Start with the server": "サーバーと一緒に起動する",
-  "#page None": "なし"
+  "#page None": "なし",
+  "Instant Mount": "インスタント マウント",
+  "{0} opens in the file manager of this computer. If the browser asks, allow it.": "{0} がこのコンピュータのファイルマネージャで開きます。ブラウザに確認されたら、許可してください。",
+  "If nothing opens": "何も開かない場合",
+  "Run this once in a terminal of this computer, and open it again:": "このコンピュータのターミナルで一度だけ次を実行し、もう一度開いてください:",
+  "Or enter {0} in the file manager once, and let it remember the password.": "または、ファイルマネージャに一度 {0} と入力し、パスワードを保存してください。",
+  "In Finder, choose Go, then Connect to Server, and enter {0}.": "Finder で「移動」、「サーバへ接続」の順に選び、{0} と入力してください。",
+  "It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.": "取り出すか再起動するまで残ります。ログインのたびに開くには、「システム設定」の「ログイン項目」に追加してください。",
+  "It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.": "切断するか再起動するまで残ります。後で見つけやすいように、ファイルマネージャのブックマークに追加してください。",
+  "Don't show this again": "次回から表示しない",
+  "Open again": "もう一度開く",
+  "Only {0} (Instant Mount)": "{0} のみ (インスタント マウント)"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",

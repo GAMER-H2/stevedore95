@@ -1587,7 +1587,18 @@
   "Takes back what was changed in this box": "Annule ce qui a été modifié dans ce cadre",
   "Start with the server (all {0} containers of the app)": "Démarrer avec le serveur (les {0} conteneurs de l'application)",
   "Start with the server": "Démarrer avec le serveur",
-  "#page None": "Aucune"
+  "#page None": "Aucune",
+  "Instant Mount": "Montage instantané",
+  "{0} opens in the file manager of this computer. If the browser asks, allow it.": "{0} s'ouvre dans le gestionnaire de fichiers de cet ordinateur. Si le navigateur le demande, autorisez-le.",
+  "If nothing opens": "Si rien ne s'ouvre",
+  "Run this once in a terminal of this computer, and open it again:": "Exécutez ceci une fois dans un terminal de cet ordinateur, puis ouvrez-le à nouveau :",
+  "Or enter {0} in the file manager once, and let it remember the password.": "Ou entrez une fois {0} dans le gestionnaire de fichiers et laissez-le mémoriser le mot de passe.",
+  "In Finder, choose Go, then Connect to Server, and enter {0}.": "Dans le Finder, choisissez Aller, puis Se connecter au serveur, et entrez {0}.",
+  "It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.": "Il reste jusqu'à ce que vous l'éjectiez ou redémarriez. Pour le retrouver à chaque ouverture de session, ajoutez-le aux éléments d'ouverture dans Réglages Système.",
+  "It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.": "Il reste jusqu'à ce que vous le déconnectiez ou redémarriez. Pour le retrouver, ajoutez-le aux signets du gestionnaire de fichiers.",
+  "Don't show this again": "Ne plus afficher",
+  "Open again": "Ouvrir à nouveau",
+  "Only {0} (Instant Mount)": "Seulement {0} (montage instantané)"
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",

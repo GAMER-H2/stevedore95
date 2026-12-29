@@ -1587,7 +1587,18 @@
   "Takes back what was changed in this box": "이 상자에서 변경한 내용을 되돌립니다",
   "Start with the server (all {0} containers of the app)": "서버와 함께 시작(앱의 컨테이너 {0}개 모두)",
   "Start with the server": "서버와 함께 시작",
-  "#page None": "없음"
+  "#page None": "없음",
+  "Instant Mount": "즉시 마운트",
+  "{0} opens in the file manager of this computer. If the browser asks, allow it.": "{0}이(가) 이 컴퓨터의 파일 관리자에서 열립니다. 브라우저가 물으면 허용하세요.",
+  "If nothing opens": "아무것도 열리지 않으면",
+  "Run this once in a terminal of this computer, and open it again:": "이 컴퓨터의 터미널에서 다음을 한 번 실행한 후 다시 여세요:",
+  "Or enter {0} in the file manager once, and let it remember the password.": "또는 파일 관리자에 {0}을(를) 한 번 입력하고 암호를 저장하세요.",
+  "In Finder, choose Go, then Connect to Server, and enter {0}.": "Finder에서 이동, 서버에 연결을 차례로 선택하고 {0}을(를) 입력하세요.",
+  "It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.": "추출하거나 재시동할 때까지 유지됩니다. 로그인할 때마다 다시 연결하려면 시스템 설정의 로그인 항목에 추가하세요.",
+  "It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.": "연결을 끊거나 다시 시작할 때까지 유지됩니다. 나중에 다시 찾으려면 파일 관리자의 책갈피에 추가하세요.",
+  "Don't show this again": "다시 표시하지 않음",
+  "Open again": "다시 열기",
+  "Only {0} (Instant Mount)": "{0}만(즉시 마운트)"
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",

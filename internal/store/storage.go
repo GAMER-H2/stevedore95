@@ -11,6 +11,8 @@ type Share struct {
 	Path     string `json:"path"`
 	ReadOnly bool   `json:"readOnly"`
 	Guest    string `json:"guest"` // "", read or write: what works without a password
+	// For is the user who made it with Instant Mount. Nobody else can open it.
+	For string `json:"for,omitempty"`
 }
 
 // Computer is a machine that backs itself up to a private space on this server.

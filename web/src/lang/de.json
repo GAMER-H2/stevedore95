@@ -1587,7 +1587,18 @@
   "Takes back what was changed in this box": "Nimmt zurück, was in diesem Feld geändert wurde",
   "Start with the server (all {0} containers of the app)": "Mit dem Server starten (alle {0} Container der App)",
   "Start with the server": "Mit dem Server starten",
-  "#page None": "Keine"
+  "#page None": "Keine",
+  "Instant Mount": "Sofort einbinden",
+  "{0} opens in the file manager of this computer. If the browser asks, allow it.": "{0} wird im Dateimanager dieses Computers geöffnet. Falls der Browser fragt, erlauben Sie es.",
+  "If nothing opens": "Falls sich nichts öffnet",
+  "Run this once in a terminal of this computer, and open it again:": "Führen Sie dies einmal in einem Terminal dieses Computers aus und öffnen Sie es erneut:",
+  "Or enter {0} in the file manager once, and let it remember the password.": "Oder geben Sie einmal {0} im Dateimanager ein und lassen Sie ihn das Kennwort speichern.",
+  "In Finder, choose Go, then Connect to Server, and enter {0}.": "Wählen Sie im Finder „Gehe zu“, dann „Mit Server verbinden“, und geben Sie {0} ein.",
+  "It stays until you eject it or restart. To have it back at each login, add it to Login Items in System Settings.": "Es bleibt, bis Sie es auswerfen oder neu starten. Damit es bei jeder Anmeldung wieder da ist, fügen Sie es in den Systemeinstellungen zu den Anmeldeobjekten hinzu.",
+  "It stays until you disconnect it or restart. To find it again, add it to the bookmarks of the file manager.": "Es bleibt, bis Sie es trennen oder neu starten. Um es wiederzufinden, fügen Sie es zu den Lesezeichen des Dateimanagers hinzu.",
+  "Don't show this again": "Nicht mehr anzeigen",
+  "Open again": "Erneut öffnen",
+  "Only {0} (Instant Mount)": "Nur {0} (Sofort einbinden)"
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",

@@ -174,7 +174,8 @@ func (s *Server) Handler() http.Handler {
 
 	anyone("GET /api/shares", s.shares)
 	api("PUT /api/shares", s.saveShare)
-	api("DELETE /api/shares/{name}", s.deleteShare)
+	anyone("DELETE /api/shares/{name}", s.deleteShare)
+	anyone("POST /api/shares/mount", s.mount)
 	anyone("POST /api/shares/password", s.sharePassword)
 	api("POST /api/shares/{op}", s.shareOp)
 
