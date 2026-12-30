@@ -3,12 +3,17 @@
 package server
 
 import (
+	"cmp"
+	"compress/gzip"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
+	"mime"
 	"net/http"
+	"path"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -157,6 +162,31 @@ func headers(next http.Handler) http.Handler {
 
 func (s *Server) static() http.Handler {
 	fileServer := http.FileServerFS(s.Assets)
+	// Most files are only there compressed, which nearly every browser can read.
+	packed := func(w http.ResponseWriter, r *http.Request) bool {
+		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
+		if name == "" {
+			name = "index.html"
+		}
+		f, err := s.Assets.Open(name + ".gz")
+		if err != nil {
+			return false
+		}
+		defer f.Close()
+		h := w.Header()
+		h.Set("Content-Type", cmp.Or(mime.TypeByExtension(path.Ext(name)), "application/octet-stream"))
+		h.Set("Vary", "Accept-Encoding")
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			h.Set("Content-Encoding", "gzip")
+			if st, err := f.Stat(); err == nil {
+				h.Set("Content-Length", strconv.FormatInt(st.Size(), 10))
+			}
+			io.Copy(w, f)
+		} else if z, err := gzip.NewReader(f); err == nil {
+			io.Copy(w, z)
+		}
+		return true
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/assets/") { // names contain a content hash
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
@@ -164,7 +194,9 @@ func (s *Server) static() http.Handler {
 		} else {
 			w.Header().Set("Cache-Control", "no-cache")
 		}
-		fileServer.ServeHTTP(w, r)
+		if !packed(w, r) {
+			fileServer.ServeHTTP(w, r)
+		}
 	})
 }
 

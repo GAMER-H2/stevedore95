@@ -2,7 +2,7 @@
   // A small "Open" dialog for choosing one file on the server, or, with folder, a file or a whole folder. With any, it can be an empty one.
   import { t } from '../../lib/i18n'
   import { get, q } from '../../lib/api'
-  import { basename, bytes, join, parent } from '../../lib/format'
+  import { basename, byName, bytes, join, parent } from '../../lib/format'
   import { iconOf } from '../../lib/kinds'
   import { isAdmin, session } from '../../lib/session.svelte'
   import { opens } from '../../lib/touch'
@@ -29,7 +29,7 @@
     get<Listing>('/files?path=' + q(p)).then((l) => {
       if (!live) return
       files = l.entries.filter((e) => !e.name.startsWith('.') && (e.dir || ok(e.name)))
-        .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }))
+        .sort((a, b) => Number(b.dir) - Number(a.dir) || byName(a.name, b.name))
       if (!shared) localStorage.setItem(KEY, p)
     }, (e) => {
       if (!live) return

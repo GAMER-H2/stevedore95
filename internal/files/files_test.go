@@ -86,6 +86,20 @@ func TestTextConflict(t *testing.T) {
 	if _, err := b.WriteText(doc); err != nil {
 		t.Fatal(err)
 	}
+	os.Link(dir+"/a.txt", dir+"/same.txt")
+	if doc, err = b.ReadText(dir + "/a.txt"); err != nil {
+		t.Fatal(err)
+	}
+	doc.Content = "in"
+	if _, err := b.WriteText(doc); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(dir + "/same.txt"); string(raw) != "in" {
+		t.Fatalf("the other link to the file has %q", raw)
+	}
+	if left, _ := filepath.Glob(dir + "/.sav*"); len(left) > 0 {
+		t.Fatal(left)
+	}
 	stale.Content = "lost update"
 	if _, err := b.WriteText(stale); err == nil {
 		t.Fatal("overwrote a newer version")

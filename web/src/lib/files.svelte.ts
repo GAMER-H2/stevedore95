@@ -3,7 +3,7 @@ import { t, tr } from './i18n'
 import { get, post, q } from './api'
 import { clipboard } from './clipboard.svelte'
 import { confirm, prompt, showError } from './dialogs.svelte'
-import { basename, join, parent } from './format'
+import { basename, byName, join, parent } from './format'
 import { brief, finish, follow, newTask, watch, type Task } from './jobs.svelte'
 import { sendFile } from './media'
 import { BIN, bin, binIcon, binName, loadBin } from './recycle.svelte'
@@ -28,7 +28,7 @@ export async function loadDesk() {
 }
 
 const sorted = (list: FileEntry[]) =>
-  list.sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })))
+  list.sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : byName(a.name, b.name)))
 
 /** Counts changes, so that every window showing one of the folders loads it again. */
 export const changes = $state({ n: 0, dirs: [] as string[] })

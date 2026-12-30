@@ -18,7 +18,7 @@
   import { BIN, bin, binIcon, binName, loadBin } from '../../lib/recycle.svelte'
   import { mountItem } from '../../lib/mount.svelte'
   import { agentItem } from '../../lib/agents'
-  import { basename, bytes, date, join, parent } from '../../lib/format'
+  import { basename, byName, bytes, date, join, parent } from '../../lib/format'
   import { isAdmin, session } from '../../lib/session.svelte'
   import { server } from '../../lib/state.svelte'
   import type { FileEntry, Listing, Overview } from '../../lib/types'
@@ -41,11 +41,12 @@
   // svelte-ignore state_referenced_locally
   let address = $state(path === BIN ? binName : path)
   let pane = $state<HTMLElement>()
-  let list = $state<Listing | null>(null)
+  let list = $state.raw<Listing | null>(null)
   let error = $state('')
   let back = $state<Place[]>([])
   let forward = $state<Place[]>([])
-  let selected = $state<string[]>([])
+  let selected = $state.raw<string[]>([])
+  const marked = $derived(new Set(selected)), cutting = $derived(new Set(clipboard.cut ? clipboard.paths : []))
   let anchor = ''
   let hidden = $state(false)
   let view = $state<'icons' | 'details'>((localStorage.getItem('s95-view') as 'icons') ?? 'icons')
@@ -65,16 +66,16 @@
       .sort((a, b) => {
         if (a.dir !== b.dir) return a.dir ? -1 : 1
         const c = sort.by === 'size' ? a.size - b.size : sort.by === 'modTime' ? a.modTime.localeCompare(b.modTime) : 0
-        return (c || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })) * (sort.desc ? -1 : 1)
+        return (c || byName(a.name, b.name)) * (sort.desc ? -1 : 1)
       }),
   )
-  const chosen = $derived(entries.filter((e) => selected.includes(e.name)))
+  const chosen = $derived(entries.filter((e) => marked.has(e.name)))
   const paths = $derived(chosen.map((e) => join(path, e.name)))
   const atHome = $derived(path === HOME)
   const atBin = $derived(path === BIN)
   /** Not one of the other places. */
   const real = $derived(!atHome && !atBin)
-  const deleted = $derived(atBin ? bin.items.filter((x) => selected.includes(x.id)) : [])
+  const deleted = $derived(atBin ? bin.items.filter((x) => marked.has(x.id)) : [])
   const days = $derived(server.settings?.recycleDays ?? -1)
   const shared = $derived(isAdmin() ? [] : (session.user?.folders ?? []))
   const canWrite = $derived(real && writable(path))
@@ -188,8 +189,8 @@
   })
 
   function click(e: MouseEvent, name: string) {
-    if (e.shiftKey && anchor) {
-      const names = entries.map((x) => x.name)
+    const names = e.shiftKey ? entries.map((x) => x.name) : []
+    if (names.includes(anchor)) {
       const [a, b] = [names.indexOf(anchor), names.indexOf(name)].sort((x, y) => x - y)
       selected = names.slice(a, b! + 1)
       return
@@ -312,7 +313,7 @@
       {:else if view === 'icons'}
         <div class="grid">
           {#each entries as e (e.name)}
-            <button class={['entry', { sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }]} title={titleOf(e)} data-name={e.name} data-drop={folderIn(path, e)} onpointerdown={(ev) => grab(ev, e)}
+            <button class={['entry', { sel: marked.has(e.name), cut: cutting.has(join(path, e.name)) }]} title={titleOf(e)} data-name={e.name} data-drop={folderIn(path, e)} onpointerdown={(ev) => grab(ev, e)}
               {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(folderIn(path, e) ? middle(folderIn(path, e)!) : {})}>
               <span class="pic"><Icon name={iconOf(e)} size={32} />{#if e.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}</span><span class="name">{titleOf(e)}</span>
             </button>
@@ -326,7 +327,7 @@
             {/each}<th>{t`Owner`}</th><th>{t`Permissions`}</th></tr></thead>
           <tbody>
             {#each entries as e (e.name)}
-              <tr class={{ sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }} data-name={e.name} data-drop={folderIn(path, e)} onpointerdown={(ev) => grab(ev, e)}
+              <tr class={{ sel: marked.has(e.name), cut: cutting.has(join(path, e.name)) }} data-name={e.name} data-drop={folderIn(path, e)} onpointerdown={(ev) => grab(ev, e)}
                 {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(folderIn(path, e) ? middle(folderIn(path, e)!) : {})}>
                 <td><Icon name={iconOf(e)} /> {titleOf(e)}</td><td class="num">{e.dir ? '' : bytes(e.size)}</td><td>{date(e.modTime)}</td><td>{e.owner}</td><td>{e.mode}</td>
               </tr>

@@ -11,6 +11,7 @@
   import { showMenu } from '../../ui/menu.svelte'
   let { selected = $bindable(), chosen }: { /** IDs. */ selected: string[]; chosen: Recycled[] } = $props()
   let anchor = ''
+  const marked = $derived(new Set(selected))
 
   function click(e: MouseEvent, id: string) {
     const all = bin.items.map((x) => x.id)
@@ -37,7 +38,7 @@
     <thead><tr><th>{t`Name`}</th><th>{t`Original location`}</th><th>{t`Date deleted`}</th><th>{t`Size`}</th></tr></thead>
     <tbody>
       {#each bin.items as x (x.id)}
-        <tr class={{ sel: selected.includes(x.id) }} data-name={x.id} onclick={(e) => click(e, x.id)} oncontextmenu={(e) => menu(e, x)}>
+        <tr class={{ sel: marked.has(x.id) }} data-name={x.id} onclick={(e) => click(e, x.id)} oncontextmenu={(e) => menu(e, x)}>
           <td><Icon name={iconOf({ name: basename(x.path), dir: x.dir } as FileEntry)} /> {basename(x.path)}</td><td>{parent(x.path)}</td><td>{date(x.time)}</td><td class="num">{x.dir ? '' : bytes(x.size)}</td>
         </tr>
       {/each}

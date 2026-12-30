@@ -1,5 +1,6 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
 import { scaling, scalingMarkup } from './scale-css'
 
@@ -15,8 +16,24 @@ const pdfFiles: Plugin = {
   },
 }
 
+// The program holds and sends these compressed. What gets hardly any smaller stays as it is.
+const packed: Plugin = {
+  name: 'packed',
+  apply: 'build',
+  closeBundle() {
+    for (const f of readdirSync('dist', { recursive: true, withFileTypes: true })) {
+      const path = `${f.parentPath}/${f.name}`
+      if (!f.isFile() || f.name.endsWith('.gz')) continue
+      const raw = readFileSync(path), small = gzipSync(raw, { level: 9 })
+      if (small.length > raw.length * 0.9) continue
+      writeFileSync(path + '.gz', small)
+      rmSync(path)
+    }
+  },
+}
+
 export default defineConfig({
-  plugins: [scaling, svelte({ preprocess: [scalingMarkup] }), pdfFiles],
+  plugins: [scaling, svelte({ preprocess: [scalingMarkup] }), pdfFiles, packed],
   define: { __PDF_FILES__: JSON.stringify('/' + PDF) },
   build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
   server: { proxy: { '/api': { target: 'http://127.0.0.1:9595', ws: true } } },

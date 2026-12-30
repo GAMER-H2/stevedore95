@@ -9,11 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"unicode/utf16"
 	"unicode/utf8"
-
-	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
 const (
@@ -277,7 +274,7 @@ func (b *Browser) WriteText(t Text) (Text, error) {
 		path = real // save through links instead of replacing them
 	}
 	st, err := os.Stat(path)
-	if errors.Is(err, fs.ErrNotExist) && t.Version == "" {
+	if errors.Is(err, fs.ErrNotExist) { // a new one, or it was deleted while it was open
 		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o664)
 		if err != nil {
 			return t, err
@@ -298,11 +295,34 @@ func (b *Browser) WriteText(t Text) (Text, error) {
 	if t.Version != version(st) {
 		return t, errors.New("this file was changed by something else since you opened it")
 	}
-	if err := store.WriteFile(path, raw, st.Mode().Perm()); err != nil {
+	if err := overwrite(path, raw); err != nil {
 		return t, err
 	}
-	if s, ok := st.Sys().(*syscall.Stat_t); ok && os.Geteuid() == 0 {
-		os.Chown(path, int(s.Uid), int(s.Gid))
-	}
 	return b.ReadText(path)
+}
+
+// overwrite changes what is in a file, but not the file itself: a container that has it mounted sees the change, and
+// other links to it stay links to it. Until all is written, there is a copy next to it.
+func overwrite(path string, raw []byte) error {
+	copy, err := os.CreateTemp(filepath.Dir(path), ".saving-*")
+	if err != nil {
+		return err
+	}
+	safe := copy.Name()
+	_, err = copy.Write(raw)
+	if err = errors.Join(err, copy.Sync(), copy.Close()); err != nil {
+		return errors.Join(err, os.Remove(safe))
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		return errors.Join(err, os.Remove(safe))
+	}
+	_, err = f.Write(raw)
+	if err == nil {
+		err = f.Truncate(int64(len(raw)))
+	}
+	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
+		return fmt.Errorf("%w; what you wrote is in %s", err, safe)
+	}
+	return os.Remove(safe)
 }

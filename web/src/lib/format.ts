@@ -99,3 +99,6 @@ export function layout(ids: string[], saved: Record<string, Cell>, cols: number,
   }
   return out
 }
+
+/** The order of names, with 2 before 10. */
+export const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare

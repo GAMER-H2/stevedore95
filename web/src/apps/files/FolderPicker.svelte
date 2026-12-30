@@ -4,7 +4,7 @@
   import { get, post, q } from '../../lib/api'
   import { prompt, showError } from '../../lib/dialogs.svelte'
   import { inside } from '../../lib/files.svelte'
-  import { basename, join, parent } from '../../lib/format'
+  import { basename, byName, join, parent } from '../../lib/format'
   import { isAdmin, session } from '../../lib/session.svelte'
   import type { Listing } from '../../lib/types'
   import { close, type Win } from '../../lib/windows/wm.svelte'
@@ -27,7 +27,7 @@
     error = ''
     if (!p) return
     get<Listing>('/files?path=' + q(p)).then((l) => {
-      if (live) folders = l.entries.filter((e) => e.dir && !e.name.startsWith('.')).map((e) => e.name).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+      if (live) folders = l.entries.filter((e) => e.dir && !e.name.startsWith('.')).map((e) => e.name).sort(byName)
     }, (e) => {
       if (!live) return
       if (p !== '/' && !shared && !tries++) path = parent(p) // a folder that doesn't exist yet was typed before
