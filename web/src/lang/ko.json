@@ -2389,6 +2389,7 @@
   "\"opens\" has too many endings": "\"opens\"에 확장자가 너무 많습니다",
   "\"opens\" must be a list of endings in lower case without a dot, such as [\"png\", \"jpg\"], or [\"*\"]": "\"opens\"는 [\"png\", \"jpg\"]처럼 점 없는 소문자 확장자 목록이거나 [\"*\"]여야 합니다",
   "too many kinds of files with a program of their own": "전용 프로그램이 지정된 파일 종류가 너무 많습니다",
-  "that ending of files is too long": "그 파일 확장자는 너무 깁니다"
+  "that ending of files is too long": "그 파일 확장자는 너무 깁니다",
+  "{0}; what you wrote is in {1}": "{0}; 작성한 내용은 {1}에 있습니다"
  }
 }

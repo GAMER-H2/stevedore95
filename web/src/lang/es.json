@@ -2389,6 +2389,7 @@
   "\"opens\" has too many endings": "\"opens\" tiene demasiadas extensiones",
   "\"opens\" must be a list of endings in lower case without a dot, such as [\"png\", \"jpg\"], or [\"*\"]": "\"opens\" debe ser una lista de extensiones en minúsculas y sin punto, como [\"png\", \"jpg\"], o [\"*\"]",
   "too many kinds of files with a program of their own": "Demasiados tipos de archivo con programa propio",
-  "that ending of files is too long": "Esa extensión de archivo es demasiado larga"
+  "that ending of files is too long": "Esa extensión de archivo es demasiado larga",
+  "{0}; what you wrote is in {1}": "{0}; lo que escribió está en {1}"
  }
 }

@@ -2389,6 +2389,7 @@
   "\"opens\" has too many endings": "\"opens\" の拡張子が多すぎます",
   "\"opens\" must be a list of endings in lower case without a dot, such as [\"png\", \"jpg\"], or [\"*\"]": "\"opens\" は、[\"png\", \"jpg\"] のようにドットなしの小文字の拡張子のリスト、または [\"*\"] にしてください",
   "too many kinds of files with a program of their own": "専用のプログラムを決めたファイルの種類が多すぎます",
-  "that ending of files is too long": "その拡張子は長すぎます"
+  "that ending of files is too long": "その拡張子は長すぎます",
+  "{0}; what you wrote is in {1}": "{0}。入力した内容は {1} にあります"
  }
 }
