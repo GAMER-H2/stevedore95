@@ -20,6 +20,7 @@ const newer = p(K, 'M23 11l9 10v2h-4v9H18v-9h-4v-2z') + p(E, 'M23 14l7 8h-4v8h-6
 const art = {
   computer: p(K, 'M5 3h22v17H5zM2 21h28v7H2z') + p(G, 'M6 4h20v15H6zM3 22h26v5H3z') + p(W, 'M6 4h20v1H6zM6 4h1v15H6zM3 22h26v1H3z') + p(D, 'M8 6h16v11H8z') + p(T, 'M9 7h14v9H9z') + p(K, 'M18 24h9v1h-9z') + p(E, 'M5 24h2v1H5z'),
   folder,
+  archive: folder + p(K, 'M19 8h6v10h1v7h-8v-7h1z') + p(G, 'M20 8h4v10h-4zM19 19h6v5h-6z') + p(K, 'M20 9h2v1h-2zM22 11h2v1h-2zM20 13h2v1h-2zM22 15h2v1h-2zM21 20h2v3h-2z') + p(W, 'M19 19h6v1h-6z'),
   bin: basket,
   binFull: papers + basket,
   desktop: p(K, 'M3 5h26v22H3z') + p(T, 'M4 6h24v17H4z') + p(G, 'M4 23h24v3H4z') + p(W, 'M4 23h24v1H4zM7 8h4v4H7zM7 15h4v4H7z') + p(N, 'M8 9h2v2H8z') + p(Y, 'M8 16h2v2H8z') + p(D, 'M5 25h6v1H5zM22 25h5v1h-5z') + p(K, 'M12 24h1v2h-1zM21 24h1v2h-1z'),

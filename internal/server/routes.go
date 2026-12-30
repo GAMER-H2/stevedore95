@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/files"
@@ -138,14 +139,19 @@ func (s *Server) Handler() http.Handler {
 
 	api("GET /api/jobs", func(http.ResponseWriter, *http.Request) (any, error) { return s.Jobs.List(), nil })
 	anyone("GET /api/jobs/{id}", s.job)
-	api("POST /api/jobs/{id}/stop", func(_ http.ResponseWriter, r *http.Request) (any, error) { return nil, s.Jobs.Stop(r.PathValue("id")) })
+	anyone("POST /api/jobs/{id}/stop", func(_ http.ResponseWriter, r *http.Request) (any, error) {
+		if !who(r).IsAdmin() && !s.Jobs.Of(r.PathValue("id"), "files\n") {
+			return nil, forbidden("only admins can do that")
+		}
+		return nil, s.Jobs.Stop(r.PathValue("id"))
+	})
 
 	// files
 	anyone("GET /api/files", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		if err := allow(who(r), r.FormValue("path"), read); err != nil {
 			return nil, err
 		}
-		return s.Files.List(r.FormValue("path"))
+		return s.listing(who(r), r.FormValue("path"))
 	})
 	anyone("GET /api/files/disk", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		if err := allow(who(r), r.FormValue("path"), read); err != nil {
@@ -159,7 +165,14 @@ func (s *Server) Handler() http.Handler {
 		if err := allow(who(r), r.FormValue("path"), read); err != nil {
 			return nil, err
 		}
-		return s.Files.ReadText(r.FormValue("path"))
+		at := int64(-1)
+		if r.FormValue("at") != "" {
+			var err error
+			if at, err = strconv.ParseInt(r.FormValue("at"), 10, 64); err != nil || at < 0 {
+				return nil, bad("bad place in the file")
+			}
+		}
+		return s.Files.ReadAny(r.FormValue("path"), at)
 	})
 	anyone("PUT /api/files/text", func(_ http.ResponseWriter, r *http.Request) (any, error) {
 		t, err := body[files.Text](r)

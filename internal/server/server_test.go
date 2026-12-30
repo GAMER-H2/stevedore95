@@ -355,7 +355,10 @@ func TestAppsHaveOneDefaultPage(t *testing.T) {
 	}
 	c.want(400, "PUT", at, obj{"pages": []obj{own, own}})
 	// As versions before 1.3.2 saved it.
-	c.store.Update(func(cfg *store.Config) error { cfg.Shortcuts["wiki"] = store.Shortcut{URL: "https://old.example"}; return nil })
+	c.store.Update(func(cfg *store.Config) error {
+		cfg.Shortcuts["wiki"] = store.Shortcut{URL: "https://old.example"}
+		return nil
+	})
 	if a := app(); a["page"] != "main" || a["web"].(map[string]any)["url"] != "https://old.example" || len(a["pages"].([]any)) != 1 {
 		t.Fatal(a)
 	}

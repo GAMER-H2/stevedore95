@@ -55,7 +55,7 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	case kind == "program":
 		var p store.Program
 		if p, err = s.programTerminal(u, id); err == nil {
-			if cmd, err = s.Programs.Shell(context.Background(), p, p.Terminal); err == nil {
+			if cmd, err = s.Programs.Shell(context.Background(), p, p.Terminal, r.FormValue("file")); err == nil {
 				cmd.SysProcAttr.Setpgid = false // it gets a session of its own
 				cmd.Env = append(append(cmd.Env, "TERM=xterm-256color"), s.Viewer.Env(u.ID)...)
 			}

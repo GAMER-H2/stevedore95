@@ -11,7 +11,10 @@
   import { showError } from '../../lib/dialogs.svelte'
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
-  import { changes, desk, fileMenu, folderWindow, iconOf, openFile, writable } from '../../lib/files.svelte'
+  import { changes, desk, folderIn, folderWindow, titleOf, writable } from '../../lib/files.svelte'
+  import { fileMenu } from '../../lib/filemenu'
+  import { iconOf } from '../../lib/kinds'
+  import { openFile } from '../../lib/opening'
   import { BIN, bin, binIcon, binName, loadBin } from '../../lib/recycle.svelte'
   import { mountItem } from '../../lib/mount.svelte'
   import { agentItem } from '../../lib/agents'
@@ -196,7 +199,7 @@
     else selected = [name]
   }
 
-  const openEntry = (e: FileEntry) => (e.dir ? go(join(path, e.name)) : openFile(path, e, entries))
+  const openEntry = (e: FileEntry) => (folderIn(path, e) ? go(folderIn(path, e)!) : openFile(path, e, entries))
   const rename = () => chosen.length === 1 && files.rename(path, chosen[0]!)
   const remove = (forever: boolean) => files.remove(path, chosen.map((e) => e.name), forever ? 'forever' : 'ask')
   const copy = (cut: boolean) => files.copy(paths, cut)
@@ -211,23 +214,25 @@
     if (ev.pointerType === 'touch') return // that scrolls
     const mine = selected.includes(e.name)
     if (!mine && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) selected = [(anchor = e.name)]
-    dragFrom(ev, dragged(path, (mine ? chosen : [e]).map((x) => ({ name: x.name, icon: iconOf(x) }))))
+    dragFrom(ev, dragged(path, (mine ? chosen : [e]).map((x) => ({ name: x.name, title: titleOf(x), icon: iconOf(x) }))))
   }
 
   function entryMenu(ev: MouseEvent, e: FileEntry) {
     if (!selected.includes(e.name)) selected = [e.name]
-    showMenu(ev, fileMenu(path, [e, ...chosen.filter((x) => x !== e)], canWrite, { open: () => openEntry(e), rename, tab }))
+    showMenu(ev, fileMenu(path, [e, ...chosen.filter((x) => x !== e)], canWrite, entries, { open: () => openEntry(e), rename, tab }))
   }
   const paneMenu = (ev: MouseEvent) => showMenu(ev, [
     { label: t`Refresh`, run: load },
     { label: hidden ? t`Don't Show Hidden Files` : t`Show Hidden Files`, run: () => (hidden = !hidden) },
     null,
     { label: t`Paste`, disabled: !canWrite || !clipboard.paths.length, run: () => files.paste(path) },
+    { label: t`Paste Shortcut`, disabled: !canWrite || !clipboard.paths.length, run: () => files.makeShortcuts(clipboard.paths, path) },
     { label: t`Upload Files...`, disabled: !canWrite, run: () => picker?.click() },
     { label: t`Upload Folder...`, disabled: !canWrite, run: () => folderPicker?.click() },
     null,
     { label: t`New Folder...`, disabled: !canWrite, run: () => files.newFolder(path) },
     { label: t`New Text File...`, disabled: !canWrite, run: () => open('notepad', { dir: path }) },
+    { label: t`New Shortcut...`, disabled: !canWrite, run: () => files.newShortcut(path) },
     ...mountItem(path),
     ...(canWrite ? agentItem(path) : []),
   ])
@@ -307,9 +312,9 @@
       {:else if view === 'icons'}
         <div class="grid">
           {#each entries as e (e.name)}
-            <button class={['entry', { sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }]} title={e.name} data-name={e.name} data-drop={e.dir ? join(path, e.name) : undefined} onpointerdown={(ev) => grab(ev, e)}
-              {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
-              <span class="pic"><Icon name={iconOf(e)} size={32} />{#if e.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}</span><span class="name">{e.name}</span>
+            <button class={['entry', { sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }]} title={titleOf(e)} data-name={e.name} data-drop={folderIn(path, e)} onpointerdown={(ev) => grab(ev, e)}
+              {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(folderIn(path, e) ? middle(folderIn(path, e)!) : {})}>
+              <span class="pic"><Icon name={iconOf(e)} size={32} />{#if e.link}<span class="arrow"><Icon name="link" size={32} /></span>{/if}</span><span class="name">{titleOf(e)}</span>
             </button>
           {/each}
         </div>
@@ -321,9 +326,9 @@
             {/each}<th>{t`Owner`}</th><th>{t`Permissions`}</th></tr></thead>
           <tbody>
             {#each entries as e (e.name)}
-              <tr class={{ sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }} data-name={e.name} data-drop={e.dir ? join(path, e.name) : undefined} onpointerdown={(ev) => grab(ev, e)}
-                {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(e.dir ? middle(join(path, e.name)) : {})}>
-                <td><Icon name={iconOf(e)} /> {e.name}</td><td class="num">{e.dir ? '' : bytes(e.size)}</td><td>{date(e.modTime)}</td><td>{e.owner}</td><td>{e.mode}</td>
+              <tr class={{ sel: selected.includes(e.name), cut: clipboard.cut && clipboard.paths.includes(join(path, e.name)) }} data-name={e.name} data-drop={folderIn(path, e)} onpointerdown={(ev) => grab(ev, e)}
+                {...press(e)} oncontextmenu={(ev) => entryMenu(ev, e)} {...(folderIn(path, e) ? middle(folderIn(path, e)!) : {})}>
+                <td><Icon name={iconOf(e)} /> {titleOf(e)}</td><td class="num">{e.dir ? '' : bytes(e.size)}</td><td>{date(e.modTime)}</td><td>{e.owner}</td><td>{e.mode}</td>
               </tr>
             {/each}
           </tbody>

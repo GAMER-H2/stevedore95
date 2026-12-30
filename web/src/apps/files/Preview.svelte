@@ -15,7 +15,8 @@
   // svelte-ignore state_referenced_locally
   let path = $state(first)
   const at = $derived(files.indexOf(path))
-  const kind = $derived(kindOf(path))
+  let found = $state('') // the type of a file whose name doesn't tell
+  const kind = $derived(kindOf(path) || (found === 'application/pdf' ? 'pdf' : (found.split('/')[0] as ReturnType<typeof kindOf>)))
   const name = $derived(basename(path))
   let url = $state('')
   let error = $state('')
@@ -36,7 +37,11 @@
     win.title = t`${name} - Preview`
     win.icon = kind === 'video' ? 'film' : kind === 'audio' ? 'sound' : kind === 'pdf' ? 'pdf' : 'picture'
   })
-  const link = async (p: string) => (await post<{ url: string }>('/media', { path: p })).url
+  const link = async (p: string) => {
+    const r = await post<{ url: string; type: string }>('/media', { path: p })
+    if (p === path) found = r.type
+    return r.url
+  }
   $effect(() => {
     const p = path
     url = error = ''

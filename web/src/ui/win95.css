@@ -136,7 +136,7 @@ button.mini, button.mini:not(:disabled):active { min-width: 0; min-height: 18px;
 
 /* Files that are dragged, and the frame around the ones being chosen (lib/windows/drag.svelte.ts). */
 .band { position: absolute; z-index: 85000; pointer-events: none; border: 1px dotted #fff; outline: 1px dotted #000; outline-offset: -1px; }
-:root[data-drag='none'] * { cursor: not-allowed !important; } :root[data-drag='copy'] * { cursor: copy !important; } :root:is([data-drag='move'], [data-drag='own']) * { cursor: default !important; }
+:root[data-drag='none'] * { cursor: not-allowed !important; } :root[data-drag='copy'] * { cursor: copy !important; } :root[data-drag='link'] * { cursor: alias !important; } :root:is([data-drag='move'], [data-drag='own']) * { cursor: default !important; }
 [data-name].droptarget .name, .place.droptarget, .icon.droptarget .label { background: var(--select); color: var(--select-text); }
 tr.droptarget td { background: var(--select); color: var(--select-text); }
 

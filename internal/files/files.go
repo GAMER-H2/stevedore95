@@ -2,7 +2,6 @@
 package files
 
 import (
-	"archive/zip"
 	"context"
 	"errors"
 	"fmt"
@@ -16,14 +15,10 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"unicode/utf8"
 
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/run"
-	"github.com/GAMER-H2/stevedore95/internal/store"
 )
-
-const maxText = 2 << 20
 
 type Browser struct {
 	Run       run.Runner
@@ -34,7 +29,9 @@ type Browser struct {
 type Entry struct {
 	Name    string    `json:"name"`
 	Dir     bool      `json:"dir"`
-	Link    string    `json:"link,omitempty"`
+	Link    string    `json:"link,omitempty"` // where a shortcut leads: a full path, or a web address
+	Via     string    `json:"via,omitempty"`  // folder, file or web, if the shortcut is a .desktop file
+	Gone    bool      `json:"gone,omitempty"` // a shortcut to something that isn't there
 	Size    int64     `json:"size"`
 	Mode    string    `json:"mode"`
 	Owner   string    `json:"owner"`
@@ -79,13 +76,7 @@ func (b *Browser) List(path string) (Listing, error) {
 			continue // deleted while listing
 		}
 		e := Entry{Name: de.Name(), Dir: de.IsDir(), Size: info.Size(), Mode: info.Mode().String(), ModTime: info.ModTime()}
-		if info.Mode()&fs.ModeSymlink != 0 {
-			full := filepath.Join(path, e.Name)
-			e.Link, _ = os.Readlink(full)
-			if t, err := os.Stat(full); err == nil {
-				e.Dir, e.Size = t.IsDir(), t.Size()
-			}
-		}
+		e.look(path, info.Mode()&fs.ModeSymlink != 0)
 		if st, ok := info.Sys().(*syscall.Stat_t); ok {
 			if _, ok := owners[st.Uid]; !ok {
 				id := strconv.Itoa(int(st.Uid))
@@ -268,81 +259,6 @@ func freeName(p string) string {
 	}
 }
 
-// Text is a small text file, with a version so edits can't overwrite newer ones.
-type Text struct {
-	Path    string `json:"path"`
-	Content string `json:"content"`
-	Version string `json:"version"`
-}
-
-func version(st os.FileInfo) string { return fmt.Sprintf("%d-%d", st.ModTime().UnixNano(), st.Size()) }
-
-func (b *Browser) ReadText(path string) (Text, error) {
-	path, err := Clean(path)
-	if err != nil {
-		return Text{}, err
-	}
-	st, err := os.Stat(path)
-	if err != nil {
-		return Text{}, err
-	}
-	if !st.Mode().IsRegular() {
-		return Text{}, errors.New("this isn't a regular file")
-	}
-	if st.Size() > maxText {
-		return Text{}, errors.New("this file is too large for Notepad (over 2 MB)")
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return Text{}, err
-	}
-	defer f.Close()
-	raw, err := io.ReadAll(io.LimitReader(f, maxText+1)) // /proc files report size 0
-	if err != nil {
-		return Text{}, err
-	}
-	if !utf8.Valid(raw) || slices.Contains(raw, 0) {
-		return Text{}, errors.New("this isn't a text file")
-	}
-	return Text{path, string(raw), version(st)}, nil
-}
-
-func (b *Browser) WriteText(t Text) (Text, error) {
-	path, err := Clean(t.Path)
-	if err != nil {
-		return t, err
-	}
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		path = real // save through links instead of replacing them
-	}
-	st, err := os.Stat(path)
-	if errors.Is(err, fs.ErrNotExist) && t.Version == "" {
-		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o664)
-		if err != nil {
-			return t, err
-		}
-		_, err = f.WriteString(t.Content)
-		if err = errors.Join(err, f.Close()); err != nil {
-			return t, err
-		}
-		adopt(path)
-		return b.ReadText(path)
-	}
-	if err != nil {
-		return t, err
-	}
-	if t.Version != version(st) {
-		return t, errors.New("this file was changed by something else since you opened it")
-	}
-	if err := store.WriteFile(path, []byte(t.Content), st.Mode().Perm()); err != nil {
-		return t, err
-	}
-	if s, ok := st.Sys().(*syscall.Stat_t); ok && os.Geteuid() == 0 {
-		os.Chown(path, int(s.Uid), int(s.Gid))
-	}
-	return b.ReadText(path)
-}
-
 // Upload stores a file under a temporary name until it has fully arrived.
 func (b *Browser) Upload(dir, name string, body io.Reader) error {
 	dir, err := Clean(dir)
@@ -373,48 +289,4 @@ func (b *Browser) Upload(dir, name string, body io.Reader) error {
 		return os.Rename(f.Name(), to) // filesystems without hard links
 	}
 	return nil
-}
-
-// Zip streams a folder as a zip file.
-func (b *Browser) Zip(w io.Writer, dir string) error {
-	z := zip.NewWriter(w)
-	root := filepath.Dir(dir)
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() && d.Name() == Bin {
-			return filepath.SkipDir
-		}
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		if !d.IsDir() && !info.Mode().IsRegular() {
-			return nil // skip links, sockets and devices
-		}
-		h, err := zip.FileInfoHeader(info)
-		if err != nil {
-			return err
-		}
-		h.Name, _ = filepath.Rel(root, p)
-		if d.IsDir() {
-			h.Name += "/"
-			_, err := z.CreateHeader(h)
-			return err
-		}
-		h.Method = zip.Deflate
-		out, err := z.CreateHeader(h)
-		if err != nil {
-			return err
-		}
-		f, err := os.Open(p)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		_, err = io.Copy(out, f)
-		return err
-	})
-	return errors.Join(err, z.Close())
 }

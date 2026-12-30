@@ -1,20 +1,17 @@
-// What can be done with files, shared by File Explorer and the desktop.
-import { locale, t, tr } from './i18n'
-import { agentItem } from './agents'
-import { download, get, post, q } from './api'
+// What can be done with files, shared by File Explorer and the desktop. Opening them is in opening.ts.
+import { t, tr } from './i18n'
+import { get, post, q } from './api'
 import { clipboard } from './clipboard.svelte'
-import { alert, confirm, prompt, showError } from './dialogs.svelte'
-import { basename, bytes, date, join, parent } from './format'
-import { brief, finish, newTask, watch, type Task } from './jobs.svelte'
-import { mountItem } from './mount.svelte'
-import { canBeWallpaper, kindOf, sendFile } from './media'
+import { confirm, prompt, showError } from './dialogs.svelte'
+import { basename, join, parent } from './format'
+import { brief, finish, follow, newTask, watch, type Task } from './jobs.svelte'
+import { sendFile } from './media'
 import { BIN, bin, binIcon, binName, loadBin } from './recycle.svelte'
 import { isAdmin, session } from './session.svelte'
-import { saveSettings, server } from './state.svelte'
-import type { FileEntry, JobView, Recycled, Shelved } from './types'
+import { server } from './state.svelte'
+import type { FileEntry, JobView, Recycled } from './types'
 import { foldersOf, picked, type Upload } from './upload'
 import { open } from './windows/wm.svelte'
-import type { IconName } from '../ui/icons'
 import type { MenuItem } from '../ui/menu.svelte'
 
 /** The folder with the files on the desktop. Its path is empty for users who can't see it. */
@@ -40,46 +37,16 @@ export function changed(...dirs: string[]) {
   changes.n++
 }
 
+/** The name to show: shortcuts that are files keep their ending to themselves. */
+export const titleOf = (e: FileEntry) => (e.via ? e.name.replace(/\.desktop$/, '') : e.name)
+/** The folder that something is, or that a shortcut leads to. */
+export const folderIn = (dir: string, e: FileEntry) => (e.dir ? join(dir, e.name) : e.via === 'folder' ? e.link : undefined)
+
 export const inside = (p: string, dir: string) => p === dir || dir === '/' || p.startsWith(dir + '/')
 /** Limited users can only change folders they were given for writing. */
 export const writable = (p: string) => isAdmin() || (session.user?.folders ?? []).some((f) => f.write && inside(p, f.path))
 
-const icons = { image: 'picture', video: 'film', audio: 'sound', pdf: 'pdf', '': '' } as const
-export const iconOf = (e: FileEntry): IconName => (e.dir ? 'folder' : icons[kindOf(e.name)] || (/\.(txt|md|log|ya?ml|toml|json|conf|ini|env|sh|py|js|ts|go|rs|c|h|cpp|cs|java|php|rb|lua|css|html?|xml|sql)$/i.test(e.name) ? 'notepad' : 'file'))
-
-const BINARY = /\.(wma|aiff?|ape|midi?|ac3|dts|zip|gz|xz|zst|7z|rar|tar|iso|img|exe|deb|bin|db|sqlite)$/i
-/** Opens a file in Preview or Notepad. Preview can go through the others next to it. */
-export async function openFile(dir: string, e: FileEntry, others: FileEntry[]) {
-  const p = join(dir, e.name)
-  if (kindOf(e.name)) return void open('preview', { path: p, files: others.filter((x) => !x.dir && kindOf(x.name)).map((x) => join(dir, x.name)) }, { title: e.name })
-  await openText(p, e.name)
-}
-async function openText(p: string, name: string) {
-  let why = t`This kind of file can't be opened here.`
-  if (!BINARY.test(name)) {
-    try {
-      return void open('notepad', { file: await get('/files/text?path=' + q(p)) })
-    } catch (err) {
-      why = (err as Error).message
-    }
-  }
-  if (await confirm(t`${name}\n\n${why}\n\nDownload it to this computer instead?`, t`Open`, t`Download`)) download(p).catch(showError)
-}
 export const folderWindow = (p: string) => open('explorer', { path: p }, p === BIN ? { title: binName, icon: binIcon() } : { title: p, icon: 'folder' })
-
-/** Opens a file or folder that somebody linked to, with the rights of the user. */
-export async function openPath(path: string) {
-  path = path.replace(/(.)\/+$/, '$1')
-  const folder = await get('/files?path=' + q(path)).then(() => true, () => false)
-  if (folder) return void folderWindow(path)
-  try {
-    const list = (await get<{ entries: FileEntry[] }>('/files?path=' + q(parent(path)))).entries, e = list.find((x) => x.name === basename(path))
-    if (!e) throw new Error(t`${path} doesn't exist any more.`)
-    await openFile(parent(path), e, list)
-  } catch (e) {
-    showError(e, t`Open`)
-  }
-}
 
 /** Runs something that changes folders, and shows what they hold afterwards. */
 async function change(fn: () => Promise<unknown>, ...dirs: string[]) {
@@ -95,8 +62,14 @@ function watched(title: string, work: (task: Task) => Promise<boolean>, log = fa
   const keep = server.settings?.keepProgress, task = newTask(title, !keep), done = work(task)
   return keep ? done : brief(task, done, log)
 }
-async function job(path: string, body: object) {
-  const v = await post<JobView>(path, body)
+async function job(path: string, body: object): Promise<boolean> {
+  let v = await post<JobView | { needs: string }>(path, body)
+  while ('needs' in v) {
+    const { needs } = v
+    if (!isAdmin()) throw new Error(t`This needs ${needs}, which isn't installed on the server. Ask an admin.`)
+    if (!(await confirm(t`This needs ${needs}, which isn't installed on the server. Install it now?`, t`Archive`, t`Install`)) || !(await follow(await post<JobView>('/tools/' + needs)))) return false
+    v = await post<JobView | { needs: string }>(path, body)
+  }
   return watched(tr(v.title), (task) => watch(v, task))
 }
 
@@ -106,8 +79,9 @@ export async function newFolder(dir: string) {
 }
 /** Resolves to the new name if it was changed. */
 export async function rename(dir: string, e: FileEntry): Promise<string | undefined> {
-  const name = await prompt(t`Rename ${e.name} to:`, t`Rename`, e.name)
-  if (!name || name === e.name) return
+  const shown = titleOf(e), typed = await prompt(t`Rename ${shown} to:`, t`Rename`, shown)
+  if (!typed || typed === shown) return
+  const name = typed + e.name.slice(shown.length)
   let done = false
   await change(async () => (await post('/files/rename', { path: join(dir, e.name), name }), (done = true)), dir)
   return done ? name : undefined
@@ -149,8 +123,26 @@ export async function paste(dest: string) {
   if (cut) clipboard.paths = []
   await change(() => job(cut ? '/files/move' : '/files/copy', { paths, dest }), dest, ...paths.map(parent))
 }
-export const transfer = (paths: string[], dest: string, op: 'move' | 'copy') =>
-  change(() => job('/files/' + op, { paths, dest }), dest, ...paths.map(parent))
+/** Makes shortcuts, as KDE does it: links of the filesystem, and small files for web addresses. */
+export const makeShortcuts = (list: string[], dest: string) =>
+  change(() => post('/files/shortcut', { dest, shortcuts: list.map((to) => ({ to, name: shortcutName(to) })) }), dest)
+export const shortcutName = (to: string) => t`Shortcut to ${/^https?:/.test(to) ? to.replace(/^https?:\/+|\/+$/g, '').replace(/\//g, ' ') : to === '/' ? t`Root folder` : basename(to)}`
+export async function newShortcut(dir: string) {
+  const to = (await prompt(t`Path of a file or folder on the server, or a web address:`, t`New Shortcut`))?.trim()
+  if (to) await makeShortcuts([to.startsWith('/') ? to.replace(/(.)\/+$/, '$1') : /^https?:\/\//.test(to) ? to : 'https://' + to], dir)
+}
+
+/** Unpacks an archive. If the folder can't be changed, or with ask, another one is chosen first. */
+export async function extract(path: string, ask = false) {
+  const dir = parent(path), here = writable(dir)
+  if (ask || !here) return void open('folder', { start: here ? dir : '', done: (dest: string) => unpack(path, dest) })
+  await unpack(path, dir)
+}
+const unpack = (path: string, dest: string) => change(() => job('/files/extract', { path, dest }), dest)
+export const compress = (paths: string[], dest: string, name: string, format: string) => change(() => job('/files/compress', { paths, dest, name, format }), dest)
+
+export const transfer = (paths: string[], dest: string, op: 'move' | 'copy' | 'link') =>
+  op === 'link' ? makeShortcuts(paths, dest) : change(() => job('/files/' + op, { paths, dest }), dest, ...paths.map(parent))
 
 export async function upload(dest: string, found: Upload[] | Promise<Upload[]>) {
   const files = await found
@@ -188,40 +180,4 @@ export function pickUpload(dest: string, folder: boolean) {
   input = document.createElement('input')
   Object.assign(input, { type: 'file', multiple: !folder, webkitdirectory: folder, onchange: () => upload(dest, picked(input)).catch((e) => showError(e, t`Upload`)) })
   input.click()
-}
-
-async function setWallpaper(path: string) {
-  try {
-    const w = await post<Shelved>('/wallpapers/copy', { path })
-    await saveSettings({ ...server.settings!, wallpaper: w.name })
-  } catch (e) {
-    showError(e, t`Wallpaper`)
-  }
-}
-async function info(dir: string, e: FileEntry) {
-  await alert(t`${join(dir, e.name)}\n\nType: ${e.link ? t`link to ${e.link}` : e.dir ? t`folder` : t`file`}\nSize: ${e.dir ? '-' : t`${bytes(e.size)} (${e.size.toLocaleString(locale)} bytes)`}\nChanged: ${date(e.modTime)}\nOwner: ${e.owner}\nPermissions: ${e.mode}`, t`Properties`)
-}
-
-/** The menu of the chosen files. The first one was clicked. */
-export function fileMenu(dir: string, list: FileEntry[], can: boolean, does: { open: () => unknown; rename: () => unknown; tab?: (path: string) => void }): MenuItem[] {
-  const e = list[0]!, one = list.length === 1, p = join(dir, e.name)
-  const paths = list.map((x) => join(dir, x.name))
-  return [
-    { label: t`Open`, bold: true, disabled: !one, run: does.open },
-    ...(one && e.dir && does.tab ? [{ label: t`Open in New Tab`, run: () => does.tab!(p) }, { label: t`Open in New Window`, run: () => folderWindow(p) }] : []),
-    { label: e.dir ? t`Download as Zip` : t`Download`, disabled: !one, run: () => download(p).catch(showError) },
-    ...(one && /\.svg$/i.test(e.name) ? [{ label: t`Edit as Text`, run: () => openText(p, e.name) }] : []),
-    ...(one && !e.dir && canBeWallpaper(e.name) ? [{ label: t`Set as Wallpaper`, run: () => setWallpaper(p) }] : []),
-    null,
-    { label: t`Cut`, disabled: !can, run: () => copy(paths, true) },
-    { label: t`Copy`, run: () => copy(paths, false) },
-    { label: t`Paste into Folder`, disabled: !can || !e.dir || !one || !clipboard.paths.length, run: () => paste(p) },
-    null,
-    { label: t`Delete`, disabled: !can, run: () => remove(dir, list.map((x) => x.name)) },
-    { label: t`Rename`, disabled: !one || !can, run: does.rename },
-    ...(one && e.dir && (isAdmin() || mountItem(p).length) ? [null, ...mountItem(p)] : []),
-    ...(isAdmin() && one && e.dir ? [{ label: t`Share...`, run: () => open('share', { path: p }) }, { label: t`Back Up...`, run: () => open('backup', { source: p, name: e.name, done: () => {} }) }] : []),
-    ...(can && one && e.dir ? agentItem(p) : []),
-    { label: t`Properties`, disabled: !one, run: () => info(dir, e) },
-  ]
 }

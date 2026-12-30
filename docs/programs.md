@@ -47,6 +47,7 @@ The examples are in the public domain ([CC0](../examples/LICENSE)), so your prog
 | `window` | `page`, and optionally `width`, `height` (of the page, in pixels) and `"fixed": true` if it can't be resized |
 | `terminal` | or: a command that runs in a terminal window |
 | `graphical` | or: a command that opens windows of its own |
+| `opens` | with `terminal` or `graphical`: endings of files it can open, such as `["png", "jpg"]`, or `["*"]` for all. File Explorer then has it under Open With, and adds the file at the end of the command |
 | `packages` | packages that are installed first: a list if they have the same name on every Linux, or lists by package manager, `{ "apt": ["xvfb"], "dnf": ["xorg-x11-server-Xvfb"] }`, for `apt`, `dnf`, `zypper` and `pacman` |
 | `install`, `uninstall` | scripts in the folder |
 | `service` | a command that is kept running for the page |
@@ -56,7 +57,7 @@ The examples are in the public domain ([CC0](../examples/LICENSE)), so your prog
 Exactly one of `window`, `terminal` and `graphical` is needed, or `theme` for a [theme](themes.md). A program needs no files besides `stevedore95.json` if a package has everything:
 
 ```json
-{ "id": "gimp", "name": "GIMP", "version": "1", "packages": ["gimp"], "graphical": "gimp" }
+{ "id": "gimp", "name": "GIMP", "version": "1", "packages": ["gimp"], "graphical": "gimp", "opens": ["png", "jpg", "xcf"] }
 ```
 
 ## Scripts, commands and services

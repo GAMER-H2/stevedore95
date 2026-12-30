@@ -71,6 +71,9 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 **File Explorer** and the desktop work as in Windows: drag files between windows, right-click for everything else. Files on the desktop are in a folder of the server.
 
 - <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it on the desktop or on the left of File Explorer to restore them or to delete them for good.
+- **Shortcuts:** *Create Shortcut* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New Shortcut...* also takes a web address. They are the same as those of Dolphin and other Linux file managers, in both directions.
+- **Archives:** double-click a zip, 7z, rar, tar, iso, cab, deb or rpm to extract it, or right-click for *Extract to...*. *Compress...* makes zip, 7z, tar.gz, tar.xz and tar.zst. Some kinds need a small program on the server, which an admin is asked to install once. Archives with a password can't be opened.
+- *Open With...* chooses the program for a file, and can remember it for all files of that kind. Notepad opens anything: files that aren't text are shown as raw data, and very large ones in parts, both only to read.
 - <kbd>Shift</kbd>+<kbd>Delete</kbd> deletes them for good straight away.
 - Items in the bin are deleted for good after 30 days. Change that in Settings > Server.
 - Files in the bin still take space on their disk.

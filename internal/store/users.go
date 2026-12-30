@@ -60,6 +60,8 @@ type Prefs struct {
 	Pins []string `json:"pins"`
 	// HiddenIcons are the icons of the desktop's own programs that aren't on it.
 	HiddenIcons []string `json:"hiddenIcons"`
+	// OpenWith is the program for files with an ending, such as "txt": one that comes with the desktop, or p: and the ID of another.
+	OpenWith map[string]string `json:"openWith"`
 }
 
 var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "theme"}.Fill()
@@ -127,6 +129,9 @@ func (p Prefs) Fill() Prefs {
 	if p.HiddenIcons == nil {
 		p.HiddenIcons = []string{}
 	}
+	if p.OpenWith == nil {
+		p.OpenWith = map[string]string{}
+	}
 	return p
 }
 
@@ -170,6 +175,14 @@ func (p Prefs) Check() error {
 	}
 	if len(p.HiddenIcons) > len(ownIcons) || slices.ContainsFunc(p.HiddenIcons, func(s string) bool { return !slices.Contains(ownIcons, s) }) {
 		return errors.New("unknown icon of the desktop")
+	}
+	if len(p.OpenWith) > 500 {
+		return errors.New("too many kinds of files with a program of their own")
+	}
+	for k, v := range p.OpenWith {
+		if k == "" || len(k) > 40 || len(v) > 40 {
+			return errors.New("that ending of files is too long")
+		}
 	}
 	if len(p.Keys) > 100 {
 		return errors.New("too many keyboard shortcuts")

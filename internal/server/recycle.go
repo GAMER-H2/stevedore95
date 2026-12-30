@@ -67,7 +67,7 @@ func (s *Server) recycledOp(_ http.ResponseWriter, r *http.Request) (any, error)
 		return nil, errors.Join(errs...)
 	case "delete":
 		count := strconv.Itoa(len(list)) + " item(s)"
-		return s.Jobs.Start("Deleting "+count, "files", func(_ context.Context, w io.Writer) error { return s.Files.Forget(w, list) })
+		return s.Jobs.Start("Deleting "+count, "recycle", func(_ context.Context, w io.Writer) error { return s.Files.Forget(w, list) })
 	}
 	return nil, bad("unknown operation")
 }

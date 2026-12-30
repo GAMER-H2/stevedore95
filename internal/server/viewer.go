@@ -79,7 +79,11 @@ func (s *Server) startGraphical(_ http.ResponseWriter, r *http.Request) (any, er
 	if p.Graphical == "" {
 		return nil, bad("this program doesn't open windows of its own")
 	}
-	cmd, err := s.Programs.Shell(context.Background(), p, p.Graphical)
+	in, err := body[struct{ File string }](r)
+	if err != nil {
+		return nil, err
+	}
+	cmd, err := s.Programs.Shell(context.Background(), p, p.Graphical, in.File)
 	if err != nil {
 		return nil, err
 	}

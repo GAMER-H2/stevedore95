@@ -1,7 +1,8 @@
 <script lang="ts">
   // What was deleted, in File Explorer.
   import { t } from '../../lib/i18n'
-  import { forget, iconOf, restore } from '../../lib/files.svelte'
+  import { forget, restore } from '../../lib/files.svelte'
+  import { iconOf } from '../../lib/kinds'
   import { basename, bytes, date, parent } from '../../lib/format'
   import { bin } from '../../lib/recycle.svelte'
   import { tapped } from '../../lib/touch'

@@ -26,7 +26,7 @@ export interface Stack {
 export interface Manifest {
   id: string; name: string; version: string; author?: string; description?: string; website?: string; icon?: string; words?: string
   translations?: Record<string, { name?: string; description?: string }>
-  window?: { page: string; width?: number; height?: number; fixed?: boolean }; terminal?: string; graphical?: string
+  window?: { page: string; width?: number; height?: number; fixed?: boolean }; terminal?: string; graphical?: string; opens?: string[]
   theme?: { css?: string; icons?: string; title?: string; preview?: string; background?: string; startMenu?: string; windows?: string; base?: string }
   install?: string; uninstall?: string; service?: { command: string; port?: boolean }; root?: boolean; users?: 'admin' | 'all'
 }
@@ -54,6 +54,8 @@ export interface Settings {
   pins: string[]
   /** Icons of the desktop's own programs that aren't on it. */
   hiddenIcons: string[]
+  /** Programs for files by the ending of their name; see lib/opening.ts. */
+  openWith: Record<string, string>
   /** Where agents find local models. */
   modelServer: string
   /** How long the Recycle Bin keeps items; -1 is for ever. */
@@ -79,7 +81,18 @@ export interface StoreApp {
   id: string; title: string; icon: string; category: string; tagline: string; description: string; website: string; notes?: string
   inputs: Input[]; images: string[]; compose: string
 }
-export interface FileEntry { name: string; dir: boolean; link?: string; size: number; mode: string; owner: string; modTime: string }
+export interface FileEntry {
+  name: string; dir: boolean
+  /** Of a shortcut: where it leads, a path or a web address. */
+  link?: string
+  /** Of a shortcut that is a .desktop file. */
+  via?: 'folder' | 'file' | 'web'
+  /** A shortcut to something that isn't there. */
+  gone?: boolean
+  size: number; mode: string; owner: string; modTime: string
+}
+/** A file in Notepad; see internal/files/text.go. */
+export interface TextFile { path: string; content: string; version: string; encoding?: string; /** Which piece it is, if it can only be looked at. */ part?: { at: number; size: number; step: number; raw: boolean } }
 export interface Recycled { id: string; path: string; time: string; dir: boolean; size: number }
 export interface Listing { path: string; entries: FileEntry[]; total: number; free: number }
 export interface Device {

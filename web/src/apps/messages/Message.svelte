@@ -3,7 +3,7 @@
   import { verb } from '../../lib/agents'
   import { api, post } from '../../lib/api'
   import { confirm, showError } from '../../lib/dialogs.svelte'
-  import { openPath } from '../../lib/files.svelte'
+  import { openPath } from '../../lib/opening'
   import { locale, t, tr } from '../../lib/i18n'
   import { agentColours, authorOf, colourOf, emojis, mine, person, picture, usualColour, type Said } from '../../lib/messages.svelte'
   import { isAdmin, session } from '../../lib/session.svelte'

@@ -1,22 +1,23 @@
 // Dragging files between File Explorer windows and the desktop, with the rules of Windows:
-// they move on the same disk and are copied to another one. Ctrl always copies, Shift always moves.
+// they move on the same disk and are copied to another one. Ctrl always copies, Shift always moves, and both make
+// shortcuts.
 //
 // An element with data-drop takes files into the folder it names.
 // One with data-spring is clicked when files are held over it.
 import type { IconName } from '../../ui/icons'
 import { get, q } from '../api'
-import { desk, inside, remove, transfer, writable } from '../files.svelte'
+import { desk, inside, remove, shortcutName, transfer, writable } from '../files.svelte'
 import { join, parent } from '../format'
 import { BIN } from '../recycle.svelte'
 import { scale } from '../look/scale.svelte'
 
-export interface Dragged { path: string; name: string; icon: IconName }
+export interface Dragged { path: string; name: string; /** What it is called on the screen. */ title: string; icon: IconName }
 export const drag = $state({
   /** Empty when nothing is dragged. */
   items: [] as Dragged[],
   x: 0, y: 0,
   /** Where it would go, and how. */
-  to: '', how: 'none' as 'move' | 'copy' | 'none',
+  to: '', how: 'none' as 'move' | 'copy' | 'link' | 'none',
 })
 
 interface Hooks {
@@ -47,6 +48,7 @@ export function dragFrom(e: PointerEvent, items: Dragged[], hooks: Hooks = {}) {
   const decide = (k: { ctrlKey: boolean; altKey: boolean; shiftKey: boolean }, over: string): typeof drag.how => {
     if (over === BIN && items.length) return writable(from) ? 'move' : 'none'
     if (!items.length || !over || !writable(over) || items.some((i) => inside(over, i.path))) return 'none'
+    if (k.ctrlKey && k.shiftKey) return 'link'
     if (k.ctrlKey || k.altKey || !writable(from)) return 'copy'
     if (over === from) return 'none'
     if (k.shiftKey) return 'move'
@@ -120,7 +122,7 @@ export function dragFrom(e: PointerEvent, items: Dragged[], hooks: Hooks = {}) {
     await Promise.all([diskOf(from), diskOf(over)])
     const how = decide(keys, over)
     if (how === 'none') return
-    if (over === desk.path && over !== from) arrive.at(items.map((i) => i.name), x, y)
+    if (over === desk.path && over !== from) arrive.at(items.map((i) => (how === 'link' ? shortcutName(i.path) : i.name)), x, y)
     await transfer(items.map((i) => i.path), over, how)
   }
   const cancel = (c: Event) => (c as PointerEvent).pointerId === pointerId && stop()
@@ -189,4 +191,4 @@ export function band(e: PointerEvent, choose: (names: string[]) => void, before:
   addEventListener('pointercancel', stop, true)
 }
 
-export const dragged = (dir: string, list: { name: string; icon: IconName }[]): Dragged[] => list.map((e) => ({ ...e, path: join(dir, e.name) }))
+export const dragged = (dir: string, list: Omit<Dragged, 'path'>[]): Dragged[] => list.map((e) => ({ ...e, path: join(dir, e.name) }))

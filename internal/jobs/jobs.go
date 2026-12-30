@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -49,7 +50,7 @@ func (j *Job) Write(p []byte) (int, error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.log = append(j.log, p...)
-	if over := len(j.log) - maxLog; over > 0 {
+	if over := len(j.log) - maxLog; over > maxLog/2 { // not each time: that would copy all of it for each line
 		j.log = append([]byte(nil), j.log[over:]...)
 		j.dropped += over
 	}
@@ -141,6 +142,12 @@ func (m *Manager) Busy(key string) bool {
 		}
 	}
 	return false
+}
+
+// Of reports whether there is a job with this ID, and its key starts like that.
+func (m *Manager) Of(id, start string) bool {
+	j := m.Get(id)
+	return j != nil && strings.HasPrefix(j.key, start)
 }
 
 func (m *Manager) Get(id string) *Job {

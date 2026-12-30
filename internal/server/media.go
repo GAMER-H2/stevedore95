@@ -3,6 +3,7 @@ package server
 import (
 	"crypto/rand"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -22,7 +23,31 @@ var mediaTypes = map[string]string{
 	".pdf": "application/pdf",
 }
 
-func mediaType(name string) string { return mediaTypes[strings.ToLower(filepath.Ext(name))] }
+// mediaType goes by the ending of the name, and then by what is in the file. Pictures with scripts are only shown if
+// their name says what they are.
+func mediaType(path string) string {
+	if t := mediaTypes[strings.ToLower(filepath.Ext(path))]; t != "" {
+		return t
+	}
+	st, err := os.Stat(path)
+	if err != nil || !st.Mode().IsRegular() {
+		return ""
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	start := make([]byte, 512)
+	n, _ := io.ReadFull(f, start)
+	t, _, _ := strings.Cut(http.DetectContentType(start[:n]), ";")
+	for _, known := range mediaTypes {
+		if t == known && t != "image/svg+xml" {
+			return t
+		}
+	}
+	return ""
+}
 
 const maxLinks = 2000
 
@@ -65,13 +90,14 @@ func (m *mediaLinks) get(id string) (mediaLink, bool) {
 
 // mediaPath finds the file and checks that u may read it.
 func (s *Server) mediaPath(u *store.User, path string, wallpaper bool) (string, error) {
-	if mediaType(path) == "" {
-		return "", bad("this kind of file can't be shown here")
-	}
 	if wallpaper {
 		return s.wallpaperShelf(u).path(path)
 	}
-	return readable(u, path)
+	path, err := readable(u, path)
+	if err == nil && mediaType(path) == "" {
+		err = bad("this kind of file can't be shown here")
+	}
+	return path, err
 }
 
 func (s *Server) mediaLink(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -95,7 +121,7 @@ func (s *Server) mediaLink(_ http.ResponseWriter, r *http.Request) (any, error) 
 		return nil, bad("this isn't a regular file")
 	}
 	l.version = fmt.Sprint(st.ModTime().UnixNano(), st.Size())
-	return map[string]string{"url": "/api/media/" + s.media.add(l)}, nil
+	return map[string]string{"url": "/api/media/" + s.media.add(l), "type": mediaType(path)}, nil
 }
 
 func (s *Server) serveMedia(w http.ResponseWriter, r *http.Request) {

@@ -79,7 +79,7 @@ func (s *Server) desktop(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	l, err := s.Files.List(dir)
+	l, err := s.listing(who(r), dir)
 	return result{dir, allow(who(r), dir, write) == nil, l.Entries}, err
 }
 

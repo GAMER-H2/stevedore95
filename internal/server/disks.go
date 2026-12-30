@@ -214,7 +214,7 @@ func (s *Server) plan(r *http.Request) (any, error) {
 	})
 }
 
-var tools = []string{"mergerfs", "smartmontools", "mdadm", "snapraid", "rsync"}
+var tools = []string{"mergerfs", "smartmontools", "mdadm", "snapraid", "rsync", "bsdtar", "xz", "zstd"}
 
 func (s *Server) installTool(_ http.ResponseWriter, r *http.Request) (any, error) {
 	name := r.PathValue("name")

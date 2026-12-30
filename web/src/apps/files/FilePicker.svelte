@@ -3,7 +3,7 @@
   import { t } from '../../lib/i18n'
   import { get, q } from '../../lib/api'
   import { basename, bytes, join, parent } from '../../lib/format'
-  import { iconOf } from '../../lib/files.svelte'
+  import { iconOf } from '../../lib/kinds'
   import { isAdmin, session } from '../../lib/session.svelte'
   import { opens } from '../../lib/touch'
   import type { FileEntry, Listing } from '../../lib/types'

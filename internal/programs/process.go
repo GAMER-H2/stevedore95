@@ -49,13 +49,20 @@ func (s *Service) command(ctx context.Context, a *account.Account, m store.Manif
 	return cmd
 }
 
-// Shell prepares one of the program's commands.
-func (s *Service) Shell(ctx context.Context, p store.Program, line string) (*exec.Cmd, error) {
+// Shell prepares one of the program's commands, with a file to open if there is one.
+func (s *Service) Shell(ctx context.Context, p store.Program, line, file string) (*exec.Cmd, error) {
 	a, err := s.account(p.Root)
 	if err != nil {
 		return nil, err
 	}
-	return s.command(ctx, a, p.Manifest, []string{"/bin/sh", "-c", line}), nil
+	argv := []string{"/bin/sh", "-c", line}
+	if file != "" {
+		if !filepath.IsAbs(file) {
+			return nil, errors.New("paths must start with /")
+		}
+		argv = append(argv[:2], line+` "$1"`, "sh", file)
+	}
+	return s.command(ctx, a, p.Manifest, argv), nil
 }
 
 // process is a service that is kept running.
@@ -116,7 +123,7 @@ func (s *Service) start(p store.Program) {
 		for wait := time.Second; ; wait = min(2*wait, time.Minute) {
 			began := time.Now()
 			os.Remove(socket)
-			cmd, err := s.Shell(ctx, p, p.Service.Command)
+			cmd, err := s.Shell(ctx, p, p.Service.Command, "")
 			if err == nil {
 				cmd.Env = append(cmd.Env, env...)
 				cmd.Stdout, cmd.Stderr = x, x

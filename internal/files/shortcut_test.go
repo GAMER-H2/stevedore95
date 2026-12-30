@@ -1,0 +1,62 @@
+package files_test
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/GAMER-H2/stevedore95/internal/files"
+)
+
+func entries(t *testing.T, b *files.Browser, dir string) map[string]files.Entry {
+	t.Helper()
+	l, err := b.List(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]files.Entry{}
+	for _, e := range l.Entries {
+		out[e.Name] = e
+	}
+	return out
+}
+
+func TestShortcuts(t *testing.T) {
+	b, dir := setup(t)
+	err := b.Link(dir+"/sub", []files.Shortcut{{To: dir + "/a.txt", Name: "Shortcut to a.txt"}, {To: dir + "/dest", Name: "dest"}, {To: dir + "/dest", Name: "dest"}, {To: "https://example.com/?a=b#c", Name: "Example"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Symlink("../dest", dir+"/sub/relative")
+	os.Symlink("nowhere", dir+"/sub/broken")
+	desk := func(name, text string) { os.WriteFile(dir+"/sub/"+name+".desktop", []byte(text), 0o644) }
+	desk("kde", "[Desktop Entry]\nIcon=folder\nName=x\nType=Link\nURL[$e]=file://"+strings.ReplaceAll(dir, " ", "%20")+"/dest\n")
+	desk("space", "[Desktop Entry]\r\nType=Link\r\nURL=file:///no%20such%20place\r\n")
+	desk("app", "[Desktop Entry]\nType=Application\nExec=rm -rf /\nURL=/etc\n")
+	desk("action", "[Desktop Action x]\nType=Link\nURL=/etc\n")
+	desk("script", "[Desktop Entry]\nType=Link\nURL=javascript:alert(1)\n")
+	desk("smb", "[Desktop Entry]\nType=Link\nURL=smb://pc/share\n")
+	desk("binary", "\x00\xff\n=\n[\n")
+	got := entries(t, b, dir+"/sub")
+	for name, want := range map[string]files.Entry{
+		"Shortcut to a.txt": {Link: dir + "/a.txt"},
+		"dest":              {Link: dir + "/dest", Dir: true},
+		"dest (2)":          {Link: dir + "/dest", Dir: true},
+		"relative":          {Link: dir + "/dest", Dir: true},
+		"broken":            {Link: dir + "/sub/nowhere", Gone: true},
+		"Example.desktop":   {Link: "https://example.com/?a=b#c", Via: "web"},
+		"kde.desktop":       {Link: dir + "/dest", Via: "folder"},
+		"space.desktop":     {Link: "/no such place", Via: "file", Gone: true},
+		"app.desktop":       {}, "action.desktop": {}, "script.desktop": {}, "smb.desktop": {}, "binary.desktop": {},
+	} {
+		e, ok := got[name]
+		if !ok || e.Link != want.Link || e.Dir != want.Dir || e.Via != want.Via || e.Gone != want.Gone {
+			t.Errorf("%s: %+v, want %+v", name, e, want)
+		}
+	}
+	for _, bad := range []files.Shortcut{{To: dir + "/none", Name: "x"}, {To: dir + "/a.txt", Name: "../x"}, {To: "javascript:x", Name: "x"}, {To: "relative", Name: "x"}} {
+		if b.Link(dir, []files.Shortcut{bad}) == nil {
+			t.Errorf("made %+v", bad)
+		}
+	}
+}

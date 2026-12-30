@@ -110,7 +110,7 @@ func TestUploadAndZip(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	if err := b.Zip(&buf, dir+"/sub"); err != nil {
+	if err := b.Zip(context.Background(), &buf, dir+"/sub"); err != nil {
 		t.Fatal(err)
 	}
 	z, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))

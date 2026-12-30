@@ -428,6 +428,11 @@ def tasks(p):
     p.ground(); window(p, 4, 5, 40, 37)
     for i, w in enumerate((26, 17, 22, 10)): p.rect(8, 15 + i * 6.300, 31, 4.200, 1, '#e1e8f0'); p.rect(8, 15 + i * 6.300, w, 4.200, 1, p.lin(*(GREEN[:3] if i != 1 else GOLD[:3])))
 def user(p): person(p)
+def archive(p):
+    folder(p)
+    p.rect(27.500, 16, 7, 27, 0, p.lin('#b9c3cd', '#7c8b9b') if p.seven else '#8f8a78')
+    for i in range(6): p.rect(28 + 3 * (i % 2), 17 + i * 2.600, 3, 1.600, 0, '#fff')
+    p.rect(26, 31, 10, 9, 2, p.lin('#fff', '#9fb0c2'), '#55616d', 1.200); p.rect(29.500, 34, 3, 4.500, 1, '#33405a')
 def share(p):
     folder(p)
     p.circ(24, 34, 7.500, p.rad('#d8f3ff', '#3fa0e6', '#0e4c94'), '#0c3a72'); p.path('M2 38.500h13M33 38.500h13', 'none', '#33527c', 3.400); p.path('M2 38h13M33 38h13', 'none', '#a5c8ea', 1.800)
@@ -492,7 +497,7 @@ def fresh(base):
     def draw(p): base(p); arrow(p, 35, 34, 1.200)
     return draw
 
-ALL = dict(computer=computer, bin=bin_, binFull=lambda p: bin_(p, True), folder=folder, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
+ALL = dict(computer=computer, bin=bin_, binFull=lambda p: bin_(p, True), folder=folder, archive=archive, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
            settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, messages=messages, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
            error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, wizard=wizard,
            network=network, link=link, newApps=fresh(crate), newSystem=fresh(settings), newSecurity=fresh(shield_))

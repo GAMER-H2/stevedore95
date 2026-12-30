@@ -17,9 +17,11 @@ import Raid from './disks/Raid.svelte'
 import Replace from './disks/Replace.svelte'
 import StorageWizard from './disks/StorageWizard.svelte'
 import Explorer from './files/Explorer.svelte'
+import Compress from './files/Compress.svelte'
 import FilePicker from './files/FilePicker.svelte'
 import FolderPicker from './files/FolderPicker.svelte'
 import Notepad from './files/Notepad.svelte'
+import OpenWith from './files/OpenWith.svelte'
 import Preview from './files/Preview.svelte'
 import Messages from './messages/Messages.svelte'
 import MessageOptions from './messages/Options.svelte'
@@ -47,6 +49,8 @@ export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   settings: Settings,
   browser: Browser,
   notepad: Notepad,
+  openWith: OpenWith,
+  compress: Compress,
   preview: Preview,
   properties: Properties,
   compose: Compose,

@@ -7,7 +7,10 @@
   import { clipboard } from '../lib/clipboard.svelte'
   import { showError } from '../lib/dialogs.svelte'
   import { arrive, band, drag as files, dragFrom, dragged } from '../lib/windows/drag.svelte'
-  import { changes, copy, desk, emptyItem, fileMenu, folderWindow, iconOf, loadDesk, newFolder, openFile, paste, pickUpload, remove, rename, upload, writable } from '../lib/files.svelte'
+  import { changes, copy, desk, emptyItem, folderIn, folderWindow, loadDesk, makeShortcuts, newFolder, newShortcut, paste, pickUpload, remove, rename, titleOf, upload, writable } from '../lib/files.svelte'
+  import { fileMenu } from '../lib/filemenu'
+  import { iconOf } from '../lib/kinds'
+  import { openFile } from '../lib/opening'
   import { join, layout, moveIcons, newPlaces, type Cell } from '../lib/format'
   import { BIN, binIcon, binName, loadBin } from '../lib/recycle.svelte'
   import { start as startViewer } from '../lib/viewer/viewer.svelte'
@@ -51,7 +54,7 @@
     ...server.containers
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
-    ...desk.entries.map((e) => ({ id: 'f:' + e.name, label: e.name, icon: iconOf(e), file: e, run: () => (e.dir ? folderWindow(join(desk.path, e.name)) : openFile(desk.path, e, desk.entries)) })),
+    ...desk.entries.map((e) => ({ id: 'f:' + e.name, label: titleOf(e), icon: iconOf(e), file: e, run: () => (folderIn(desk.path, e) ? folderWindow(folderIn(desk.path, e)!) : openFile(desk.path, e, desk.entries)) })),
   ])
   const chosen = $derived(items.filter((i) => i.file && selected.includes(i.id)).map((i) => i.file!))
   /** Nothing of the desktop can be seen, so its animations can rest. */
@@ -76,7 +79,7 @@
     const ids = items.filter((i) => i.id === item.id || (mine && selected.includes(i.id))).map((i) => i.id)
     const list = items.filter((i) => i.file && ids.includes(i.id))
     let moved = false
-    dragFrom(e, dragged(desk.path, list.map((i) => ({ name: i.label, icon: i.icon! }))), {
+    dragFrom(e, dragged(desk.path, list.map((i) => ({ name: i.file!.name, title: i.label, icon: i.icon! }))), {
       move: (dx, dy, over) => {
         moved = true
         // Files over a folder or a window are drawn there instead (DragGhost.svelte).
@@ -113,7 +116,7 @@
   function itemMenu(e: MouseEvent, item: Item) {
     const { container: c, file: f } = item
     if (!selected.includes(item.id)) selected = [item.id]
-    if (f) showMenu(e, fileMenu(desk.path, [f, ...chosen.filter((x) => x !== f)], desk.write, { open: item.run, rename: () => renameFile(f) }))
+    if (f) showMenu(e, fileMenu(desk.path, [f, ...chosen.filter((x) => x !== f)], desk.write, desk.entries, { open: item.run, rename: () => renameFile(f) }))
     else showMenu(e, c ? containerMenu(c) : [{ label: t`Open`, bold: true, run: item.run }, ...(item.id === 'sys:bin' ? [null, emptyItem()] : []), null, { label: t`Hide from Desktop`, run: () => hide(item.id.slice(4)) }])
   }
 
@@ -124,10 +127,12 @@
       ...(desk.path ? [
         null,
         { label: t`Paste`, disabled: !desk.write || !clipboard.paths.length, run: () => paste(desk.path) },
+        { label: t`Paste Shortcut`, disabled: !desk.write || !clipboard.paths.length, run: () => makeShortcuts(clipboard.paths, desk.path) },
         { label: t`Upload Files...`, disabled: !desk.write, run: () => pickUpload(desk.path, false) },
         { label: t`Upload Folder...`, disabled: !desk.write, run: () => pickUpload(desk.path, true) },
         { label: t`New Folder...`, disabled: !desk.write, run: () => newFolder(desk.path) },
         { label: t`New Text File...`, disabled: !desk.write, run: () => open('notepad', { dir: desk.path }) },
+        { label: t`New Shortcut...`, disabled: !desk.write, run: () => newShortcut(desk.path) },
         { label: t`Open in File Explorer`, run: () => folderWindow(desk.path) },
       ] : []),
       null,
@@ -236,7 +241,7 @@
     {const cell = $derived(cells[item.id]!)}
     {const c = $derived(item.container)}
     {const moving = $derived(drag?.ids.includes(item.id) ? drag : null)}
-    {const at = $derived(item.id === 'sys:bin' ? BIN : item.file?.dir ? join(desk.path, item.file.name) : undefined)}
+    {const at = $derived(item.id === 'sys:bin' ? BIN : item.file && folderIn(desk.path, item.file))}
     <button class={['icon', { sel: selected.includes(item.id), off: c && c.state !== 'running', cut: item.file && clipboard.cut && clipboard.paths.includes(join(desk.path, item.file.name)) }]}
       style:left="{cell[0] * CW + (moving?.dx ?? 0)}px" style:top="{cell[1] * CH + (moving?.dy ?? 0)}px"
       style:z-index={moving ? 1 : 0} style:pointer-events={moving ? 'none' : undefined}

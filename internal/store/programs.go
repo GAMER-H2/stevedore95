@@ -35,6 +35,7 @@ type Manifest struct {
 	Window    *ProgramWindow `json:"window,omitempty"`
 	Terminal  string         `json:"terminal,omitempty"`  // a command in a terminal window
 	Graphical string         `json:"graphical,omitempty"` // a command that opens windows of its own, shown in the Viewer
+	Opens     []string       `json:"opens,omitempty"`     // endings of files that can be added to the command, or "*"
 	Theme     *Theme         `json:"theme,omitempty"`     // or it is a look for the desktop, see docs/themes.md
 
 	Packages  Packages `json:"packages,omitempty"` // installed first
@@ -141,6 +142,7 @@ type Program struct {
 var (
 	programID   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,29}$`)
 	themeColour = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	fileEnding  = regexp.MustCompile(`^[a-z0-9][a-z0-9_+-]{0,39}$`)
 	packageName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]+$`)
 )
 
@@ -173,6 +175,17 @@ func (m *Manifest) Check() error {
 	}
 	if m.Website != "" && !strings.HasPrefix(m.Website, "https://") && !strings.HasPrefix(m.Website, "http://") {
 		return errors.New(`"website" must start with https://`)
+	}
+	if len(m.Opens) > 0 && m.Terminal == "" && m.Graphical == "" {
+		return errors.New(`only programs with a "terminal" or "graphical" command can have "opens"`)
+	}
+	if len(m.Opens) > 100 {
+		return errors.New(`"opens" has too many endings`)
+	}
+	for _, x := range m.Opens {
+		if x != "*" && !fileEnding.MatchString(x) {
+			return errors.New(`"opens" must be a list of endings in lower case without a dot, such as ["png", "jpg"], or ["*"]`)
+		}
 	}
 	n := 0
 	for _, on := range []bool{m.Window != nil, m.Terminal != "", m.Graphical != "", m.Theme != nil} {

@@ -56,7 +56,7 @@ const art: Record<string, string[]> = {
     ..KKKKKKKKKKKK.. ..KWWWWWWWWWGK.. ..KWKKKKKKKKGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK.. ..KWKTTTTTTWGK..
     ..KWWWWWWWWWGK.. ..KGGGGGGGGGGK.. .KKKKKKKKKKKKKK. KWWWWWWWWWWWWWDK KGEGGGGGKKKKKGDK KGGGGGGGGGGGGGDK KDDDDDDDDDDDDDDK KKKKKKKKKKKKKKKK`),
   bin: basket, binFull: over(basket, rows('...KKKKK.KKK.. ..KWWWWWKWWWK. .KWDDDDWKWDDWK'), 1, 0),
-  folder, crate, shield, settings: gear, disk: drive,
+  folder, archive: over(folder, rows('KWDK KDWK KWDK KDWK KGGK KGKK KKKK'), 9, 3), crate, shield, settings: gear, disk: drive,
   up: over(folder, rows('...F... ..FFF.. .FFFFF. FFFFFFF ..FFF.. ..FFF..'), 4, 5),
   share: over(folder, rows('......KKKK...... ......KCTK...... KKKKKKKTTKKKKKK. TTTTTTTTTTTTTTT. KKKKKKKKKKKKKKK.'), 0, 11),
   mines: rows(`

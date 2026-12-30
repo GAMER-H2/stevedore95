@@ -42,14 +42,15 @@ export const aboutOf = (m: Manifest) => text(m, 'description')
 /** For AppIcon. The version is there so that a new picture is loaded. */
 export const imageOf = (p: InstalledProgram) => (p.icon ? `program:${p.id}@${p.version}` : undefined)
 
-export async function startProgram(p: InstalledProgram) {
+/** Starts an added program, with a file on the server if it can open those. */
+export async function startProgram(p: InstalledProgram, file = '') {
   const look = { title: nameOf(p), icon: 'programs' as const, image: imageOf(p) }
   if (p.window) {
     const { width = 480, height = 360, fixed = false } = p.window
     // The size is that of the page; this is the window around it.
     openOnce('program', { id: p.id }, { ...look, w: width + 6, h: height + 25, fixed }, 'id')
-  } else if (p.terminal) open('terminal', { kind: 'program', id: p.id }, look)
-  else if (p.graphical) await run(`/programs/${q(p.id)}/start`, {}, nameOf(p))
+  } else if (p.terminal) open('terminal', { kind: 'program', id: p.id, ...(file && { args: { file } }) }, look)
+  else if (p.graphical) await run(`/programs/${q(p.id)}/start`, { file }, nameOf(p))
 }
 export const programLog = (p: InstalledProgram) =>
   get<{ log: string }>(`/programs/${q(p.id)}/log`).then((r) => alert(r.log.split('\n').slice(-25).join('\n').trim() || t`Nothing was written yet.`, t`${nameOf(p)} - Log`), showError)
@@ -70,7 +71,6 @@ export const isAdded = (p: Program) => p.id.startsWith('p:')
 export const programs = () => [...all.filter((p) => isAdmin() || !p.admin && (!p.agents || session.user?.agents)), ...added()]
 export const program = (id: string) => programs().find((p) => p.id === id)!
 
-/** Shows a page of Settings, also when the window is already open. */
 /** Opens Settings on one of its tabs, scrolled to a data-section in it. */
 export const openSettings = (tab: string, section?: string) => void Object.assign(openOnce('settings').props, { tab, section })
 

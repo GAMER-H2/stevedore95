@@ -20,6 +20,8 @@ const table = {
   settings: { title: t`Settings`, icon: 'settings', w: 800, h: 600, lasting: true },
   browser: { title: t`Internet Explorer`, icon: 'ie', w: 860, h: 600, lasting: true },
   notepad: { title: t`Notepad`, icon: 'notepad', w: 700, h: 500, lasting: true },
+  openWith: { title: t`Open With`, icon: 'file', w: 340, h: 330, fixed: true },
+  compress: { title: t`Compress`, icon: 'archive', w: 340, h: 170, fixed: true },
   preview: { title: t`Preview`, icon: 'picture', w: 720, h: 540, lasting: true },
   properties: { title: t`Properties`, icon: 'crate', w: 500, h: 510, lasting: true },
   compose: { title: t`Compose Editor`, icon: 'notepad', w: 700, h: 540, lasting: true },
