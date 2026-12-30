@@ -1707,7 +1707,11 @@
   "Raw data": "生データ",
   "Choose the program to open {0} with.": "{0} を開くプログラムを選んでください。",
   "Open With": "プログラムから開く",
-  "Always use this program for .{0} files": ".{0} ファイルは常にこのプログラムで開く"
+  "Always use this program for .{0} files": ".{0} ファイルは常にこのプログラムで開く",
+  "Open in Terminal": "ターミナルで開く",
+  "Copy Location": "場所をコピー",
+  "Select": "選択",
+  "Select none": "選択を解除"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",

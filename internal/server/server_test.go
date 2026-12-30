@@ -158,7 +158,7 @@ func (c *client) job(method, path string, in any) map[string]any {
 	if code != 200 {
 		c.t.Fatal(path, code, out)
 	}
-	for range 200 {
+	for range 2000 {
 		_, v := c.call("GET", "/api/jobs/"+out["id"].(string), nil)
 		if v["status"] != "running" {
 			return v

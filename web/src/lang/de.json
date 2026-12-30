@@ -1707,7 +1707,11 @@
   "Raw data": "Rohdaten",
   "Choose the program to open {0} with.": "Wählen Sie das Programm, mit dem {0} geöffnet werden soll.",
   "Open With": "Öffnen mit",
-  "Always use this program for .{0} files": "Für .{0}-Dateien immer dieses Programm verwenden"
+  "Always use this program for .{0} files": "Für .{0}-Dateien immer dieses Programm verwenden",
+  "Open in Terminal": "Im Terminal öffnen",
+  "Copy Location": "Pfad kopieren",
+  "Select": "Auswählen",
+  "Select none": "Nichts auswählen"
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",

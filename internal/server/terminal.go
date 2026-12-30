@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/term"
 	"github.com/coder/websocket"
@@ -51,7 +52,13 @@ func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {
 	switch kind := r.FormValue("kind"); {
 	case kind == "upgrade":
 	case kind == "host":
-		cmd, err = term.HostShell(s.Store.Get().Settings.TerminalUser, s.Viewer.Env(u.ID))
+		dir := r.FormValue("dir")
+		if dir != "" {
+			dir, err = files.Clean(dir)
+		}
+		if err == nil {
+			cmd, err = term.HostShell(s.Store.Get().Settings.TerminalUser, dir, s.Viewer.Env(u.ID))
+		}
 	case kind == "program":
 		var p store.Program
 		if p, err = s.programTerminal(u, id); err == nil {

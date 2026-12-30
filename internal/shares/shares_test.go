@@ -88,6 +88,11 @@ func TestApply(t *testing.T) {
 		c.Shares = []store.Share{{Name: "Media", Path: media}, {Name: "All", Path: "/", ReadOnly: true}}
 	})
 	b, k := shares.Account(boss.ID), shares.Account(kid.ID)
+	// Shortcuts may lead out of a share only while nobody but admins can open it.
+	wide := func() int { return strings.Count(conf(), "wide links = yes") }
+	if wide() != 2 || s.Outdated() {
+		t.Error(conf())
+	}
 	if got := conf(); !strings.Contains(got, "server string = my server h\n") || strings.Count(got, "valid users = "+b+" root") != 2 || strings.Contains(got, k) ||
 		strings.Count(got, "write list = "+b) != 1 {
 		t.Fatal(got)
@@ -103,6 +108,9 @@ func TestApply(t *testing.T) {
 	if !strings.Contains(conf(), "valid users = "+b+" "+k+" root") || !strings.Contains(strings.Join(h.Commands, "\n"), "close-share Media") ||
 		strings.Contains(strings.Join(h.Commands, "\n"), "close-share All") {
 		t.Fatal(conf(), h.Commands)
+	}
+	if wide() != 1 {
+		t.Error("shortcuts lead limited users out of the share")
 	}
 	if err := s.SetPassword(ctx, kid.ID, "kid"); err != nil {
 		t.Fatal(err)

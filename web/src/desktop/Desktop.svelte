@@ -8,7 +8,7 @@
   import { showError } from '../lib/dialogs.svelte'
   import { arrive, band, drag as files, dragFrom, dragged } from '../lib/windows/drag.svelte'
   import { changes, copy, desk, emptyItem, folderIn, folderWindow, loadDesk, makeShortcuts, newFolder, newShortcut, paste, pickUpload, remove, rename, titleOf, upload, writable } from '../lib/files.svelte'
-  import { fileMenu } from '../lib/filemenu'
+  import { fileMenu, placeItems } from '../lib/filemenu'
   import { iconOf } from '../lib/kinds'
   import { openFile } from '../lib/opening'
   import { join, layout, moveIcons, newPlaces, type Cell } from '../lib/format'
@@ -134,6 +134,7 @@
         { label: t`New Text File...`, disabled: !desk.write, run: () => open('notepad', { dir: desk.path }) },
         { label: t`New Shortcut...`, disabled: !desk.write, run: () => newShortcut(desk.path) },
         { label: t`Open in File Explorer`, run: () => folderWindow(desk.path) },
+        ...placeItems(desk.path),
       ] : []),
       null,
       { label: t`Task Manager`, run: () => openOnce('tasks') },

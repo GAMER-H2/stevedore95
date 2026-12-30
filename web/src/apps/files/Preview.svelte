@@ -20,7 +20,9 @@
   let found = $state('') // the type of a file whose name doesn't tell
   const kind = $derived(kindOf(path) || (found === 'application/pdf' ? 'pdf' : (found.split('/')[0] as ReturnType<typeof kindOf>)))
   const name = $derived(basename(path))
-  let url = $state('')
+  /** What the server gave for a path. It counts only while that is the one to show: a player must not get a picture. */
+  let got = $state.raw({ path: '', url: '' })
+  const url = $derived(got.path === path ? got.url : '')
   let error = $state('')
   let resume = $state(0) // seconds, after a video or song lost its connection
   let retry: ReturnType<typeof setTimeout> | undefined
@@ -46,21 +48,22 @@
   }
   $effect(() => {
     const p = path
-    url = error = ''
+    got = { path: '', url: '' }
+    error = ''
     natural = null
     zoom = pages = resume = 0
-    link(p).then((u) => p === path && (url = u), (e) => p === path && (error = e.message))
+    link(p).then((u) => p === path && (got = { path: p, url: u }), (e) => p === path && (error = e.message))
     return () => clearTimeout(retry)
   })
   /** Links end when the server restarts. A new, different one means that was all. */
   async function broken(e: Event) {
-    const v = e.currentTarget as HTMLElement
-    const p = path, old = url
+    const v = e.currentTarget as HTMLMediaElement | HTMLImageElement, p = path, old = url
+    if (!v.isConnected || v.getAttribute('src') !== old) return // of the file before
     if (v instanceof HTMLMediaElement) resume = v.currentTime
     try {
       const u = await link(p)
       if (p !== path) return
-      if (u !== old) url = u
+      if (u !== old) got = { path: p, url: u }
       else error = kind === 'video' || kind === 'audio' ? (kind === 'video' ? t`Your browser can't play this video. Another program on your computer may.` : t`Your browser can't play this sound. Another program on your computer may.`) : t`This picture can't be shown.`
     } catch (err) {
       if (p !== path) return

@@ -1707,7 +1707,11 @@
   "Raw data": "Datos sin procesar",
   "Choose the program to open {0} with.": "Elija el programa con el que abrir {0}.",
   "Open With": "Abrir con",
-  "Always use this program for .{0} files": "Usar siempre este programa para los archivos .{0}"
+  "Always use this program for .{0} files": "Usar siempre este programa para los archivos .{0}",
+  "Open in Terminal": "Abrir en el terminal",
+  "Copy Location": "Copiar ubicación",
+  "Select": "Seleccionar",
+  "Select none": "No seleccionar nada"
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",

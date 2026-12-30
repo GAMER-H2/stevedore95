@@ -124,7 +124,7 @@ Programs in windows get the theme too, with the same variables and controls.
 
 Name a picture like the icon it replaces: `icons/computer.svg`. Use SVG, or PNG with at least 64 x 64 pixels. If the drawing is too fine for menus, add a simpler one in the folder `16`: `icons/16/computer.svg`. Leave out those that should stay as they are.
 
-`backup`, `bin`, `binFull`, `calendar`, `computer`, `crate`, `desktop`, `disk`, `error`, `file`, `film`, `folder`, `ie`, `info`, `installer`, `link`, `logo`, `logoff`, `messages`, `mines`, `network`, `newApps`, `newSecurity`, `newSelf`, `newSystem`, `notepad`, `pdf`, `picture`, `pool`, `programs`, `question`, `search`, `settings`, `share`, `shield`, `shutdown`, `sound`, `tasks`, `terminal`, `up`, `update`, `updated`, `user`, `viewer`, `warning`, `wizard`.
+`backup`, `bin`, `binFull`, `calendar`, `computer`, `crate`, `desktop`, `disk`, `error`, `file`, `film`, `folder`, `ie`, `info`, `installer`, `link`, `logo`, `logoff`, `messages`, `mines`, `network`, `newApps`, `newSecurity`, `newSelf`, `newSystem`, `notepad`, `pdf`, `picture`, `pool`, `programs`, `question`, `search`, `settings`, `share`, `shield`, `shutdown`, `sound`, `tasks`, `terminal`, `unknown`, `up`, `update`, `updated`, `user`, `viewer`, `warning`, `wizard`.
 
 ## Before you share it
 

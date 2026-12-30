@@ -71,8 +71,9 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 **File Explorer** and the desktop work as in Windows: drag files between windows, right-click for everything else. Files on the desktop are in a folder of the server.
 
 - <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it on the desktop or on the left of File Explorer to restore them or to delete them for good.
-- **Shortcuts:** *Create Shortcut* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New Shortcut...* also takes a web address. They are the same as those of Dolphin and other Linux file managers, in both directions.
+- **Shortcuts:** *Create Shortcut* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New Shortcut...* also takes a web address. They are the same as those of Dolphin and other Linux file managers, in both directions. For other computers, see [File sharing](#file-sharing).
 - **Archives:** double-click a zip, 7z, rar, tar, iso, cab, deb or rpm to extract it, or right-click for *Extract to...*. *Compress...* makes zip, 7z, tar.gz, tar.xz and tar.zst. Some kinds need a small program on the server, which an admin is asked to install once. Archives with a password can't be opened.
+- *Copy Location* copies the path of a file or folder. *Open in Terminal* starts a terminal in the folder.
 - *Open With...* chooses the program for a file, and can remember it for all files of that kind. Notepad opens anything: files that aren't text are shown as raw data, and very large ones in parts, both only to read.
 - **Preview** shows pictures, videos, music and PDFs. The arrows at the sides and the arrow keys go to the next one in the folder.
 - <kbd>Shift</kbd>+<kbd>Delete</kbd> deletes them for good straight away.
@@ -80,7 +81,7 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 - Files in the bin still take space on their disk.
 - Admins see everything in the bin, limited users only what they deleted.
 - Network folders of other computers have no bin: the desktop asks before it deletes something for good. What other computers delete over File Sharing doesn't go to the bin either.
-- On a phone, *Folders* shows the list of places.
+- On a phone or tablet, a tap opens. To choose several files, use *Select* at the bottom, then hold one of them for the menu. *Folders* shows the list of places.
 - *Hide from Desktop* in the right-click menu of **My Computer**, **Internet Explorer** or **Recycle Bin** takes its icon off the desktop. Settings > Desktop brings it back.
 - The progress window closes by itself when all went well. Settings > Desktop keeps it open.
 
@@ -104,6 +105,12 @@ Everything is in **My Computer**. What it needs (mergerfs, mdadm, SnapRAID) is i
 ## File sharing
 
 Open **File Sharing** in the Start menu and pick a folder. It shows how to open it on Windows, Mac and Linux. People log in with their Stevedore95 name and password, and get the folders they have on the desktop. A folder can also be open to everyone.
+
+Shortcuts in a shared folder work on Windows, Mac and Linux too, where they look like normal files and folders:
+
+- If only admins can open the shared folder, shortcuts can lead anywhere on the server. In other shared folders, only those that lead to something in the same shared folder are shown.
+- **Delete shortcuts to folders on the Stevedore95 desktop, not on the other computer.** That computer sees a normal folder, and deletes the files in it for good.
+- Shortcuts to web pages only open on the desktop and in Linux file managers.
 
 **Instant Mount** opens a folder in the file manager of the computer you are at: right-click the folder on the desktop or in File Explorer. It works on a Mac (Finder) and on Linux (GNOME Files, Dolphin and others), and nothing has to be installed there.
 

@@ -36,6 +36,13 @@ func TestShortcuts(t *testing.T) {
 	desk("action", "[Desktop Action x]\nType=Link\nURL=/etc\n")
 	desk("script", "[Desktop Entry]\nType=Link\nURL=javascript:alert(1)\n")
 	desk("smb", "[Desktop Entry]\nType=Link\nURL=smb://pc/share\n")
+	win := func(name, text string) { os.WriteFile(dir+"/sub/"+name, []byte(text), 0o644) }
+	win("Windows.url", "\uFEFF[InternetShortcut]\r\nIDList=\r\nURL=https://example.com/a\\b\r\nIconIndex=0\r\n")
+	win("Bad.URL", "[InternetShortcut]\r\nURL=file:///etc\r\n")
+	win("README", "some text")
+	win("program", "\x7fELF\x00\x01")
+	win("unknown.xyz", "some text")
+	os.Symlink("README", dir+"/sub/to-text")
 	desk("binary", "\x00\xff\n=\n[\n")
 	got := entries(t, b, dir+"/sub")
 	for name, want := range map[string]files.Entry{
@@ -47,10 +54,12 @@ func TestShortcuts(t *testing.T) {
 		"Example.desktop":   {Link: "https://example.com/?a=b#c", Via: "web"},
 		"kde.desktop":       {Link: dir + "/dest", Via: "folder"},
 		"space.desktop":     {Link: "/no such place", Via: "file", Gone: true},
-		"app.desktop":       {}, "action.desktop": {}, "script.desktop": {}, "smb.desktop": {}, "binary.desktop": {},
+		"Windows.url":       {Link: `https://example.com/a\b`, Via: "web"}, "Bad.URL": {},
+		"README": {Text: true}, "to-text": {Link: dir + "/sub/README", Text: true}, "program": {}, "unknown.xyz": {},
+		"app.desktop": {}, "action.desktop": {}, "script.desktop": {}, "smb.desktop": {}, "binary.desktop": {},
 	} {
 		e, ok := got[name]
-		if !ok || e.Link != want.Link || e.Dir != want.Dir || e.Via != want.Via || e.Gone != want.Gone {
+		if !ok || e.Link != want.Link || e.Dir != want.Dir || e.Via != want.Via || e.Gone != want.Gone || e.Text != want.Text {
 			t.Errorf("%s: %+v, want %+v", name, e, want)
 		}
 	}

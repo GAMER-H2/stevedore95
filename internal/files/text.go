@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf16"
 	"unicode/utf8"
 )
@@ -148,6 +149,40 @@ func looksText(b []byte) bool {
 		}
 	}
 	return false
+}
+
+// peeker returns what finds out whether files without an ending in their names are text. A large folder on a slow disk
+// may take too long for that, and the rest are then treated as unknown. Reading the files of the kernel can do things.
+func peeker(dir string) func(Entry) bool {
+	left := 300 * time.Millisecond
+	if real, err := filepath.EvalSymlinks(dir); err != nil || inKernel(real) {
+		left = 0
+	}
+	buf := make([]byte, 512)
+	return func(e Entry) bool {
+		if left <= 0 || e.Dir || e.Gone || e.Via != "" || len(ending(e.Name)) > 1 && (e.Link == "" || len(ending(e.Link)) > 1) || inKernel(e.Link) {
+			return false
+		}
+		start := time.Now()
+		defer func() { left -= time.Since(start) }()
+		path := filepath.Join(dir, e.Name)
+		if e.Link != "" {
+			if real, err := filepath.EvalSymlinks(path); err != nil || inKernel(real) {
+				return false
+			}
+		}
+		f, _, err := openRegular(path)
+		if err != nil {
+			return false
+		}
+		defer f.Close()
+		n, err := io.ReadFull(f, buf)
+		return (err == nil || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)) && looksText(buf[:n])
+	}
+}
+
+func inKernel(p string) bool {
+	return slices.ContainsFunc([]string{"/proc", "/sys", "/dev"}, func(d string) bool { return p == d || strings.HasPrefix(p, d+"/") })
 }
 
 // dump writes bytes as numbers with the letters beside them, 16 to a line.

@@ -276,6 +276,10 @@ def mines(p):
     if p.seven: p.path('M12 22A12.6 12.6 0 0 1 36 22Q24 17 12 22z', p.lin('#fff/.6', '#fff/.05'))
     p.circ(24, 24, 3, p.rad('#ffb7a0', '#c01808'), '#5c0a02', .7)
 def file(p): sheet(p); lines(p, 14, 17, 20, 6)
+def unknown(p):
+    sheet(p)
+    p.path('M18 22.500q0-6.500 6.300-6.500 6.200 0 6.200 5.600 0 3.200-3.300 5.200-2.700 1.700-2.700 4.200', 'none', '#1b57b8' if not p.seven else '#2a6fb5', 3.4, 'stroke-linecap="round"')
+    p.circ(24.4, 36.500, 2.2, '#1b57b8' if not p.seven else '#2a6fb5')
 def calendar(p):
     p.ground()
     p.rect(5.5, 7.5, 37, 36, 2.5, p.lin('#fff', '#e4ecf5'), '#5a6c80')
@@ -503,7 +507,7 @@ def fresh(base):
     def draw(p): base(p); arrow(p, 35, 34, 1.200)
     return draw
 
-ALL = dict(computer=computer, bin=bin_, binFull=lambda p: bin_(p, True), folder=folder, archive=archive, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
+ALL = dict(computer=computer, bin=bin_, binFull=lambda p: bin_(p, True), folder=folder, archive=archive, desktop=desktop, mines=mines, file=file, unknown=unknown, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
            settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, messages=messages, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
            error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, back=back, forward=forward, wizard=wizard,
            network=network, link=link, newApps=fresh(crate), newSystem=fresh(settings), newSecurity=fresh(shield_))

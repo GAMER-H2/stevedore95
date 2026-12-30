@@ -38,7 +38,7 @@ export function changed(...dirs: string[]) {
 }
 
 /** The name to show: shortcuts that are files keep their ending to themselves. */
-export const titleOf = (e: FileEntry) => (e.via ? e.name.replace(/\.desktop$/, '') : e.name)
+export const titleOf = (e: FileEntry) => (e.via ? e.name.replace(/\.(desktop|url)$/i, '') : e.name)
 /** The folder that something is, or that a shortcut leads to. */
 export const folderIn = (dir: string, e: FileEntry) => (e.dir ? join(dir, e.name) : e.via === 'folder' ? e.link : undefined)
 

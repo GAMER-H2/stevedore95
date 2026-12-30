@@ -4,7 +4,7 @@
   import { download } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
   import { join } from '../../lib/format'
-  import { endingOf, usual } from '../../lib/kinds'
+  import { endingOf, opener, usual } from '../../lib/kinds'
   import { openers } from '../../lib/opening'
   import { saveSettings, server } from '../../lib/state.svelte'
   import type { FileEntry } from '../../lib/types'
@@ -16,7 +16,7 @@
   const ending = $derived(endingOf(e.name))
   const list = $derived(openers(dir, e, others))
   // svelte-ignore state_referenced_locally
-  let chosen = $state((server.settings?.openWith[ending] ?? usual(e.name)) || 'notepad')
+  let chosen = $state(opener(e) || 'notepad')
   let always = $state(false)
 
   async function ok() {

@@ -89,6 +89,8 @@ export interface FileEntry {
   via?: 'folder' | 'file' | 'web'
   /** A shortcut to something that isn't there. */
   gone?: boolean
+  /** It has no ending that tells its kind, but holds text. */
+  text?: boolean
   size: number; mode: string; owner: string; modTime: string
 }
 /** A file in Notepad; see internal/files/text.go. */

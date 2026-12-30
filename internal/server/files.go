@@ -20,7 +20,7 @@ func (s *Server) listing(u *store.User, path string) (files.Listing, error) {
 	l, err := s.Files.List(path)
 	for i := range l.Entries {
 		if e := &l.Entries[i]; e.Link != "" && e.Via != "web" && allow(u, e.Link, read) != nil {
-			e.Gone, e.Dir = true, false
+			e.Gone, e.Dir, e.Text = true, false, false
 			if e.Via != "" {
 				e.Via = "file"
 			} else {

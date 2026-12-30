@@ -33,6 +33,7 @@ type Entry struct {
 	Link    string    `json:"link,omitempty"` // where a shortcut leads: a full path, or a web address
 	Via     string    `json:"via,omitempty"`  // folder, file or web, if the shortcut is a .desktop file
 	Gone    bool      `json:"gone,omitempty"` // a shortcut to something that isn't there
+	Text    bool      `json:"text,omitempty"` // a file whose name has no ending to tell its kind, but which holds text
 	Size    int64     `json:"size"`
 	Mode    string    `json:"mode"`
 	Owner   string    `json:"owner"`
@@ -104,6 +105,7 @@ func (b *Browser) List(path string) (Listing, error) {
 	}
 	l := Listing{Path: shown(path), Entries: make([]Entry, 0, len(des))}
 	owners := map[uint32]string{}
+	peek := peeker(path)
 	for _, de := range des {
 		info, err := de.Info()
 		if err != nil {
@@ -111,6 +113,7 @@ func (b *Browser) List(path string) (Listing, error) {
 		}
 		e := Entry{Name: de.Name(), Dir: de.IsDir(), Size: info.Size(), Mode: info.Mode().String(), ModTime: info.ModTime()}
 		e.look(path, info.Mode()&fs.ModeSymlink != 0)
+		e.Text = peek(e)
 		e.Name, e.Link = shown(e.Name), shown(e.Link)
 		if st, ok := info.Sys().(*syscall.Stat_t); ok {
 			if _, ok := owners[st.Uid]; !ok {

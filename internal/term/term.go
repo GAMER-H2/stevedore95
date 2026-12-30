@@ -36,7 +36,7 @@ var keeps = sync.OnceValue(func() bool {
 
 // HostShell opens a login shell. As root it switches to the chosen account.
 // env has more variables for it.
-func HostShell(username string, env []string) (*exec.Cmd, error) {
+func HostShell(username, dir string, env []string) (*exec.Cmd, error) {
 	if os.Geteuid() == 0 {
 		if username == "" {
 			username = "root"
@@ -53,6 +53,15 @@ func HostShell(username string, env []string) (*exec.Cmd, error) {
 			}
 			args = append(args, "--whitelist-environment="+strings.Join(names, ","))
 		}
+		if dir != "" {
+			// A login shell starts in the home folder. If the account may not open the other one, it says so and stays there.
+			start := "cd " + quote(dir) + `; exec "$SHELL"`
+			if keeps() { // there, -c would take the terminal away
+				args = append(args, "--session-command="+start)
+			} else {
+				args = append(args, "-c", start)
+			}
+		}
 		cmd := exec.Command("su", append(args, "--", username)...)
 		cmd.Env = append([]string{"TERM=xterm-256color", "PATH=" + os.Getenv("PATH")}, env...)
 		return cmd, nil
@@ -62,10 +71,15 @@ func HostShell(username string, env []string) (*exec.Cmd, error) {
 		shell = "/bin/sh"
 	}
 	cmd := exec.Command(shell, "-l")
-	cmd.Dir, _ = os.UserHomeDir()
+	if cmd.Dir = dir; dir == "" {
+		cmd.Dir, _ = os.UserHomeDir()
+	}
 	cmd.Env = append(append(os.Environ(), "TERM=xterm-256color"), env...)
 	return cmd, nil
 }
+
+// quote makes one word of any text, for sh and the shells that people choose instead.
+func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // Serve runs cmd until it exits or the browser goes away.
 func Serve(ctx context.Context, ws *websocket.Conn, cmd *exec.Cmd, size Size) error {

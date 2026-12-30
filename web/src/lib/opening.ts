@@ -4,7 +4,7 @@ import { confirm, showError } from './dialogs.svelte'
 import { extract, folderWindow, titleOf, writable } from './files.svelte'
 import { basename, join, parent } from './format'
 import { t } from './i18n'
-import { endingOf, nameFor, usual } from './kinds'
+import { endingOf, nameFor, opener, usual } from './kinds'
 import { kindOf } from './media'
 import { imageOf, nameOf, startProgram } from './programs'
 import { server } from './state.svelte'
@@ -35,9 +35,9 @@ export async function openFile(dir: string, e: FileEntry, others: FileEntry[], h
   if (e.via) return openPath(e.link!, hops + 1)
   const name = nameFor(e), ending = endingOf(name), all = openers(dir, e, others)
   const find = (id?: string) => all.find((x) => x.id === id)
-  const with_ = find(server.settings?.openWith[ending]) ?? find(usual(name))
+  const with_ = find(opener(e)) ?? find(usual(name)) // the chosen one may be removed
   if (with_) return with_.open()
-  // Files such as LICENSE and .profile are nearly always text.
+  // In very large folders, the server doesn't look into all of them.
   if (!ending && (await openText(join(dir, e.name), true))) return
   openWith(dir, e, others)
 }

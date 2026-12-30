@@ -13,9 +13,10 @@ import (
 // Shortcuts are those of KDE's Dolphin: a link of the filesystem to a file or folder, and a small .desktop file for
 // a web address. That is also what a link becomes on disks that can't have any.
 
-const deskEnding = ".desktop"
+// Shortcuts to web pages from Windows are understood as well.
+const deskEnding, winEnding = ".desktop", ".url"
 
-// readShortcut finds where a .desktop file leads: a path, a web address, or "" if it isn't a shortcut.
+// readShortcut finds where a .desktop or .url file leads: a path, a web address, or "" if it isn't a shortcut.
 func readShortcut(path string) string {
 	st, err := os.Stat(path)
 	if err != nil || !st.Mode().IsRegular() || st.Size() > 64<<10 {
@@ -25,14 +26,21 @@ func readShortcut(path string) string {
 	if err != nil {
 		return ""
 	}
+	windows := strings.EqualFold(filepath.Ext(path), winEnding)
 	group, kind, to, expand := "", "", "", false
-	for line := range strings.Lines(string(raw)) {
+	for line := range strings.Lines(strings.TrimPrefix(string(raw), "\uFEFF")) {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "[") {
 			group = line
 			continue
 		}
 		key, value, ok := strings.Cut(line, "=")
+		if windows {
+			if to = strings.TrimSpace(value); strings.EqualFold(group, "[InternetShortcut]") && strings.EqualFold(strings.TrimSpace(key), "URL") && WebAddress(to) {
+				return to
+			}
+			continue
+		}
 		if !ok || group != "[Desktop Entry]" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -93,7 +101,7 @@ func (e *Entry) look(dir string, link bool) {
 		}
 		e.Dir, e.Size = t.IsDir(), t.Size()
 	}
-	if e.Dir || !strings.HasSuffix(e.Name, deskEnding) {
+	if e.Dir || !strings.HasSuffix(e.Name, deskEnding) && !strings.EqualFold(filepath.Ext(e.Name), winEnding) {
 		return
 	}
 	to := readShortcut(full)

@@ -1,6 +1,7 @@
 // Kinds of files, by the ending of their names: what usually opens them, and their icon.
 import { basename } from './format'
 import { kindOf } from './media'
+import { server } from './state.svelte'
 import type { FileEntry } from './types'
 import type { IconName } from '../ui/icons'
 
@@ -17,11 +18,19 @@ export const usual = (name: string) => (kindOf(name) ? 'preview' : ARCHIVE.test(
 /** A shortcut may have a name that tells nothing, such as "a.txt へのショートカット"; then what it leads to does. */
 export const nameFor = (e: FileEntry) => (e.link && (e.via || !usual(e.name)) ? basename(e.link) : e.name)
 
+/** The program that opens a file: the one the user chose for its kind, or the usual one; '' for unknown files. */
+export function opener(e: FileEntry) {
+  const name = nameFor(e), ending = endingOf(name)
+  return server.settings?.openWith?.[ending] ?? (usual(name) || (e.text && !ending ? 'notepad' : ''))
+}
+/** Files that nothing is known about are asked for with Open With. */
+export const unknown = (e: FileEntry) => !e.dir && !e.via && !e.gone && !opener(e)
+
 const pictures = { image: 'picture', video: 'film', audio: 'sound', pdf: 'pdf' } as const
 const others: Record<string, IconName> = { extract: 'archive', notepad: 'notepad' }
 export function iconOf(e: FileEntry): IconName {
   if (e.dir || e.via === 'folder') return 'folder'
   if (e.via === 'web') return 'ie'
-  const name = nameFor(e), kind = kindOf(name)
-  return kind ? pictures[kind] : others[usual(name)] ?? 'file'
+  const name = nameFor(e), kind = kindOf(name), by = opener(e)
+  return kind ? pictures[kind] : others[usual(name) || by] ?? (by ? 'file' : 'unknown')
 }

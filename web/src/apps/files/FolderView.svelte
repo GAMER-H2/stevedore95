@@ -12,7 +12,7 @@
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
   import { changes, desk, folderIn, folderWindow, titleOf, writable } from '../../lib/files.svelte'
-  import { fileMenu } from '../../lib/filemenu'
+  import { fileMenu, placeItems } from '../../lib/filemenu'
   import { iconOf } from '../../lib/kinds'
   import { openFile } from '../../lib/opening'
   import { BIN, bin, binIcon, binName, loadBin } from '../../lib/recycle.svelte'
@@ -28,9 +28,9 @@
   import Icon from '../../ui/Icon.svelte'
   import Step from '../../ui/Step.svelte'
   import type { IconName } from '../../ui/icons'
-  import { d } from '../../lib/look/scale.svelte'
+  import { d, scale } from '../../lib/look/scale.svelte'
   import { scrollBack } from '../../lib/scroll'
-  import { opens } from '../../lib/touch'
+  import { opens, tapped } from '../../lib/touch'
   import { showMenu } from '../../ui/menu.svelte'
   import Bin from './Bin.svelte'
   import Computer from './Computer.svelte'
@@ -49,6 +49,8 @@
   let selected = $state.raw<string[]>([])
   const marked = $derived(new Set(selected)), cutting = $derived(new Set(clipboard.cut ? clipboard.paths : []))
   let anchor = ''
+  /** With fingers, there is no Ctrl: while this is on, each tap chooses one more. */
+  let picking = $state(false)
   let hidden = $state(false)
   let view = $state<'icons' | 'details'>((localStorage.getItem('s95-view') as 'icons') ?? 'icons')
   let sort = $state<{ by: 'name' | 'size' | 'modTime'; desc: boolean }>({ by: 'name', desc: false })
@@ -152,7 +154,7 @@
   const here = (): Place => [path, pane?.scrollTop ?? 0]
   function go(to: string, record = true) {
     if (record) wanted = 0
-    choosing = false
+    choosing = picking = false
     to = to.trim()
     if (to === binName) to = BIN
     if (to !== HOME && to !== BIN) to = to.length > 1 ? to.replace(/\/+$/, '') || '/' : to || '/'
@@ -181,7 +183,7 @@
     { label: t`Open`, bold: true, run: () => go(p) },
     { label: t`Open in New Tab`, run: () => tab(p) },
     { label: t`Open in New Window`, run: () => folderWindow(p) },
-    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [...mountItem(p), ...agentItem(p)]),
+    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [...placeItems(p), ...mountItem(p), ...agentItem(p)]),
   ])
   /** The middle button opens a tab, as in browsers. */
   const middle = (p: string) => ({
@@ -197,7 +199,7 @@
       return
     }
     anchor = name
-    if (e.ctrlKey || e.metaKey) selected = selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name]
+    if (e.ctrlKey || e.metaKey || picking) selected = selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name]
     else selected = [name]
   }
 
@@ -220,7 +222,7 @@
   }
 
   function entryMenu(ev: MouseEvent, e: FileEntry) {
-    if (!selected.includes(e.name)) selected = [e.name]
+    if (!selected.includes(e.name)) selected = picking ? [...selected, e.name] : [e.name]
     showMenu(ev, fileMenu(path, [e, ...chosen.filter((x) => x !== e)], canWrite, entries, { open: () => openEntry(e), rename, tab }))
   }
   const paneMenu = (ev: MouseEvent) => showMenu(ev, [
@@ -235,6 +237,8 @@
     { label: t`New Folder...`, disabled: !canWrite, run: () => files.newFolder(path) },
     { label: t`New Text File...`, disabled: !canWrite, run: () => open('notepad', { dir: path }) },
     { label: t`New Shortcut...`, disabled: !canWrite, run: () => files.newShortcut(path) },
+    null,
+    ...placeItems(path),
     ...mountItem(path),
     ...(canWrite ? agentItem(path) : []),
   ])
@@ -246,8 +250,8 @@
     const mod = e.ctrlKey || e.metaKey
     const k = e.key.toLowerCase()
     const act =
-      atBin ? (mod && k === 'a' ? () => (selected = bin.items.map((x) => x.id)) : k === 'delete' ? () => files.forget(deleted) : k === 'backspace' ? goUp : null)
-      : mod && k === 'a' ? () => (selected = entries.map((x) => x.name)) : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
+      atBin ? (mod && k === 'a' ? every : k === 'delete' ? () => files.forget(deleted) : k === 'backspace' ? goUp : null)
+      : mod && k === 'a' ? every : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
       : mod && k === 'v' ? () => files.paste(path) : k === 'delete' ? () => remove(e.shiftKey) : k === 'f2' ? rename
       : k === 'backspace' ? goUp : k === 'enter' && chosen.length === 1 ? () => openEntry(chosen[0]!) : null
     if (!act || atHome) return
@@ -257,7 +261,13 @@
   function sortBy(by: typeof sort.by) {
     sort = { by, desc: sort.by === by && !sort.desc }
   }
-  const press = (f: FileEntry) => opens(() => openEntry(f), (e) => click(e, f.name))
+  function press(f: FileEntry) {
+    const on = opens(() => openEntry(f), (e) => click(e, f.name))
+    return { ...on, onclick: (e: MouseEvent) => (picking && tapped() ? click(e, f.name) : on.onclick(e)) }
+  }
+  const every = () => (selected = atBin ? bin.items.map((x) => x.id) : entries.map((x) => x.name))
+  // What was cut or copied goes into another folder, and taps open those again.
+  $effect(() => void (clipboard.paths.length && (picking = false)))
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -298,7 +308,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <div class={['files sunken', { dropping, away: narrow && choosing }]} bind:this={pane} tabindex="0" role="group" aria-label={t`Files`}
       data-drop={atBin || (real && list) ? path : undefined} data-scroll onpointerdown={(e) => !atHome && band(e, (names) => (selected = names), selected)}
-      onclick={(e) => !(e.target as Element).closest('[data-name], th') && (selected = [])} oncontextmenu={(e) => (atBin ? binMenu(e) : real && list && paneMenu(e))}
+      onclick={(e) => !(e.target as Element).closest('[data-name], th') && !picking && (selected = [])} oncontextmenu={(e) => (atBin ? binMenu(e) : real && list && paneMenu(e))}
       ondragover={(e) => real && (e.preventDefault(), (dropping = true))} ondragleave={() => (dropping = false)} ondrop={drop}>
       {#if atBin}<Bin bind:selected chosen={deleted} />
       {:else if atHome && isAdmin()}<Computer {go} menu={folderMenu} />
@@ -337,6 +347,13 @@
       {/if}
     </div>
   </div>
+  {#if scale.touch && (real ? list : atBin && bin.items.length)}
+    <div class="toolbar">
+      {#if real}<button class={['tool', { on: picking }]} aria-pressed={picking} onclick={() => ((picking = !picking), picking || (selected = []))}>{t`Select`}</button>{/if}
+      <button class="tool" disabled={!(atBin ? bin.items : entries).length} onclick={() => (every(), (picking = real))}>{t`Select all`}</button>
+      <button class="tool" disabled={!selected.length} onclick={() => (selected = [])}>{t`Select none`}</button>
+    </div>
+  {/if}
   <div class="status">
     {#if atHome}<span class="grow">{isAdmin() ? t`Disks and merged drives` : shared.length === 1 ? t`1 folder shared with you` : t`${shared.length} folders shared with you`}</span>
     {:else if atBin}<span class="grow">{deleted.length ? t`${deleted.length} selected` : bin.items.length === 1 ? t`1 item` : t`${bin.items.length} items`}</span>

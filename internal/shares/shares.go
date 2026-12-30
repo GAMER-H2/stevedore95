@@ -119,6 +119,8 @@ const header = `# Written by Stevedore95. Changes made here are lost.
   load printers = no
   printcap name = /dev/null
   disable spoolss = yes
+  unix extensions = no
+  smb3 unix extensions = no
   use sendfile = yes
   vfs objects = catia fruit streams_xattr
   fruit:metadata = stream
@@ -164,6 +166,12 @@ func (s *Service) section(b *strings.Builder, name, path string, lines ...string
 	}
 }
 
+// trusted reports whether only admins can open a share. They may read all of the server anyway, so shortcuts in it can
+// lead out of it. For others, a link that somebody or some container made would open folders they weren't given.
+func trusted(c store.Config, sh store.Share) bool {
+	return sh.Guest == "" && !slices.ContainsFunc(c.Users, func(u store.User) bool { return !u.IsAdmin() && Access(u, sh) != "" })
+}
+
 // config builds Samba's settings. Everything in a share is done as root, like
 // in the desktop's own file explorer, and new files get the owner of the
 // folder they are in. Who may connect is decided by the lists of users.
@@ -201,6 +209,9 @@ func (s *Service) config(c store.Config) string {
 		}
 		if sh.For != "" {
 			lines = append(lines, "browseable = no")
+		}
+		if trusted(c, sh) {
+			lines = append(lines, "wide links = yes")
 		}
 		if sh.Path == "/" {
 			lines = append(lines, "dont descend = proc,sys,dev,run")
@@ -316,14 +327,14 @@ func (s *Service) Running(ctx context.Context) bool {
 	return strings.TrimSpace(string(raw)) == "active"
 }
 
-// Apply makes the running system match the stored shares and users. It is
-// called after every change to either, and does nothing when nothing is shared.
-// Outdated reports whether the settings were written before Stevedore95 had a Recycle Bin, which shares must not show.
+// Outdated reports whether another version of Stevedore95 wrote the settings.
 func (s *Service) Outdated() bool {
 	have, err := os.ReadFile(s.conf())
-	return err == nil && !strings.Contains(string(have), "\n  veto files = ")
+	return err == nil && string(have) != s.config(s.Store.Get())
 }
 
+// Apply makes the running system match the stored shares and users. It is
+// called after every change to either, and does nothing when nothing is shared.
 func (s *Service) Apply(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

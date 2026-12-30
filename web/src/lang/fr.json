@@ -1707,7 +1707,11 @@
   "Raw data": "Données brutes",
   "Choose the program to open {0} with.": "Choisissez le programme avec lequel ouvrir {0}.",
   "Open With": "Ouvrir avec",
-  "Always use this program for .{0} files": "Toujours utiliser ce programme pour les fichiers .{0}"
+  "Always use this program for .{0} files": "Toujours utiliser ce programme pour les fichiers .{0}",
+  "Open in Terminal": "Ouvrir dans le terminal",
+  "Copy Location": "Copier l'emplacement",
+  "Select": "Sélectionner",
+  "Select none": "Ne rien sélectionner"
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",
