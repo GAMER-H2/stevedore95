@@ -2,9 +2,11 @@
 package store
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/url"
 	"os"
@@ -236,4 +238,48 @@ func WriteFile(path string, data []byte, mode os.FileMode) error {
 		d.Close()
 	}
 	return nil
+}
+
+// Append adds a line to a file. If that fails, nothing of it stays there.
+func Append(path string, line []byte) error {
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	st, err := f.Stat()
+	if err == nil {
+		if _, err = f.Write(append(line, '\n')); err != nil {
+			f.Truncate(st.Size())
+		}
+	}
+	return errors.Join(err, f.Close())
+}
+
+// Lines reads the lines of a file that Append wrote, of any length. After a power cut the last one may not be complete:
+// it gets its end, so that the next one isn't lost with it.
+func Lines(path string, each func([]byte)) error {
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_APPEND, 0)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	for r := bufio.NewReader(f); ; {
+		line, err := r.ReadBytes('\n')
+		if len(line) > 0 {
+			each(line)
+		}
+		if errors.Is(err, io.EOF) {
+			if len(line) > 0 {
+				_, err = f.Write([]byte{'\n'})
+				return err
+			}
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
 }

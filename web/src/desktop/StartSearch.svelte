@@ -5,6 +5,7 @@
   import { containerAction, launch, logs } from '../lib/actions'
   import { folderWindow } from '../lib/files.svelte'
   import { BIN, binIcon, binName } from '../lib/recycle.svelte'
+  import { composing } from '../lib/keyboard'
   import { logoff, shutdown } from '../lib/power'
   import { openSettings, pinItem, programs } from '../lib/programs'
   import { calculate, rank, type Item } from '../lib/search'
@@ -104,7 +105,7 @@
     list?.children[at]?.scrollIntoView({ block: 'nearest' })
   }
   function key(e: KeyboardEvent) {
-    if (e.isComposing) return
+    if (composing(e)) return
     if (e.key === 'Escape') query ? ((query = ''), (at = 0)) : shut(true)
     else if (e.key === 'ArrowDown') move(at + 1)
     else if (e.key === 'ArrowUp') move(at - 1)

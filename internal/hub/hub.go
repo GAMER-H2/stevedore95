@@ -44,12 +44,12 @@ var (
 	errBusy = errors.New("Docker Hub has had too many questions from this network; try again later")
 )
 
-// get reads JSON, and remembers it for a few minutes.
+// get reads JSON, and remembers it for a few minutes: less than the five that a token is good for.
 func (c *Client) get(ctx context.Context, address, token, accept string, out any) error {
 	c.mu.Lock()
 	have, ok := c.cache[address]
 	c.mu.Unlock()
-	if !ok || time.Since(have.at) > 10*time.Minute {
+	if !ok || time.Since(have.at) > 4*time.Minute {
 		raw, err := fetch(ctx, address, token, accept)
 		if err != nil {
 			return err

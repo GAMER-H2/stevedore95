@@ -15,6 +15,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/run"
@@ -49,7 +50,40 @@ func Clean(p string) (string, error) {
 	if !filepath.IsAbs(p) || strings.ContainsRune(p, 0) {
 		return "", errors.New("paths must start with /")
 	}
-	return filepath.Clean(p), nil
+	return actual(filepath.Clean(p)), nil
+}
+
+// JSON can't hold names that aren't UTF-8, such as those from an old zip file. On their way to the desktop, each byte
+// that makes no sense becomes a character that nobody uses, and Clean turns it back.
+const odd = 0x10ff00
+
+func shown(p string) string {
+	if utf8.ValidString(p) {
+		return p
+	}
+	var b strings.Builder
+	for i, r := range p {
+		if r == utf8.RuneError && p[i] >= 0x80 && !strings.HasPrefix(p[i:], "\uFFFD") {
+			r = odd + rune(p[i])
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func actual(p string) string {
+	if !strings.ContainsFunc(p, func(r rune) bool { return r >= odd+0x80 }) {
+		return p
+	}
+	var b strings.Builder
+	for _, r := range p {
+		if r >= odd+0x80 {
+			b.WriteByte(byte(r - odd))
+		} else {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 func checkName(n string) error {
@@ -68,7 +102,7 @@ func (b *Browser) List(path string) (Listing, error) {
 	if err != nil {
 		return Listing{}, err
 	}
-	l := Listing{Path: path, Entries: make([]Entry, 0, len(des))}
+	l := Listing{Path: shown(path), Entries: make([]Entry, 0, len(des))}
 	owners := map[uint32]string{}
 	for _, de := range des {
 		info, err := de.Info()
@@ -77,6 +111,7 @@ func (b *Browser) List(path string) (Listing, error) {
 		}
 		e := Entry{Name: de.Name(), Dir: de.IsDir(), Size: info.Size(), Mode: info.Mode().String(), ModTime: info.ModTime()}
 		e.look(path, info.Mode()&fs.ModeSymlink != 0)
+		e.Name, e.Link = shown(e.Name), shown(e.Link)
 		if st, ok := info.Sys().(*syscall.Stat_t); ok {
 			if _, ok := owners[st.Uid]; !ok {
 				id := strconv.Itoa(int(st.Uid))
@@ -166,9 +201,12 @@ func (b *Browser) Rename(path, name string) error {
 	if err != nil {
 		return err
 	}
-	to := filepath.Join(filepath.Dir(path), name)
-	if _, err := os.Lstat(to); err == nil {
-		return fmt.Errorf("%s already exists", name)
+	to := filepath.Join(filepath.Dir(path), actual(name))
+	if there, err := os.Lstat(to); err == nil {
+		// Some disks don't tell a.txt from A.TXT.
+		if st, err := os.Lstat(path); err != nil || !strings.EqualFold(filepath.Base(path), name) || !os.SameFile(st, there) {
+			return fmt.Errorf("%s already exists", name)
+		}
 	}
 	return os.Rename(path, to)
 }
@@ -218,12 +256,15 @@ func (b *Browser) Transfer(ctx context.Context, w io.Writer, paths []string, des
 				return err
 			}
 		}
+		if move && filepath.Dir(from) == dest {
+			continue // it is there already
+		}
 		if disks.Under(dest, from) {
 			return fmt.Errorf("can't put %s inside itself", from)
 		}
 		to := filepath.Join(dest, filepath.Base(from))
 		if !move && filepath.Dir(from) == dest {
-			to = freeName(to)
+			to = freeCopy(to)
 		}
 		if _, err := os.Lstat(to); err == nil || slices.Contains(targets, to) {
 			return fmt.Errorf("%s already exists in %s", filepath.Base(to), dest)
@@ -246,17 +287,6 @@ func (b *Browser) Transfer(ctx context.Context, w io.Writer, paths []string, des
 		}
 	}
 	return nil
-}
-
-func freeName(p string) string {
-	ext := filepath.Ext(p)
-	stem := strings.TrimSuffix(p, ext)
-	for i := 1; ; i++ {
-		c := fmt.Sprintf("%s (copy %d)%s", stem, i, ext)
-		if _, err := os.Lstat(c); err != nil {
-			return c
-		}
-	}
 }
 
 // Upload stores a file under a temporary name until it has fully arrived.

@@ -160,6 +160,9 @@ func (s *Server) deleteMessage(_ http.ResponseWriter, r *http.Request) (any, err
 	if err == nil && asked != "" { // a question that is gone is a no
 		s.chats.answer(asked, channel, func(a *chatAsk) bool { return a.n == n }, agents.Answer{})
 	}
+	if err == nil { // nobody can answer in a thread that is gone
+		s.chats.stop(func(c *chat) bool { return c.channel == channel && c.thread == n })
+	}
 	return nil, err
 }
 
@@ -270,6 +273,7 @@ func verdict(text string) (yes, no bool) {
 // chat is an agent that works on an answer.
 type chat struct {
 	id, user, channel string
+	thread            int
 	stop              context.CancelFunc
 }
 
@@ -360,7 +364,7 @@ func (s *Server) callAgent(u *store.User, channel string, asked messages.Message
 	thread, age := asked.Thread, time.Duration(u.Prefs.Fill().MessagesDays)*24*time.Hour
 	from := messages.Agent{Kind: a.Kind, Model: a.Model, For: u.ID}
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &chat{s.messages.Begin(channel, thread, from), u.ID, channel, cancel}
+	c := &chat{s.messages.Begin(channel, thread, from), u.ID, channel, thread, cancel}
 	s.chats.mu.Lock()
 	s.chats.list = append(s.chats.list, c)
 	s.chats.mu.Unlock()

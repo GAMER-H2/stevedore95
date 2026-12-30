@@ -22,10 +22,13 @@
   /** Those that think, not those that wait for an answer. */
   const working = $derived(chat.working.filter((w) => w.channel === channel && w.thread === thread && !page?.messages.some((m) => m.asked?.state === 'ask' && m.agent!.for === w.agent.for && m.agent!.model === w.agent.model && m.agent!.kind === w.agent.kind)))
 
+  let missed: Said[] = [] // what arrives while the page is on its way
   async function load(from = 0) {
+    missed = []
     try {
       page = await get<Page>(`${base}?thread=${thread}&from=${from}`)
       error = ''
+      missed.forEach(put)
     } catch (e) {
       error = (e as Error).message
     }
@@ -52,6 +55,7 @@
   $effect(() => listen((v) => {
     if (v.reset) return void load()
     const here = v.messages.filter((m) => m.channel === channel)
+    missed.push(...here)
     here.forEach(put)
     if (!page) return
     const first = here.find((m) => m.n === thread)

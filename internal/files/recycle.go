@@ -120,7 +120,7 @@ func (b *Browser) recycle(path, by string) error {
 	if bin == "" {
 		return errors.New("no Recycle Bin on this disk")
 	}
-	d := Deleted{ID: rand.Text(), Path: path, By: by, Time: time.Now(), Dir: st.IsDir()}
+	d := Deleted{ID: rand.Text(), Path: shown(path), By: by, Time: time.Now(), Dir: st.IsDir()}
 	if st.Mode().IsRegular() {
 		d.Size = st.Size()
 	}
@@ -178,7 +178,7 @@ func (b *Browser) Recycled() ([]Deleted, error) {
 		}
 		d.ID, d.folder = id, folder
 		// The bin of a disk in a merged drive is seen in both places, but belongs to the one it was deleted from.
-		if p, err := Clean(d.Path); err != nil || p != d.Path || p == target || !disks.Under(p, target) || InBin(p) {
+		if p, err := Clean(d.Path); err != nil || filepath.Clean(d.Path) != d.Path || p == target || !disks.Under(p, target) || InBin(p) {
 			return
 		}
 		if _, err := os.Lstat(d.item()); err == nil {
@@ -191,12 +191,15 @@ func (b *Browser) Recycled() ([]Deleted, error) {
 
 // Restore puts an item back where it was, next to anything that has its name now.
 func (b *Browser) Restore(d Deleted) error {
-	if err := remake(filepath.Dir(d.Path)); err != nil {
+	to, err := Clean(d.Path)
+	if err == nil {
+		err = remake(filepath.Dir(to))
+	}
+	if err != nil {
 		return err
 	}
-	to := d.Path
 	if _, err := os.Lstat(to); err == nil {
-		to = freeName(to)
+		to = freeCopy(to)
 	}
 	if err := os.Rename(d.item(), to); err != nil {
 		return err

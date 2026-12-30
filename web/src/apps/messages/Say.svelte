@@ -3,6 +3,7 @@
   import { tick } from 'svelte'
   import { post, q } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
+  import { composing } from '../../lib/keyboard'
   import { basename } from '../../lib/format'
   import { language, t } from '../../lib/i18n'
   import { scale } from '../../lib/look/scale.svelte'
@@ -56,7 +57,7 @@
     open('picker', { ok: () => true, folder: t`Link this folder`, any: true, done: (path: string) => put(fileLink(basename(path), path) + ' ', start, end) }, { title: t`Link a File or Folder` })
   }
   function keys(e: KeyboardEvent) {
-    if (e.isComposing) return
+    if (composing(e)) return
     if (hints.length) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
       if (step) pick = (pick + step + hints.length) % hints.length

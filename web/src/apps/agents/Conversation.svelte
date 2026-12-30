@@ -4,6 +4,7 @@
   import { get } from '../../lib/api'
   import type { ApiError } from '../../lib/api'
   import { confirm } from '../../lib/dialogs.svelte'
+  import { composing } from '../../lib/keyboard'
   import { t } from '../../lib/i18n'
   import { isAdmin } from '../../lib/session.svelte'
   import { scale } from '../../lib/look/scale.svelte'
@@ -72,13 +73,14 @@
     if (!text || sending || !x) return
     sending = true
     below = true
-    if (await act(x, 'send', { text })) drafts[id] = ''
+    drafts[id] = '' // the next message can be typed meanwhile
+    if (!(await act(x, 'send', { text }))) drafts[id] = [text, drafts[id]].filter(Boolean).join('\n')
     sending = false
     field?.focus()
   }
   function key(e: KeyboardEvent) {
     // On a phone, Enter makes a new line, as there is no other way to get one.
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || scale.touch) return
+    if (e.key !== 'Enter' || e.shiftKey || composing(e) || scale.touch) return
     e.preventDefault()
     send()
   }

@@ -3,7 +3,6 @@
 package messages
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -198,20 +197,10 @@ func (s *Service) crushOld() {
 }
 
 func (s *Service) load(c *channel) error {
-	f, err := os.Open(s.file(c.Name))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	lines := bufio.NewScanner(f)
-	lines.Buffer(nil, 1<<20)
-	for lines.Scan() {
+	return store.Lines(s.file(c.Name), func(line []byte) {
 		m := &Message{}
-		if json.Unmarshal(lines.Bytes(), m) != nil || m.N < 1 || m.N > len(c.list)+1000 {
-			continue
+		if json.Unmarshal(line, m) != nil || m.N < 1 || m.N > len(c.list)+1000 {
+			return
 		}
 		if m.Asked != nil && m.Asked.State == "ask" { // the agent that asked is gone
 			m.Asked.State = "refused"
@@ -220,8 +209,7 @@ func (s *Service) load(c *channel) error {
 			c.list = append(c.list, &Message{N: len(c.list) + 1, Deleted: true})
 		}
 		c.list[m.N-1] = m
-	}
-	return lines.Err()
+	})
 }
 
 // The caller of these holds the lock.
@@ -247,14 +235,9 @@ func (s *Service) save() error {
 
 // keep adds a message to the file. A later line replaces an earlier one with the same number.
 func (s *Service) keep(c *channel, m *Message) error {
-	f, err := os.OpenFile(s.file(c.Name), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
 	raw, _ := json.Marshal(m)
-	_, err = f.Write(append(raw, '\n'))
 	m.rev = s.touch()
-	return errors.Join(err, f.Close())
+	return store.Append(s.file(c.Name), raw)
 }
 
 func (c *channel) get(n int) *Message {
@@ -332,6 +315,13 @@ func (s *Service) Delete(name string, may func(by string) bool) error {
 	return errors.Join(err, s.save())
 }
 
+func shorten(s string) string {
+	if r := []rune(s); len(r) > maxText {
+		return string(r[:maxText-3]) + "..."
+	}
+	return s
+}
+
 // Post adds a message. Its number and time are set here.
 func (s *Service) Post(channel string, m Message, picture []byte) (Message, error) {
 	m.Text = strings.TrimSpace(strings.ToValidUTF8(strings.ReplaceAll(m.Text, "\r\n", "\n"), "?"))
@@ -342,7 +332,10 @@ func (s *Service) Post(channel string, m Message, picture []byte) (Message, erro
 		if m.Agent == nil {
 			return m, errors.New("the message is too long")
 		}
-		m.Text = string([]rune(m.Text)[:maxText-3]) + "..."
+		m.Text = shorten(m.Text)
+	}
+	if m.Asked != nil {
+		m.Asked.Text = shorten(m.Asked.Text)
 	}
 	if len(picture) > 0 {
 		s.images.Lock() // these take memory

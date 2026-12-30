@@ -3,7 +3,6 @@ package files
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -181,12 +180,25 @@ func link(dir string, s Shortcut) error {
 
 // free is the path itself, or one with a number if there is something already.
 func free(p string) string {
+	if _, err := os.Lstat(p); err != nil {
+		return p
+	}
+	return numbered(p, "%s (%d)%s", 2)
+}
+
+// freeCopy is a name for a copy next to the path.
+func freeCopy(p string) string { return numbered(p, "%s (copy %d)%s", 1) }
+
+func numbered(p, how string, i int) string {
 	ext := ending(p)
-	for i, c := 2, p; ; i++ {
-		if _, err := os.Lstat(c); errors.Is(err, fs.ErrNotExist) || i > 100_000 {
+	if st, err := os.Stat(p); err == nil && st.IsDir() {
+		ext = ""
+	}
+	for ; ; i++ {
+		c := fmt.Sprintf(how, strings.TrimSuffix(p, ext), i, ext)
+		if _, err := os.Lstat(c); err != nil {
 			return c
 		}
-		c = fmt.Sprintf("%s (%d)%s", strings.TrimSuffix(p, ext), i, ext)
 	}
 }
 

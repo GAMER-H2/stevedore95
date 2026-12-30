@@ -83,7 +83,7 @@ func (b *Browser) ReadText(path string) (Text, error) {
 	if !ok {
 		return Text{}, errNotText
 	}
-	return Text{Path: filepath.Clean(path), Content: content, Version: version(st), Encoding: encoding}, nil
+	return Text{Path: shown(filepath.Clean(path)), Content: content, Version: version(st), Encoding: encoding}, nil
 }
 
 // ReadAny reads any file for Notepad. One that can't be edited comes in parts; at is where to start.
@@ -122,7 +122,7 @@ func (b *Browser) ReadAny(path string, at int64) (Text, error) {
 		return Text{}, err
 	}
 	raw = raw[:n]
-	t := Text{Path: filepath.Clean(path), Version: version(st), Part: p}
+	t := Text{Path: shown(filepath.Clean(path)), Version: version(st), Part: p}
 	if p.Raw {
 		t.Content = dump(raw[:min(int64(n), p.Step)], p.At)
 		return t, nil

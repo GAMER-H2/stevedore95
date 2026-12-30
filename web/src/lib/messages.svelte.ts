@@ -57,7 +57,7 @@ export function listen(fn: (v: View) => void) {
 const told = new Set<string>()
 let hiding = 0
 function tell(list: Said[]) {
-  const fresh = list.filter((m) => !told.has(m.channel + m.n) && told.add(m.channel + m.n))
+  const fresh = list.filter((m) => !told.has(m.channel + m.time) && told.add(m.channel + m.time))
   const w = wm.windows.find((w) => w.app === 'messages')
   const seen = (m: Said) => w && !w.min && wm.active === w.id && !document.hidden && (w.props.channel || 'general') === m.channel && (w.props.thread || 0) === (m.thread ?? 0)
   const m = fresh.filter((m) => !seen(m)).at(-1)

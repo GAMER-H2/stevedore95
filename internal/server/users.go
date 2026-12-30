@@ -181,6 +181,7 @@ func (s *Server) deleteUser(_ http.ResponseWriter, r *http.Request) (any, error)
 		return nil, err
 	}
 	if gone != nil && gone.ID != "" {
+		s.chats.stop(func(c *chat) bool { return c.user == gone.ID })
 		s.Agents.Forget(context.WithoutCancel(r.Context()), gone.ID)
 		os.RemoveAll(s.wallpaperDir(gone))
 		os.Remove(s.pictureFile(gone.ID))

@@ -3,6 +3,9 @@
 export interface Mods { ctrlKey: boolean; altKey: boolean; shiftKey: boolean; metaKey: boolean }
 export interface Press { key: string; code: string; keyCode: number; shiftKey?: boolean }
 
+/** Whether a key belongs to an input method, such as Enter that accepts a Japanese word. Safari only tells by the 229. */
+export const composing = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229
+
 const special: Record<string, number> = {
   Escape: 27, Tab: 9, Enter: 13, Backspace: 8, Insert: 45, Delete: 46, Home: 36, End: 35, PageUp: 33, PageDown: 34, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40,
 }

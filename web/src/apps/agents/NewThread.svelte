@@ -3,6 +3,7 @@
   import { accessNames, efforts, modelsAt, nameOf, setup, signIn } from '../../lib/agents'
   import { get, post, q } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
+  import { composing } from '../../lib/keyboard'
   import { t, tr } from '../../lib/i18n'
   import { scale } from '../../lib/look/scale.svelte'
   import { openSettings } from '../../lib/programs'
@@ -93,7 +94,7 @@
   }
   const install = async (what: string) => (await setup(what), await changed())
   function key(e: KeyboardEvent) {
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || scale.touch) return
+    if (e.key !== 'Enter' || e.shiftKey || composing(e) || scale.touch) return
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).closest('form')!.requestSubmit()
   }

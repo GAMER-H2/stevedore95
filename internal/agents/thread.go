@@ -1,10 +1,7 @@
 package agents
 
 import (
-	"bufio"
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -167,13 +164,8 @@ func (l *live) keep(it *Item) {
 	if l.gone {
 		return
 	}
-	f, err := os.OpenFile(l.file(".jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	defer f.Close()
 	raw, _ := json.Marshal(it)
-	f.Write(append(raw, '\n'))
+	store.Append(l.file(".jsonl"), raw)
 }
 
 func (l *live) add(it Item) *Item {
@@ -227,20 +219,10 @@ func load(dir, id string) (*live, error) {
 	if err := json.Unmarshal(raw, &l.Thread); err != nil {
 		return nil, err
 	}
-	f, err := os.Open(l.file(".jsonl"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return l, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	lines := bufio.NewScanner(f)
-	lines.Buffer(nil, 8<<20)
-	for lines.Scan() {
+	return l, store.Lines(l.file(".jsonl"), func(line []byte) {
 		var it Item
-		if json.Unmarshal(lines.Bytes(), &it) != nil || it.N < 1 {
-			continue
+		if json.Unmarshal(line, &it) != nil || it.N < 1 || it.N > len(l.items)+1000 {
+			return
 		}
 		for len(l.items) < it.N { // an item that wasn't finished when the power went out leaves a gap
 			l.items = append(l.items, &Item{N: len(l.items) + 1, Kind: Note})
@@ -250,8 +232,7 @@ func load(dir, id string) (*live, error) {
 			it.State = "failed"
 		}
 		l.items[it.N-1] = &it
-	}
-	return l, lines.Err()
+	})
 }
 
 // View is what the desktop gets: the thread and the items that changed since it last asked.
