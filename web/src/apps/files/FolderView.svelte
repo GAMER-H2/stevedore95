@@ -26,6 +26,7 @@
   import { open, wm, type Win } from '../../lib/windows/wm.svelte'
   import { dropped, picked, type Upload } from '../../lib/upload'
   import Icon from '../../ui/Icon.svelte'
+  import Step from '../../ui/Step.svelte'
   import type { IconName } from '../../ui/icons'
   import { d } from '../../lib/look/scale.svelte'
   import { scrollBack } from '../../lib/scroll'
@@ -263,8 +264,7 @@
 <div class="explorer" onkeydown={key}>
   <div class="toolbar">
     {#if narrow}<button class={['tool', { on: choosing }]} onclick={() => (choosing = !choosing)}>{t`Folders`}</button>{/if}
-    <button class="tool" disabled={!back.length} onclick={() => history('back')}>{t`Back`}</button>
-    <button class="tool" disabled={!forward.length} onclick={() => history('forward')}>{t`Forward`}</button>
+    <Step back={!!back.length} forward={!!forward.length} go={(b) => history(b ? 'back' : 'forward')} />
     <button class="tool" disabled={atHome} onclick={goUp}><Icon name="up" />{t`Up`}</button>
     <button class="tool" onclick={() => tab(path)}>{t`New tab`}</button>
     <div class="sep"></div>

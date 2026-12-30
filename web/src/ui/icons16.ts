@@ -37,6 +37,9 @@ const shield = rows(`
 const basket = rows(`
     ................ ................ ................ .KKKKKKKKKKKKKK. .KWWWWWWWWWWGDK. .KKKKKKKKKKKKKK. ..KWGGGFFGGGDK.. ..KWGGFFFFGGDK..
     ..KWGFGGGGFGDK.. ...KWFFGGFFDK... ...KWFGGGGFDK... ...KWGFFFFGDK... ...KWGGGGGGDK... ...KWGGGGGGDK... ...KDDDDDDDDK... ...KKKKKKKKKK...`)
+const back = rows(`
+  ................ ................ ......KK........ .....KCK........ ....KCTK........ ...KCTTKKKKKKK.. ..KCTTTCCCCCCK.. .KCTTTTTTTTTTK..
+  .KTTTTTTTTTTTK.. ..KTTTTTTTTTTK.. ...KTTTKKKKKKK.. ....KTTK........ .....KTK........ ......KK........ ................ ................`)
 /** Marks an icon as having an update. */
 const mark = rows('....K.... ...KEK... ..KEEEK.. .KEEEEEK. KEEEEEEEK KKKEEEKKK ..KEEEK.. ..KEEEK.. ..KKKKK..')
 const newer = (base: string[]) => over(base, mark, 7, 7)
@@ -57,6 +60,8 @@ const art: Record<string, string[]> = {
     ..KWWWWWWWWWGK.. ..KGGGGGGGGGGK.. .KKKKKKKKKKKKKK. KWWWWWWWWWWWWWDK KGEGGGGGKKKKKGDK KGGGGGGGGGGGGGDK KDDDDDDDDDDDDDDK KKKKKKKKKKKKKKKK`),
   bin: basket, binFull: over(basket, rows('...KKKKK.KKK.. ..KWWWWWKWWWK. .KWDDDDWKWDDWK'), 1, 0),
   folder, archive: over(folder, rows('KWDK KDWK KWDK KDWK KGGK KGKK KKKK'), 9, 3), crate, shield, settings: gear, disk: drive,
+  back,
+  forward: back.map((r) => [...r].reverse().join('')),
   up: over(folder, rows('...F... ..FFF.. .FFFFF. FFFFFFF ..FFF.. ..FFF..'), 4, 5),
   share: over(folder, rows('......KKKK...... ......KCTK...... KKKKKKKTTKKKKKK. TTTTTTTTTTTTTTT. KKKKKKKKKKKKKKK.'), 0, 11),
   mines: rows(`

@@ -14,6 +14,7 @@
   import type { Win } from '../../lib/windows/wm.svelte'
   import AppIcon from '../../ui/AppIcon.svelte'
   import Icon from '../../ui/Icon.svelte'
+  import Step from '../../ui/Step.svelte'
   import HubImage from './HubImage.svelte'
   import HubList from './HubList.svelte'
 
@@ -128,8 +129,7 @@
 {/snippet}
 
 <div class="toolbar">
-  <button class="tool" disabled={!past.length} onclick={() => step(true)}>{t`Back`}</button>
-  <button class="tool" disabled={!future.length} onclick={() => step(false)}>{t`Forward`}</button>
+  <Step back={!!past.length} forward={!!future.length} go={step} />
   <button class="tool" onclick={load}>{t`Refresh`}</button>
   <button class="tool" onclick={() => go('')}>{t`Home`}</button>
   <span class="grow"></span><span class={['throb', { busy: loading || busy }]}><Icon name="ie" size={32} /></span>

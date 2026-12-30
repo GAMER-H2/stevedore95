@@ -47,7 +47,7 @@ ExecStart=/usr/local/bin/stevedore95 -listen :9595
 
 For HTTPS, add `-tls-cert FILE -tls-key FILE` to the last line, or put Stevedore95 behind an HTTPS proxy. Updates keep these changes.
 
-The pages of some Docker apps need a port from 9600 to 9999 when you open them in a window. Let those through if the server has a firewall.
+Docker apps that you open in a window use ports from 9600 to 9999. Let those through if the server has a firewall.
 
 ## Accounts
 
@@ -74,6 +74,7 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 - **Shortcuts:** *Create Shortcut* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New Shortcut...* also takes a web address. They are the same as those of Dolphin and other Linux file managers, in both directions.
 - **Archives:** double-click a zip, 7z, rar, tar, iso, cab, deb or rpm to extract it, or right-click for *Extract to...*. *Compress...* makes zip, 7z, tar.gz, tar.xz and tar.zst. Some kinds need a small program on the server, which an admin is asked to install once. Archives with a password can't be opened.
 - *Open With...* chooses the program for a file, and can remember it for all files of that kind. Notepad opens anything: files that aren't text are shown as raw data, and very large ones in parts, both only to read.
+- **Preview** shows pictures, videos, music and PDFs. The arrows at the sides and the arrow keys go to the next one in the folder.
 - <kbd>Shift</kbd>+<kbd>Delete</kbd> deletes them for good straight away.
 - Items in the bin are deleted for good after 30 days. Change that in Settings > Server.
 - Files in the bin still take space on their disk.
@@ -182,7 +183,11 @@ Double-clicking an app opens it in a new browser tab. To have it in a window on 
 - **always:** tick *Open in windows on the desktop* in Settings > Apps. It counts for everyone who uses the desktop.
 - **for one app:** right-click it, choose *Properties*, and pick where it opens. This goes before the choice in Settings.
 
-If the desktop has HTTPS, the app needs it too.
+**Back** and **Forward** in the window work as in a browser, for apps on this server. They need a recent browser and the [ports](#ports-and-https) for windows.
+
+An app may ask you to sign in once more the first time, as the browser keeps its windows and tabs apart.
+
+If Stevedore95 is behind an HTTPS proxy, the app needs HTTPS too.
 
 ## Graphical programs
 

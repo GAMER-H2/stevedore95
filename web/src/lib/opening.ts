@@ -18,7 +18,7 @@ export function openers(dir: string, e: FileEntry, others: FileEntry[]): Opener[
   const path = join(dir, e.name), ending = endingOf(nameFor(e))
   return [
     { id: 'notepad', label: t`Notepad`, icon: 'notepad', open: () => openText(path) },
-    { id: 'preview', label: t`Preview`, icon: 'picture', open: () => open('preview', { path, files: kindOf(e.name) ? others.filter((x) => !x.dir && !x.gone && kindOf(x.name)).map((x) => join(dir, x.name)) : [] }, { title: e.name }) },
+    { id: 'preview', label: t`Preview`, icon: 'picture', open: () => open('preview', { path, files: others.filter((x) => !x.dir && !x.gone && (kindOf(x.name) || x.name === e.name)).map((x) => join(dir, x.name)) }, { title: e.name }) },
     { id: 'extract', label: t`Extract`, icon: 'archive', open: () => askExtract(path) },
     ...server.programs.filter((p) => p.opens?.some((x) => x === '*' || x === ending))
       .map((p) => ({ id: 'p:' + p.id, label: nameOf(p), icon: 'programs' as const, image: imageOf(p), open: () => startProgram(p, path) })),

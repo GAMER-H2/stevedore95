@@ -14,6 +14,14 @@ const basket = p(K, 'M5 7h22v4h-1v5h-1v7h-1v7H8v-7H7v-7H6v-5H5z') + p(G, 'M6 8h2
   p(F, 'M15 13h3v1h1v1h1v1h-3v-1h-1v1h-1v1h-2v-2h1v-1h1zM19 17h2v3h1v2h-1v2h-3v1h-1v-4h1v1h1v-2h-1v-1h1zM12 18h2v1h1v1h-1v2h2v2h-4v-1h-1v-3h1z')
 const papers = p(K, 'M9 2h8v1h3V2h3v2h1v3H7V4h2z') + p(W, 'M10 3h6v4H8V5h2zM20 3h2v2h1v2h-6V4h3z') + p(D, 'M11 5h4v1h-4zM18 6h4v1h-4z')
 
+/** An arrow to the left or right, line by line. */
+const arrow = (right = false) => {
+  const line = (y: number, from: number, to: number) => `M${right ? 32 - to : from} ${y}h${to - from}v1h${from - to}z`
+  const each = (draw: (y: number, k: number, stem: boolean) => string) => Array.from({ length: 24 }, (_, i) => draw(i + 4, i < 12 ? 11 - i : i - 12, i > 6 && i < 17)).join('')
+  return p(K, each((y, k, stem) => line(y, 3 + k, stem ? 29 : 16))) + p(T, each((y, k, stem) => (k > 10 ? '' : line(y, 4 + k, stem && k < 4 ? 28 : 15)))) +
+    p(C, each((y, k) => (y > 15 || k > 10 ? '' : line(y, 4 + k, right ? 5 + k : Math.min(15, 6 + k)))) + line(12, 15, 28))
+}
+
 /** Marks an icon as having an update. */
 const newer = p(K, 'M23 11l9 10v2h-4v9H18v-9h-4v-2z') + p(E, 'M23 14l7 8h-4v8h-6v-8h-4z')
 
@@ -62,6 +70,8 @@ const art = {
   logo: logo32,
   installer: p(K, 'M3 9h20v19H3z') + p(G, 'M4 10h18v17H4z') + p(W, 'M4 10h18v1H4zM4 10h1v17H4z') + p(N, 'M6 12h14v3H6z') + p(D, 'M6 17h14v1H6zM6 20h9v1H6z') + p(K, 'M21 2h5v7h4v2h-1v1h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1V9h4z') + p(Y, 'M22 3h3v7h3v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h3z'),
   up: folder + p(F, 'M16 13l6 6h-4v5h-4v-5h-4z'),
+  back: arrow(),
+  forward: arrow(true),
   wizard: p(K, 'M2 9h22v20H2z') + p(G, 'M3 10h20v18H3z') + p(W, 'M3 10h20v1H3zM3 10h1v18H3z') + p(N, 'M4 11h18v4H4z') + p(D, 'M6 25h9v1H6z') + p(K, 'M8 23h2v-2h2v-2h2v-2h2v-2h2v-2h2v-2h3v3h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2H8z') + p(M, 'M9 23h1v-1h2v-2h2v-2h2v-2h2v-2h2v-2h2v1h-2v2h-2v2h-2v2h-2v2h-2v2H9z') + p(Y, 'M25 1h2v4h4v2h-4v4h-2V7h-4V5h4zM18 2h1v2h2v1h-2v2h-1V5h-2V4h2zM29 13h1v2h2v1h-2v2h-1v-2h-2v-1h2z'),
   network: p(K, 'M2 2h15v13H2zM15 14h15v13H15zM6 15h7v2H6zM19 27h7v2h-7z') + p(G, 'M3 3h13v11H3zM16 15h13v11H16z') + p(W, 'M3 3h13v1H3zM3 3h1v11H3zM16 15h13v1H16zM16 15h1v11h-1z') + p(T, 'M5 5h9v7H5zM18 17h9v7h-9z') + p(K, 'M8 17h2v6h5v2H8z') + p(Y, 'M8 17h1v7h6v1H8z') + p(E, 'M13 12h1v1h-1zM26 24h1v1h-1z'),
   link: p(K, 'M0 20h12v12H0z') + p(W, 'M1 21h10v10H1z') + p(K, 'M4 22h6v6H9v-3H8v1H7v1H6v3H3v-3h1v-2h1v-1h1v-1H4z'),

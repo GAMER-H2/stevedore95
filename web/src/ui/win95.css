@@ -63,6 +63,7 @@ button:focus-visible { outline: 1px dotted var(--text); outline-offset: -4px; }
 button:disabled { color: var(--shadow); text-shadow: 1px 1px var(--hi); }
 button.default { box-shadow: var(--button-edge-default); }
 button.tool { min-width: 0; padding: 3px 6px; background: none; box-shadow: none; }
+button.tool:disabled :is(svg, img) { filter: grayscale(1); opacity: .45; }
 button.tool:not(:disabled):hover { box-shadow: inset -1px -1px var(--shadow), inset 1px 1px var(--hi); }
 button.tool:not(:disabled):active, button.tool.on { box-shadow: var(--thin); }
 button.tool:where(:not(:disabled):active, .on) { padding: calc(3px + 1px) calc(6px - 1px) calc(3px - 1px) calc(6px + 1px); }

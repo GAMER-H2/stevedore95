@@ -6,6 +6,8 @@
   import { showError } from '../../lib/dialogs.svelte'
   import { basename } from '../../lib/format'
   import { kindOf } from '../../lib/media'
+  import Icon from '../../ui/Icon.svelte'
+  import Step from '../../ui/Step.svelte'
   import AudioPlayer from './AudioPlayer.svelte'
   import { scale } from '../../lib/look/scale.svelte'
   import { wm, type Win } from '../../lib/windows/wm.svelte'
@@ -76,10 +78,15 @@
     natural = v.videoWidth ? { w: v.videoWidth, h: v.videoHeight } : null
   }
 
-  const go = (step: number) => {
-    const to = files[at + step]
+  const more = $derived(at >= 0 && at < files.length - 1)
+  let width = $state(0)
+  const sides = $derived(kind !== 'audio' || width > 500) // they would cover the player
+  const step = (back: boolean) => {
+    const to = files[at + (back ? -1 : 1)]
     if (at >= 0 && to) path = to
   }
+  // svelte-ignore state_referenced_locally
+  Object.assign(win, { nav: step, keep: () => ({ path, files }) })
   async function setZoom(z: number) {
     const b = box, x = b ? (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth : 0, y = b ? (b.scrollTop + b.clientHeight / 2) / b.scrollHeight : 0
     zoom = z && Math.max(0.1, Math.min(8, z))
@@ -98,8 +105,8 @@
     if (e.ctrlKey || e.altKey || e.metaKey) return
     const el = e.target as HTMLElement
     const video = el.tagName === 'VIDEO' || (el as HTMLInputElement).type === 'range' // these have a use for the arrow keys
-    if (!video && e.key === 'ArrowLeft') go(-1)
-    else if (!video && e.key === 'ArrowRight') go(1)
+    if (!video && e.key === 'ArrowLeft') step(true)
+    else if (!video && e.key === 'ArrowRight') step(false)
     else if (player && e.key === ' ' && el.tagName !== 'BUTTON' && (el as HTMLInputElement).type !== 'checkbox') player.toggle()
     else if (canZoom && (e.key === '+' || e.key === '=')) setZoom(shown * 1.25)
     else if (canZoom && e.key === '-') setZoom(shown / 1.25)
@@ -142,10 +149,9 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="viewer" bind:this={root} tabindex="0" role="group" aria-label={t`Preview`} onkeydown={key} onwheel={wheel}>
+<div class="viewer" bind:this={root} bind:clientWidth={width} tabindex="0" role="group" aria-label={t`Preview`} onkeydown={key} onwheel={wheel}>
   <div class="toolbar">
-    <button class="tool" disabled={at <= 0} onclick={() => go(-1)}>{t`Previous`}</button>
-    <button class="tool" disabled={at < 0 || at >= files.length - 1} onclick={() => go(1)}>{t`Next`}</button>
+    <Step back={at > 0} forward={more} go={step} labels={[t`Previous`, t`Next`]} />
     <div class="sep"></div>
     <button class="tool" disabled={!canZoom} onclick={() => setZoom(shown / 1.25)}>{t`Zoom out`}</button>
     <button class="tool" disabled={!canZoom} onclick={() => setZoom(shown * 1.25)}>{t`Zoom in`}</button>
@@ -173,6 +179,8 @@
           onload={loaded} onerror={broken} />
       </div>
     {/if}
+    {#if at > 0 && sides}<button class="turn" title={t`Previous`} aria-label={t`Previous`} onclick={() => step(true)}><Icon name="back" /></button>{/if}
+    {#if more && sides}<button class={['turn next', { bar: kind === 'pdf' || zoom }]} title={t`Next`} aria-label={t`Next`} onclick={() => step(false)}><Icon name="forward" /></button>{/if}
   </div>
   <div class="status">
     <span class="grow">{path}</span>
@@ -195,5 +203,8 @@
   video::backdrop { background: #000; }
   .wait { margin: auto; color: #fff; }
   .sorry { margin: auto; padding: 14px 18px; max-width: 90%; text-align: center; overflow-wrap: anywhere; background: var(--face); box-shadow: var(--window); }
+  /* The arrows at the sides come with the mouse and stay on touch screens. */
+  .turn { position: absolute; left: 8px; top: calc(50% - 24px); min-width: 0; width: 28px; height: 48px; padding: 0 !important; display: grid; place-items: center; opacity: 0; } .turn.next { left: auto; right: 8px; } .turn.next.bar { right: 24px; }
+  .stage:hover .turn, .turn:focus-visible, :global(.touch) .turn { opacity: .85; } .turn:hover { opacity: 1 !important; }
   .status .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

@@ -451,6 +451,12 @@ def installer(p):
     p.path('M3 19L12 23.500V46L3 41z', c[1], c[3], more='stroke-linejoin="round"'); p.path('M3 19L20 14L29 18L12 23.500z', p.lin('#fff', c[0]), c[3], more='stroke-linejoin="round"')
     arrow(p, 20.500, 32, .600, 180, GREEN)
 def up(p): folder(p); arrow(p, 32, 30, 1.150)
+def turn(p, way):
+    p.ground(24, 45, 15, 2)
+    disc(p, 24, 23.500, 19.500, *(BLUE if p.seven else GREEN), 1.400)
+    p.group(f'translate(24 23.500) rotate({way})', lambda: p.path('M0-11.500L11.500 0L7.500 4L3-.500V11H-3V-.500L-7.500 4L-11.500 0z', '#fff', '#0b3078' if p.seven else '#165c0c', .900, 'stroke-linejoin="round" stroke-opacity=".5"'))
+def back(p): turn(p, -90)
+def forward(p): turn(p, 90)
 def wizard(p):
     p.ground(18, 44, 13, 2)
     window(p, 3, 14, 31, 28)
@@ -499,7 +505,7 @@ def fresh(base):
 
 ALL = dict(computer=computer, bin=bin_, binFull=lambda p: bin_(p, True), folder=folder, archive=archive, desktop=desktop, mines=mines, file=file, calendar=calendar, notepad=notepad, film=film, sound=sound, search=search, pdf=pdf, picture=picture, terminal=terminal,
            settings=settings, ie=ie, disk=disk, pool=pool, crate=crate, monitor=monitor, viewer=viewer, agent=agent, messages=messages, hourglass=hourglass, programs=programs, shutdown=shutdown, logoff=logoff, info=info, question=question, warning=warning,
-           error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, wizard=wizard,
+           error=error, tasks=tasks, user=user, share=share, backup=backup, shield=shield_, update=update, updated=updated, newSelf=fresh(logo), logo=logo, installer=installer, up=up, back=back, forward=forward, wizard=wizard,
            network=network, link=link, newApps=fresh(crate), newSystem=fresh(settings), newSecurity=fresh(shield_))
 
 

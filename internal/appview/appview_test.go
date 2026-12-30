@@ -3,6 +3,7 @@ package appview
 import (
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -27,7 +28,7 @@ func app(t *testing.T, secure bool, h http.HandlerFunc) *url.URL {
 }
 
 func ask(u *url.URL) Ask {
-	return Ask{Name: "app", URL: u, Bind: "127.0.0.1", Desktop: "http://server"}
+	return Ask{Name: "app", URL: u, Bind: "127.0.0.1", Desktop: "http://server", From: "127.0.0.1"}
 }
 
 func TestShownByItself(t *testing.T) {
@@ -35,8 +36,62 @@ func TestShownByItself(t *testing.T) {
 	u := app(t, false, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors *")
 	})
-	if p, err := s.Open(context.Background(), ask(u)); err != nil || p.Port != 0 {
+	if p, err := s.Open(context.Background(), ask(u)); err != nil || p.Port < firstPort || !p.Direct || p.Reached {
 		t.Fatal(p, err)
+	}
+	a := ask(u)
+	a.Elsewhere = true
+	if p, err := s.Open(context.Background(), a); err != nil || p.Port != 0 && !p.Direct {
+		t.Fatal(p, err)
+	}
+}
+
+// Some apps refuse what was passed on, others addresses they don't know. The door asks them in another way.
+func TestManners(t *testing.T) {
+	refuse := func(w http.ResponseWriter) { http.Error(w, "no", http.StatusBadRequest) }
+	for _, c := range []struct {
+		want manner
+		app  func(*url.URL) http.HandlerFunc
+	}{
+		{manner{}, func(*url.URL) http.HandlerFunc { return func(http.ResponseWriter, *http.Request) {} }},
+		{manner{}, func(*url.URL) http.HandlerFunc { return func(w http.ResponseWriter, _ *http.Request) { refuse(w) } }},
+		{manner{plain: true}, func(*url.URL) http.HandlerFunc {
+			return func(w http.ResponseWriter, r *http.Request) {
+				if r.Header.Get("X-Forwarded-For") != "" {
+					refuse(w)
+				}
+			}
+		}},
+		{manner{plain: true, own: true}, func(u *url.URL) http.HandlerFunc {
+			return func(w http.ResponseWriter, r *http.Request) {
+				if _, port, _ := net.SplitHostPort(r.Host); port != u.Port() || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+r.Host) {
+					refuse(w)
+				}
+				http.SetCookie(w, &http.Cookie{Name: "a", Value: "b"})
+				w.Header().Set("Location", "http://"+r.Host+"/x")
+			}
+		}},
+	} {
+		var h http.HandlerFunc
+		u := app(t, false, func(w http.ResponseWriter, r *http.Request) { h(w, r) })
+		h = c.app(u)
+		if got := probe(context.Background(), ask(u)); got != c.want {
+			t.Errorf("%+v, want %+v", got, c.want)
+		}
+		if !c.want.own {
+			continue
+		}
+		s := &Service{}
+		p, err := s.Open(context.Background(), ask(u))
+		if err != nil {
+			t.Fatal(err)
+		}
+		here := "http://127.0.0.1:" + strconv.Itoa(p.Port)
+		r, _ := http.NewRequest("POST", here+"/", nil)
+		r.Header.Set("Origin", here)
+		if res, err := http.DefaultClient.Do(r); err != nil || res.StatusCode != 200 || res.Header.Get("Location") != here+"/x" {
+			t.Error(err, res)
+		}
 	}
 }
 
