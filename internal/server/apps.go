@@ -4,8 +4,8 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"reflect"
 	"slices"
-	"strings"
 
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -37,8 +37,8 @@ func (s *Server) saveShortcut(_ http.ResponseWriter, r *http.Request) (any, erro
 	if err != nil {
 		return nil, err
 	}
-	if in.URL != "" && !strings.HasPrefix(in.URL, "http://") && !strings.HasPrefix(in.URL, "https://") {
-		return nil, bad("the web address must start with http:// or https://")
+	if err := in.Check(); err != nil {
+		return nil, bad(err.Error())
 	}
 	if in.Icon != "" && !validIcon(in.Icon) {
 		return nil, bad("the icon must be a dashboard-icons name or an https:// address")
@@ -47,7 +47,7 @@ func (s *Server) saveShortcut(_ http.ResponseWriter, r *http.Request) (any, erro
 		return nil, bad("unknown setting for the app")
 	}
 	return nil, s.Store.Update(func(c *store.Config) error {
-		if in == (store.Shortcut{}) {
+		if reflect.DeepEqual(in, store.Shortcut{}) {
 			delete(c.Shortcuts, r.PathValue("name"))
 		} else {
 			c.Shortcuts[r.PathValue("name")] = in

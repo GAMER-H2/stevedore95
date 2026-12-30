@@ -13,17 +13,20 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/docker"
 )
 
-// appWindow says where a window on the desktop finds the page of an app. The window asks again as long as it is open.
+// appWindow says where a window on the desktop finds a page of an app, by its key or the default one. The window asks again as long as it is open.
 func (s *Server) appWindow(_ http.ResponseWriter, r *http.Request) (any, error) {
 	_, list, err := s.Docker.Snapshot(r.Context())
 	if err != nil {
 		return nil, err
 	}
 	i := slices.IndexFunc(list, func(c docker.Container) bool { return c.Name == r.PathValue("name") })
-	if i < 0 || list[i].Web == nil {
+	var web *docker.WebLink
+	if i >= 0 {
+		web = list[i].Link(r.FormValue("page"))
+	}
+	if web == nil {
 		return nil, apiError{http.StatusNotFound, "this app has no web page"}
 	}
-	web := list[i].Web
 	ask := appview.Ask{Name: list[i].Name, Desktop: "http://" + r.Host, Bind: web.Host}
 	if web.URL != "" {
 		ask.Elsewhere = true

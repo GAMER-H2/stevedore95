@@ -502,7 +502,6 @@
   "Next >": "Suivant >",
   "Finish": "Terminer",
   "Shortcut": "Raccourci",
-  "Web address:": "Adresse web :",
   "none found; enter one here": "introuvable ; entrez-en une ici",
   "Icon:": "Icône :",
   "jellyfin, or https://...": "jellyfin, ou https://...",
@@ -1671,7 +1670,18 @@
   "Close the progress window by itself when files are copied, moved, deleted or uploaded": "Fermer d'elle-même la fenêtre de progression une fois les fichiers copiés, déplacés, supprimés ou envoyés",
   "Delete permanently after:": "Supprimer définitivement après :",
   "#recycle {0} days": "{0} jours",
-  "#recycle Never": "Jamais"
+  "#recycle Never": "Jamais",
+  "Hide from Desktop": "Masquer du bureau",
+  "Desktop Icons": "Icônes du bureau",
+  "Port {0}": "Port {0}",
+  "Open {0}": "Ouvrir {0}",
+  "Icons on the desktop": "Icônes sur le bureau",
+  "Web pages": "Pages web",
+  "not found at the moment": "introuvable pour le moment",
+  "Web address": "Adresse web",
+  "Default page": "Page par défaut",
+  "Add page": "Ajouter une page",
+  "The marked page opens with the icon. The others are in its right-click menu.": "La page cochée s'ouvre avec l'icône. Les autres sont dans son menu du clic droit."
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",
@@ -2327,6 +2337,9 @@
   "this picture doesn't exist any more": "cette image n'existe plus",
   "this was answered already, or somebody else was asked": "la réponse a déjà été donnée, ou la question s'adressait à quelqu'un d'autre",
   "three agents are working for you already; wait for one, or stop it": "trois agents travaillent déjà pour vous ; attendez-en un ou arrêtez-le",
-  "a colour is # and six digits or letters from a to f, such as #008080": "une couleur est # et six chiffres ou lettres de a à f, par exemple #008080"
+  "a colour is # and six digits or letters from a to f, such as #008080": "une couleur est # et six chiffres ou lettres de a à f, par exemple #008080",
+  "too many web pages": "trop de pages web",
+  "that web page can't be saved": "cette page web ne peut pas être enregistrée",
+  "unknown icon of the desktop": "icône du bureau inconnue"
  }
 }

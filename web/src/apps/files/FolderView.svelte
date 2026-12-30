@@ -12,6 +12,7 @@
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
   import { changes, desk, fileMenu, folderWindow, iconOf, openFile, writable } from '../../lib/files.svelte'
+  import { BIN, bin, binIcon, binName, loadBin } from '../../lib/recycle.svelte'
   import { mountItem } from '../../lib/mount.svelte'
   import { agentItem } from '../../lib/agents'
   import { basename, bytes, date, join, parent } from '../../lib/format'
@@ -23,9 +24,11 @@
   import { dropped, picked, type Upload } from '../../lib/upload'
   import Icon from '../../ui/Icon.svelte'
   import type { IconName } from '../../ui/icons'
+  import { d } from '../../lib/look/scale.svelte'
   import { scrollBack } from '../../lib/scroll'
   import { opens } from '../../lib/touch'
   import { showMenu } from '../../ui/menu.svelte'
+  import Bin from './Bin.svelte'
   import Computer from './Computer.svelte'
 
   /** A folder and how far it was scrolled. */
@@ -33,7 +36,7 @@
   let { win, path = $bindable(), shown, tab }: { win: Win; path: string; shown: boolean; /** Opens a folder in a new tab. */ tab: (path: string) => void } = $props()
   const uid = $props.id()
   // svelte-ignore state_referenced_locally
-  let address = $state(path)
+  let address = $state(path === BIN ? binName : path)
   let pane = $state<HTMLElement>()
   let list = $state<Listing | null>(null)
   let error = $state('')
@@ -48,6 +51,10 @@
   let picker = $state<HTMLInputElement>()
   let folderPicker = $state<HTMLInputElement>()
   let request = 0
+  let width = $state(0)
+  /** On a narrow window, the places and the folder take turns. */
+  let choosing = $state(false)
+  const narrow = $derived(width > 0 && width < d(560))
 
   const entries = $derived(
     (list?.entries ?? [])
@@ -61,8 +68,13 @@
   const chosen = $derived(entries.filter((e) => selected.includes(e.name)))
   const paths = $derived(chosen.map((e) => join(path, e.name)))
   const atHome = $derived(path === HOME)
+  const atBin = $derived(path === BIN)
+  /** Not one of the other places. */
+  const real = $derived(!atHome && !atBin)
+  const deleted = $derived(atBin ? bin.items.filter((x) => selected.includes(x.id)) : [])
+  const days = $derived(server.settings?.recycleDays ?? -1)
   const shared = $derived(isAdmin() ? [] : (session.user?.folders ?? []))
-  const canWrite = $derived(writable(path))
+  const canWrite = $derived(real && writable(path))
   // Every mounted data disk and pool, so they are one click away from anywhere.
   type Shortcut = [string, IconName, string]
   let drives = $state<Shortcut[]>([])
@@ -72,7 +84,7 @@
     [t`Apps`, 'crate', server.settings?.stacksDir ?? '/opt/stacks'],
   ])
   // /home and others may be on a disk of their own, and are listed once.
-  const places = $derived<Shortcut[]>([...fixed, ...drives.filter((d) => !fixed.some((f) => f[2] === d[2]))])
+  const places = $derived<Shortcut[]>([...fixed, ...drives.filter((d) => !fixed.some((f) => f[2] === d[2])), [binName, binIcon(), BIN]])
   async function loadDrives() {
     const o = await get<Overview>('/disks')
     const disks = [...new Set(volumes(o).flatMap((d) => d.mounts))].filter((m) => m !== '/' && !m.startsWith('/boot')).sort()
@@ -85,8 +97,8 @@
   $effect(() => {
     if (!shown) return
     win.nav = (b) => history(b ? 'back' : 'forward')
-    win.title = atHome ? HOME : path
-    win.icon = atHome ? 'computer' : 'folder'
+    win.title = atBin ? binName : path
+    win.icon = atHome ? 'computer' : atBin ? binIcon() : 'folder'
   })
 
   /** Where to scroll to once the folder is there. */
@@ -98,9 +110,13 @@
     if (top !== null && pane) scrollBack(pane, top)
   }
   async function load() {
-    address = path
-    if (atHome) return void ((list = null), (error = ''), scroll())
+    address = atBin ? binName : path
     const mine = ++request
+    if (!real) {
+      ;[list, error] = [null, '']
+      if (atBin) await loadBin()
+      return void (mine === request && scroll())
+    }
     try {
       const l = await get<Listing>('/files?path=' + q(path))
       if (mine !== request) return
@@ -131,8 +147,10 @@
   const here = (): Place => [path, pane?.scrollTop ?? 0]
   function go(to: string, record = true) {
     if (record) wanted = 0
+    choosing = false
     to = to.trim()
-    if (to !== HOME) to = to.length > 1 ? to.replace(/\/+$/, '') || '/' : to || '/'
+    if (to === binName) to = BIN
+    if (to !== HOME && to !== BIN) to = to.length > 1 ? to.replace(/\/+$/, '') || '/' : to || '/'
     if (record && to !== path) {
       back = [...back, here()]
       forward = []
@@ -142,7 +160,7 @@
     selected = []
     load()
   }
-  const goUp = () => go(path === '/' || shared.some((f) => f.path === path) ? HOME : parent(path))
+  const goUp = () => go(atBin || path === '/' || shared.some((f) => f.path === path) ? HOME : parent(path))
   function history(from: 'back' | 'forward') {
     const stack = from === 'back' ? back : forward
     const to = stack.at(-1)
@@ -158,7 +176,7 @@
     { label: t`Open`, bold: true, run: () => go(p) },
     { label: t`Open in New Tab`, run: () => tab(p) },
     { label: t`Open in New Window`, run: () => folderWindow(p) },
-    ...(p === HOME ? [] : [...mountItem(p), ...agentItem(p)]),
+    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [...mountItem(p), ...agentItem(p)]),
   ])
   /** The middle button opens a tab, as in browsers. */
   const middle = (p: string) => ({
@@ -182,7 +200,7 @@
   const rename = () => chosen.length === 1 && files.rename(path, chosen[0]!)
   const remove = (forever: boolean) => files.remove(path, chosen.map((e) => e.name), forever ? 'forever' : 'ask')
   const copy = (cut: boolean) => files.copy(paths, cut)
-  const upload = (found: Upload[] | Promise<Upload[]>, dest = path) => void (!atHome && files.upload(dest, found).catch((e) => showError(e, t`Upload`)))
+  const upload = (found: Upload[] | Promise<Upload[]>, dest = path) => void (real && files.upload(dest, found).catch((e) => showError(e, t`Upload`)))
   function drop(e: DragEvent) {
     e.preventDefault()
     dropping = false
@@ -214,12 +232,15 @@
     ...(canWrite ? agentItem(path) : []),
   ])
 
+  const binMenu = (ev: MouseEvent) => showMenu(ev, [{ label: t`Refresh`, run: load }, null, files.emptyItem()])
+
   function key(e: KeyboardEvent) {
     if ((e.target as HTMLElement).tagName === 'INPUT') return
     const mod = e.ctrlKey || e.metaKey
     const k = e.key.toLowerCase()
     const act =
-      mod && k === 'a' ? () => (selected = entries.map((x) => x.name)) : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
+      atBin ? (mod && k === 'a' ? () => (selected = bin.items.map((x) => x.id)) : k === 'delete' ? () => files.forget(deleted) : k === 'backspace' ? goUp : null)
+      : mod && k === 'a' ? () => (selected = entries.map((x) => x.name)) : mod && k === 'c' ? () => copy(false) : mod && k === 'x' ? () => copy(true)
       : mod && k === 'v' ? () => files.paste(path) : k === 'delete' ? () => remove(e.shiftKey) : k === 'f2' ? rename
       : k === 'backspace' ? goUp : k === 'enter' && chosen.length === 1 ? () => openEntry(chosen[0]!) : null
     if (!act || atHome) return
@@ -235,12 +256,17 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="explorer" onkeydown={key}>
   <div class="toolbar">
+    {#if narrow}<button class={['tool', { on: choosing }]} onclick={() => (choosing = !choosing)}>{t`Folders`}</button>{/if}
     <button class="tool" disabled={!back.length} onclick={() => history('back')}>{t`Back`}</button>
     <button class="tool" disabled={!forward.length} onclick={() => history('forward')}>{t`Forward`}</button>
     <button class="tool" disabled={atHome} onclick={goUp}><Icon name="up" />{t`Up`}</button>
     <button class="tool" onclick={() => tab(path)}>{t`New tab`}</button>
     <div class="sep"></div>
-    {#if !atHome}
+    {#if atBin}
+      <button class="tool" disabled={!deleted.length} onclick={() => files.restore(deleted)}>{t`Restore`}</button>
+      <button class="tool" disabled={!deleted.length} onclick={() => files.forget(deleted)}>{t`Delete`}</button>
+      <button class="tool" disabled={!bin.items.length} onclick={() => files.forget(bin.items, true)}>{t`Empty Recycle Bin`}</button>
+    {:else if real}
       <button class="tool" disabled={!chosen.length || !canWrite} onclick={() => copy(true)}>{t`Cut`}</button>
       <button class="tool" disabled={!chosen.length} onclick={() => copy(false)}>{t`Copy`}</button>
       <button class="tool" disabled={!clipboard.paths.length || !list || !canWrite} onclick={() => files.paste(path)}>{t`Paste`}</button>
@@ -257,18 +283,19 @@
   <form class="row address" onsubmit={(e) => (e.preventDefault(), go(address))}>
     <label for="a{uid}">{t`Address`}</label><input id="a{uid}" class="grow" type="text" bind:value={address} spellcheck="false" />
   </form>
-  <div class="panes">
-    <div class="tree sunken">
+  <div class="panes" bind:clientWidth={width}>
+    <div class={['tree sunken', { only: narrow, away: narrow && !choosing }]}>
       {#each places as [label, ic, to] (to)}
-        <button class={['place', { sel: path === to }]} title={to} data-drop={to === HOME ? undefined : to} onclick={() => go(to)} oncontextmenu={(e) => folderMenu(e, to)} {...middle(to)}><Icon name={ic} /><span class="label">{label}</span></button>
+        <button class={['place', { sel: path === to }]} title={to === BIN ? label : to} data-drop={to === HOME ? undefined : to} onclick={() => go(to)} oncontextmenu={(e) => folderMenu(e, to)} {...middle(to)}><Icon name={ic} /><span class="label">{label}</span></button>
       {/each}
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-    <div class={['files sunken', { dropping }]} bind:this={pane} tabindex="0" role="group" aria-label={t`Files`}
-      data-drop={!atHome && list ? path : undefined} data-scroll onpointerdown={(e) => !atHome && band(e, (names) => (selected = names), selected)}
-      onclick={(e) => !(e.target as Element).closest('[data-name], th') && (selected = [])} oncontextmenu={(e) => !atHome && list && paneMenu(e)}
-      ondragover={(e) => !atHome && (e.preventDefault(), (dropping = true))} ondragleave={() => (dropping = false)} ondrop={drop}>
-      {#if atHome && isAdmin()}<Computer {go} menu={folderMenu} />
+    <div class={['files sunken', { dropping, away: narrow && choosing }]} bind:this={pane} tabindex="0" role="group" aria-label={t`Files`}
+      data-drop={atBin || (real && list) ? path : undefined} data-scroll onpointerdown={(e) => !atHome && band(e, (names) => (selected = names), selected)}
+      onclick={(e) => !(e.target as Element).closest('[data-name], th') && (selected = [])} oncontextmenu={(e) => (atBin ? binMenu(e) : real && list && paneMenu(e))}
+      ondragover={(e) => real && (e.preventDefault(), (dropping = true))} ondragleave={() => (dropping = false)} ondrop={drop}>
+      {#if atBin}<Bin bind:selected chosen={deleted} />
+      {:else if atHome && isAdmin()}<Computer {go} menu={folderMenu} />
       {:else if atHome}
         {#if !shared.length}<p class="hint muted">{t`No folders have been shared with you. An admin can add some in Settings, under Accounts.`}</p>{/if}
         <div class="grid">{#each shared as f (f.path)}
@@ -306,6 +333,8 @@
   </div>
   <div class="status">
     {#if atHome}<span class="grow">{isAdmin() ? t`Disks and merged drives` : shared.length === 1 ? t`1 folder shared with you` : t`${shared.length} folders shared with you`}</span>
+    {:else if atBin}<span class="grow">{deleted.length ? t`${deleted.length} selected` : bin.items.length === 1 ? t`1 item` : t`${bin.items.length} items`}</span>
+      {#if days > 0}<span>{t`Items are deleted permanently after ${days} days`}</span>{/if}
     {:else}<span class="grow">{chosen.length ? t`${chosen.length} selected` : entries.length === 1 ? t`1 item` : t`${entries.length} items`}{chosen.some((e) => !e.dir) ? `, ${bytes(chosen.reduce((n, e) => n + (e.dir ? 0 : e.size), 0))}` : ''}</span>
       <span>{list ? t`${bytes(list.free)} free of ${bytes(list.total)}` : basename(path)}</span>{/if}
   </div>
@@ -331,5 +360,5 @@
   .entry.sel .name { background: var(--select); color: var(--select-text); }
   .pic { position: relative; } .arrow { position: absolute; left: 0; bottom: 0; }
   .num { text-align: right; }
-  :global(.w560) .tree { display: none; }
+  .tree.only { width: auto; flex: 1; } .away { display: none; }
 </style>

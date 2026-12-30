@@ -502,7 +502,6 @@
   "Next >": "下一步 >",
   "Finish": "完成",
   "Shortcut": "快捷方式",
-  "Web address:": "网址:",
   "none found; enter one here": "无。请在这里输入",
   "Icon:": "图标:",
   "jellyfin, or https://...": "jellyfin 或 https://...",
@@ -1671,7 +1670,18 @@
   "Close the progress window by itself when files are copied, moved, deleted or uploaded": "文件复制、移动、删除或上传完成后自动关闭进度窗口",
   "Delete permanently after:": "永久删除时间:",
   "#recycle {0} days": "{0} 天后",
-  "#recycle Never": "从不"
+  "#recycle Never": "从不",
+  "Hide from Desktop": "从桌面隐藏",
+  "Desktop Icons": "桌面图标",
+  "Port {0}": "端口 {0}",
+  "Open {0}": "打开 {0}",
+  "Icons on the desktop": "桌面上的图标",
+  "Web pages": "网页",
+  "not found at the moment": "目前找不到",
+  "Web address": "网址",
+  "Default page": "默认网页",
+  "Add page": "添加网页",
+  "The marked page opens with the icon. The others are in its right-click menu.": "选中的网页会通过图标打开。其他网页在图标的右键菜单中。"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",
@@ -2327,6 +2337,9 @@
   "this picture doesn't exist any more": "此图片已不存在",
   "this was answered already, or somebody else was asked": "已有回答，或询问的是其他人",
   "three agents are working for you already; wait for one, or stop it": "已有三个智能体在为您工作；请等待其中一个或将其停止",
-  "a colour is # and six digits or letters from a to f, such as #008080": "颜色为 # 加六位数字或 a 到 f 的字母，例如 #008080"
+  "a colour is # and six digits or letters from a to f, such as #008080": "颜色为 # 加六位数字或 a 到 f 的字母，例如 #008080",
+  "too many web pages": "网页太多",
+  "that web page can't be saved": "无法保存该网页",
+  "unknown icon of the desktop": "未知的桌面图标"
  }
 }

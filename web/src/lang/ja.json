@@ -502,7 +502,6 @@
   "Next >": "次へ >",
   "Finish": "完了",
   "Shortcut": "ショートカット",
-  "Web address:": "Web アドレス:",
   "none found; enter one here": "見つかりません。ここに入力してください",
   "Icon:": "アイコン:",
   "jellyfin, or https://...": "jellyfin または https://...",
@@ -1671,7 +1670,18 @@
   "Close the progress window by itself when files are copied, moved, deleted or uploaded": "ファイルのコピー、移動、削除、アップロードが終わったら進行状況のウィンドウを自動的に閉じる",
   "Delete permanently after:": "完全に削除するまで:",
   "#recycle {0} days": "{0} 日",
-  "#recycle Never": "削除しない"
+  "#recycle Never": "削除しない",
+  "Hide from Desktop": "デスクトップに表示しない",
+  "Desktop Icons": "デスクトップ アイコン",
+  "Port {0}": "ポート {0}",
+  "Open {0}": "{0} を開く",
+  "Icons on the desktop": "デスクトップのアイコン",
+  "Web pages": "Web ページ",
+  "not found at the moment": "現在見つかりません",
+  "Web address": "Web アドレス",
+  "Default page": "既定のページ",
+  "Add page": "ページの追加",
+  "The marked page opens with the icon. The others are in its right-click menu.": "選択したページがアイコンから開きます。ほかのページは右クリック メニューにあります。"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",
@@ -2327,6 +2337,9 @@
   "this picture doesn't exist any more": "この画像はもうありません",
   "this was answered already, or somebody else was asked": "すでに回答済みか、ほかの人への質問です",
   "three agents are working for you already; wait for one, or stop it": "すでに 3 つのエージェントが作業中です。どれかが終わるのを待つか、停止してください",
-  "a colour is # and six digits or letters from a to f, such as #008080": "色は # と 6 桁の数字または a から f の文字です (例: #008080)"
+  "a colour is # and six digits or letters from a to f, such as #008080": "色は # と 6 桁の数字または a から f の文字です (例: #008080)",
+  "too many web pages": "Web ページが多すぎます",
+  "that web page can't be saved": "その Web ページは保存できません",
+  "unknown icon of the desktop": "不明なデスクトップ アイコンです"
  }
 }

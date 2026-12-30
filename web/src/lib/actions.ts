@@ -7,26 +7,34 @@ import { webUrl } from './format'
 import { follow } from './jobs.svelte'
 import { isAdmin, session } from './session.svelte'
 import { refreshApps, server } from './state.svelte'
-import type { Container, JobView, Stack } from './types'
+import type { Container, JobView, Stack, WebPage } from './types'
 import { open, openOnce } from './windows/wm.svelte'
 
 const usual = (c: Container) => c.open || (server.settings?.appWindows ? 'window' : 'tab')
 
-export async function launch(c: Container, where = usual(c)) {
+export async function launch(c: Container, where = usual(c), page?: WebPage) {
   if (c.state !== 'running') {
     if (!isAdmin() && !session.user?.runApps) return void alert(t`${c.title} isn't running. Ask an admin to start it.`, c.title, 'warning')
     if (await confirm(t`${c.title} isn't running. Start it now?`, c.title)) await containerAction(c, 'start')
     return
   }
-  const url = webUrl(c, location.hostname.includes(':') ? `[${location.hostname.replace(/[[\]]/g, '')}]` : location.hostname)
-  if (url && where === 'window') view(c)
+  const url = webUrl(c, location.hostname.includes(':') ? `[${location.hostname.replace(/[[\]]/g, '')}]` : location.hostname, page)
+  if (url && where === 'window') view(c, page?.key ?? c.page)
   else if (url) window.open(url, '_blank', 'noopener')
   else if (isAdmin()) properties(c)
   else alert(t`${c.title} doesn't have a web page.`, c.title)
 }
 
-/** The app's page in a window of the desktop. */
-const view = (c: Container) => openOnce('appPage', { name: c.name }, { title: c.title, image: c.icon }, 'name')
+/** What a page of an app is called. */
+export function pageName(c: Container, p: WebPage) {
+  const at = p.url ? p.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : t`Port ${p.port}`
+  return !p.name ? at : c.pages.some((x) => x.key !== p.key && x.name === p.name) ? `${p.name} (${at})` : p.name
+}
+/** A page of the app in a window of the desktop. */
+function view(c: Container, page?: string) {
+  const p = c.pages.find((x) => x.key === page)
+  openOnce('appPage', { name: c.name, page, id: `${c.name}/${page}` }, { title: p && page !== c.page ? `${c.title} - ${pageName(c, p)}` : c.title, image: c.icon }, 'id')
+}
 const properties = (c: Container) => openOnce('properties', { name: c.name }, { title: t`${c.title} Properties` }, 'name')
 export const logs = (c: Container) => open('terminal', { kind: 'logs', id: c.id }, { title: t`${c.title} - Log` })
 export const shell = (c: Container) => open('terminal', { kind: 'exec', id: c.id }, { title: t`${c.title} - Terminal` })
@@ -77,6 +85,7 @@ async function removeStack(s: Stack) {
 export function containerMenu(c: Container): MenuItem[] {
   const up = c.state === 'running'
   const stack = stackOf(c)
+  const more = c.pages.filter((p) => p.key !== c.page)
   const run = isAdmin() || !!session.user?.runApps
   return [
     { label: t`Open`, bold: true, run: () => launch(c) },
@@ -84,6 +93,7 @@ export function containerMenu(c: Container): MenuItem[] {
       ? { label: t`Open in Browser`, disabled: !up || !c.web, run: () => launch(c, 'tab') }
       : { label: t`Open in Viewer`, disabled: !up || !c.web, run: () => launch(c, 'window') },
     null,
+    ...(more.length ? [...more.map((p) => ({ label: t`Open ${pageName(c, p)}`, disabled: !up, run: () => launch(c, usual(c), p) })), null] : []),
     up ? { label: t`Stop`, disabled: !run, run: () => containerAction(c, 'stop') } : { label: t`Start`, disabled: !run, run: () => containerAction(c, 'start') },
     { label: t`Restart`, disabled: !up || !run, run: () => containerAction(c, 'restart') },
     ...(isAdmin() ? adminItems(c, up, stack) : []),

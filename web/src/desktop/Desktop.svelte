@@ -7,12 +7,12 @@
   import { clipboard } from '../lib/clipboard.svelte'
   import { showError } from '../lib/dialogs.svelte'
   import { arrive, band, drag as files, dragFrom, dragged } from '../lib/windows/drag.svelte'
-  import { changes, copy, desk, fileMenu, forget, folderWindow, iconOf, loadDesk, newFolder, openFile, paste, pickUpload, remove, rename, upload, writable } from '../lib/files.svelte'
+  import { changes, copy, desk, emptyItem, fileMenu, folderWindow, iconOf, loadDesk, newFolder, openFile, paste, pickUpload, remove, rename, upload, writable } from '../lib/files.svelte'
   import { join, layout, moveIcons, newPlaces, type Cell } from '../lib/format'
-  import { BIN, bin, loadBin } from '../lib/recycle.svelte'
+  import { BIN, binIcon, binName, loadBin } from '../lib/recycle.svelte'
   import { start as startViewer } from '../lib/viewer/viewer.svelte'
   import { isAdmin, session } from '../lib/session.svelte'
-  import { loadDesktop, poll, refreshApps, refreshStats, savePositions, server } from '../lib/state.svelte'
+  import { loadDesktop, poll, refreshApps, refreshStats, savePositions, saveSettings, server } from '../lib/state.svelte'
   import type { Container, FileEntry } from '../lib/types'
   import { follow } from '../lib/messages.svelte'
   import { opens } from '../lib/touch'
@@ -41,10 +41,13 @@
   let drag = $state<{ ids: string[]; dx: number; dy: number } | null>(null)
 
   type Item = { id: string; label: string; icon?: IconName; container?: Container; file?: FileEntry; run: () => unknown }
-  const items = $derived<Item[]>([
+  const own = $derived<Item[]>([
     { id: 'sys:computer', label: t`My Computer`, icon: 'computer', run: () => open('explorer') },
     ...(isAdmin() ? [{ id: 'sys:ie', label: t`Internet Explorer`, icon: 'ie' as const, run: () => openOnce('browser') }] : []),
-    { id: 'sys:bin', label: t`Recycle Bin`, icon: bin.items.length ? 'binFull' : 'bin', run: () => openOnce('bin') },
+    { id: 'sys:bin', label: binName, icon: binIcon(), run: () => folderWindow(BIN) },
+  ])
+  const items = $derived<Item[]>([
+    ...own.filter((i) => !server.settings?.hiddenIcons.includes(i.id.slice(4))),
     ...server.containers
       .filter((c) => !c.hidden && !(server.settings?.hideNonWeb && !c.web))
       .map((c) => ({ id: 'c:' + c.name, label: c.title, container: c, run: () => launch(c) })),
@@ -106,11 +109,12 @@
     e.preventDefault()
     act()
   }
+  const hide = (id: string) => saveSettings({ ...server.settings!, hiddenIcons: [...server.settings!.hiddenIcons, id] }).catch(showError)
   function itemMenu(e: MouseEvent, item: Item) {
     const { container: c, file: f } = item
     if (!selected.includes(item.id)) selected = [item.id]
     if (f) showMenu(e, fileMenu(desk.path, [f, ...chosen.filter((x) => x !== f)], desk.write, { open: item.run, rename: () => renameFile(f) }))
-    else showMenu(e, c ? containerMenu(c) : [{ label: t`Open`, bold: true, run: item.run }, ...(item.id === 'sys:bin' ? [null, { label: t`Empty Recycle Bin...`, disabled: !bin.items.length, run: () => forget(bin.items, true) }] : [])])
+    else showMenu(e, c ? containerMenu(c) : [{ label: t`Open`, bold: true, run: item.run }, ...(item.id === 'sys:bin' ? [null, emptyItem()] : []), null, { label: t`Hide from Desktop`, run: () => hide(item.id.slice(4)) }])
   }
 
   const desktopMenu = (e: MouseEvent) =>

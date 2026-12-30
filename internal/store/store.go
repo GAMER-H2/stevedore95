@@ -6,8 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"sync"
 	"time"
 )
@@ -16,9 +19,46 @@ import (
 type Shortcut struct {
 	Title  string `json:"title,omitempty"`
 	Icon   string `json:"icon,omitempty"`
-	URL    string `json:"url,omitempty"`
+	URL    string `json:"url,omitempty"` // of the main page, before 1.3.2
 	Hidden bool   `json:"hidden,omitempty"`
 	Open   string `json:"open,omitempty"` // "window" or "tab"; empty follows the settings
+	// Page is the key of the page that opens by default; empty is the main one. Pages are changes to the pages that were
+	// found, and those the user added.
+	Page  string `json:"page,omitempty"`
+	Pages []Page `json:"pages,omitempty"`
+}
+
+// MainPage is the key of the page a container has without any changes.
+const MainPage = "main"
+
+type Page struct {
+	Key    string `json:"key"`
+	Name   string `json:"name,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Hidden bool   `json:"hidden,omitempty"`
+}
+
+// Mine reports whether the user added the page.
+func (p Page) Mine() bool { return strings.HasPrefix(p.Key, "own") }
+
+var pageKey = regexp.MustCompile(`^(main|own[0-9]{1,3}|[0-9]{1,5})$`)
+
+// Check refuses pages the desktop couldn't use.
+func (s Shortcut) Check() error {
+	if len(s.Pages) > 40 || s.Page != "" && !pageKey.MatchString(s.Page) {
+		return errors.New("too many web pages")
+	}
+	seen := map[string]bool{}
+	for _, p := range append([]Page{{Key: "", URL: s.URL}}, s.Pages...) {
+		if p.Key != "" && !pageKey.MatchString(p.Key) || seen[p.Key] || len(p.Name) > 200 {
+			return errors.New("that web page can't be saved")
+		}
+		seen[p.Key] = true
+		if u, err := url.Parse(p.URL); p.URL != "" && (err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https") {
+			return errors.New("the web address must start with http:// or https://")
+		}
+	}
+	return nil
 }
 
 // Settings are the values the Settings app can change.
@@ -123,6 +163,12 @@ func (s *Store) decode() Config {
 	}
 	if c.Shortcuts == nil {
 		c.Shortcuts = map[string]Shortcut{}
+	}
+	for name, sc := range c.Shortcuts {
+		if sc.URL != "" {
+			sc.Pages, sc.URL = append([]Page{{Key: MainPage, URL: sc.URL}}, sc.Pages...), ""
+			c.Shortcuts[name] = sc
+		}
 	}
 	if c.Logins == nil {
 		c.Logins = map[string]Login{}

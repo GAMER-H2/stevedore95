@@ -3,6 +3,7 @@
   import { t } from '../../lib/i18n'
   import { basename } from '../../lib/format'
   import type { Win } from '../../lib/windows/wm.svelte'
+  import { BIN, binName } from '../../lib/recycle.svelte'
   import FolderView, { HOME } from './FolderView.svelte'
 
   /** An empty path is My Computer. */
@@ -13,6 +14,7 @@
   // svelte-ignore state_referenced_locally
   let current = $state(tabs[at]?.id ?? 0)
 
+  const called = (p: string) => (p === HOME ? HOME : p === BIN ? binName : basename(p))
   function add(p: string) {
     const i = tabs.findIndex((x) => x.id === current)
     tabs.splice(i + 1, 0, { id: nextId++, path: p })
@@ -31,9 +33,9 @@
   <div class="tabs strip" role="tablist">
     {#each tabs as x (x.id)}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <button role="tab" aria-selected={x.id === current} class={{ sel: x.id === current }} title={x.path} data-spring={x.id === current ? undefined : ''} onclick={() => (current = x.id)}
+      <button role="tab" aria-selected={x.id === current} class={{ sel: x.id === current }} title={x.path === BIN ? binName : x.path} data-spring={x.id === current ? undefined : ''} onclick={() => (current = x.id)}
         onmousedown={(e) => e.button === 1 && e.preventDefault()} onauxclick={(e) => e.button === 1 && shut(x.id)}>
-        <span class="text">{x.path === HOME ? HOME : basename(x.path)}</span>
+        <span class="text">{called(x.path)}</span>
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <span class="x" title={t`Close tab`} onclick={(e) => (e.stopPropagation(), shut(x.id))}><svg class="px" width="8" height="7"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" /></svg></span>
       </button>

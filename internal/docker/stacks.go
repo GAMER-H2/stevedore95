@@ -25,6 +25,7 @@ type Service struct {
 
 	mu      sync.Mutex
 	updates map[string]UpdateStatus // by container ID
+	probes  map[string]*probe       // by container ID and port
 }
 
 // Stack is a compose project: found in the stacks folder, or running from anywhere.
@@ -127,12 +128,17 @@ func (s *Service) Snapshot(ctx context.Context) ([]Stack, []Container, error) {
 		if st != nil {
 			meta = st.meta
 		}
-		v := view(c, meta, cfg.Shortcuts[name])
+		v := view(c, meta, cfg.Shortcuts[name], s.others)
 		v.Update = s.updates[c.ID].Available
 		containers = append(containers, v)
 		if st != nil {
 			st.Containers = append(st.Containers, v)
 			st.Update = st.Update || v.Update
+		}
+	}
+	for k := range s.probes {
+		if id, _, _ := strings.Cut(k, ":"); derr == nil && !slices.ContainsFunc(list, func(c engineContainer) bool { return c.ID == id }) {
+			delete(s.probes, k)
 		}
 	}
 	s.mu.Unlock()

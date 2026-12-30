@@ -8,7 +8,7 @@ import { basename, bytes, date, join, parent } from './format'
 import { brief, finish, newTask, watch, type Task } from './jobs.svelte'
 import { mountItem } from './mount.svelte'
 import { canBeWallpaper, kindOf, sendFile } from './media'
-import { loadBin } from './recycle.svelte'
+import { BIN, bin, binIcon, binName, loadBin } from './recycle.svelte'
 import { isAdmin, session } from './session.svelte'
 import { saveSettings, server } from './state.svelte'
 import type { FileEntry, JobView, Recycled, Shelved } from './types'
@@ -65,7 +65,7 @@ async function openText(p: string, name: string) {
   }
   if (await confirm(t`${name}\n\n${why}\n\nDownload it to this computer instead?`, t`Open`, t`Download`)) download(p).catch(showError)
 }
-export const folderWindow = (p: string) => open('explorer', { path: p }, { title: p, icon: 'folder' })
+export const folderWindow = (p: string) => open('explorer', { path: p }, p === BIN ? { title: binName, icon: binIcon() } : { title: p, icon: 'folder' })
 
 /** Opens a file or folder that somebody linked to, with the rights of the user. */
 export async function openPath(path: string) {
@@ -139,6 +139,7 @@ export async function forget(list: Recycled[], all = false) {
   await change(() => job('/recycle/delete', ids(list)))
   await loadBin()
 }
+export const emptyItem = (): MenuItem => ({ label: t`Empty Recycle Bin...`, disabled: !bin.items.length, run: () => forget(bin.items, true) })
 export function copy(paths: string[], cut: boolean) {
   if (paths.length) Object.assign(clipboard, { paths, cut })
 }

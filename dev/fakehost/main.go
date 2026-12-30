@@ -5,8 +5,11 @@ package main
 import (
 	"context"
 	"flag"
+	"fmt"
+	"io"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -89,6 +92,8 @@ func main() {
 	}
 	h.AddContainer("dockge", "louislam/dockge:1", "running", "healthy", [2]int{5001, 5001})
 	h.AddContainer("uptime-kuma", "louislam/uptime-kuma:1", "running", "unhealthy", [2]int{3001, 3001})
+	// One with two web pages that are really there.
+	check(twoPages(ctx, h))
 	h.AddContainer("old-nextcloud", "nextcloud:27", "exited", "", [2]int{8080, 80})
 
 	sampler := &stats.Sampler{}
@@ -142,6 +147,26 @@ func main() {
 		os.Exit(0)
 	}()
 	check(hs.ListenAndServe())
+}
+
+func twoPages(ctx context.Context, h *fakehost.Host) error {
+	ports := [][2]int{}
+	for i, title := range []string{"Photo Frame", "Photo Frame Admin"} {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return err
+		}
+		page := fmt.Sprintf("<!DOCTYPE html><title>%s</title><h1>%s</h1>", title, title)
+		srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			io.WriteString(w, page)
+		})}
+		go srv.Serve(l)
+		go func() { <-ctx.Done(); srv.Close() }()
+		ports = append(ports, [2]int{l.Addr().(*net.TCPAddr).Port, 8080 + i})
+	}
+	h.AddContainer("photo-frame", "example/photo-frame:1", "running", "", ports...)
+	return nil
 }
 
 // sampleProject is a Git repository for the agents to work on.

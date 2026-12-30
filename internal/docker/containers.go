@@ -23,13 +23,16 @@ type Container struct {
 	Service string   `json:"service,omitempty"`
 	Title   string   `json:"title"`
 	Icon    string   `json:"icon,omitempty"`
-	Web     *WebLink `json:"web,omitempty"`
+	Web     *WebLink `json:"web,omitempty"`  // the default page
+	Page    string   `json:"page,omitempty"` // its key
+	Pages   []Page   `json:"pages"`
 	Ports   []string `json:"ports"`
 	Hidden  bool     `json:"hidden"`
 	Open    string   `json:"open,omitempty"` // see store.Shortcut
 	Update  bool     `json:"update"`
 
 	imageID string
+	found   []Page // the pages without the user's changes
 }
 
 // WebLink is either a full URL, or a port on whatever address the browser used.
@@ -48,7 +51,8 @@ const (
 	labelDir     = "com.docker.compose.project.working_dir"
 )
 
-func view(c engineContainer, meta *Meta, sc store.Shortcut) Container {
+// view is a container as the desktop shows it. others finds more pages, given the main one, and can be nil.
+func view(c engineContainer, meta *Meta, sc store.Shortcut, others func(engineContainer, *WebLink) (string, []Page)) Container {
 	out := Container{ID: c.ID, Image: c.Image, State: c.State, Status: c.Status,
 		Stack: c.Labels[labelProject], Service: c.Labels[labelService], Hidden: sc.Hidden, Open: sc.Open,
 		Ports: []string{}, imageID: c.ImageID}
@@ -80,16 +84,31 @@ func view(c engineContainer, meta *Meta, sc store.Shortcut) Container {
 	out.Title = first(out.Title, out.Name)
 	out.Icon = first(out.Icon, iconGuess(c.Image))
 
+	var main *WebLink
 	switch {
-	case sc.URL != "":
-		out.Web = &WebLink{URL: sc.URL}
 	case isMain && meta.Web.Port != 0:
 		if port, host := publicPort(c, meta.Web); port != 0 {
-			out.Web = &WebLink{Scheme: first(meta.Web.Scheme, "http"), Host: host, Port: port, Path: meta.Web.Path}
+			main = &WebLink{Scheme: first(meta.Web.Scheme, "http"), Host: host, Port: port, Path: meta.Web.Path}
 		}
 	case meta == nil || isMain && meta.Web.Published: // CasaOS sometimes leaves the port blank
 		// Without metadata, guess from ports. With it, side containers stay link-free.
-		out.Web = guessWeb(c.Ports)
+		main = guessWeb(c.Ports)
+	}
+	if main != nil {
+		out.found = []Page{{Key: store.MainPage, WebLink: *main}}
+	}
+	if others != nil {
+		name, more := others(c, main)
+		if main != nil {
+			out.found[0].Name = name
+		}
+		out.found = append(out.found, more...)
+	}
+	out.Pages, out.Page = resolve(out.found, sc)
+	for i := range out.Pages {
+		if out.Pages[i].Key == out.Page {
+			out.Web = &out.Pages[i].WebLink
+		}
 	}
 	return out
 }

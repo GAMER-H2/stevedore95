@@ -1,9 +1,12 @@
 import { t } from './i18n'
 
 export interface WebLink { url?: string; scheme?: string; host?: string; port?: number; path?: string }
+/** One of the web pages of an app; see internal/docker/pages.go. */
+export interface WebPage extends WebLink { key: string; name?: string }
+export interface Shortcut { title?: string; icon?: string; hidden?: boolean; open?: string; page?: string; pages?: { key: string; name?: string; url?: string; hidden?: boolean }[] }
 export interface Container {
   id: string; name: string; image: string; state: string; status: string; health?: string; stack?: string; service?: string
-  title: string; icon?: string; web?: WebLink; ports: string[]; hidden: boolean; update: boolean
+  title: string; icon?: string; web?: WebLink; /** The key of the default page, which is web. */ page?: string; pages: WebPage[]; ports: string[]; hidden: boolean; update: boolean
   /** Where its page opens; without it, as in the settings. */
   open?: 'window' | 'tab'
 }
@@ -49,6 +52,8 @@ export interface Settings {
   sounds: Record<string, string> | null; mute: boolean; volume: number
   messagesOff: boolean; messagesPush: boolean; messagesForMe: boolean; messagesNoAgents: boolean; messagesCompact: boolean; messagesDays: number; nameColour: string
   pins: string[]
+  /** Icons of the desktop's own programs that aren't on it. */
+  hiddenIcons: string[]
   /** Where agents find local models. */
   modelServer: string
   /** How long the Recycle Bin keeps items; -1 is for ever. */

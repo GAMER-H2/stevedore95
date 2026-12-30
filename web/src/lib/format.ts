@@ -1,5 +1,5 @@
 import { locale, t } from './i18n'
-import type { Container } from './types'
+import type { Container, WebLink } from './types'
 
 export function bytes(n: number): string {
   if (n < 1024) return t`${Math.round(n)} bytes`
@@ -25,9 +25,8 @@ export const date = (iso: string) =>
 /** Large numbers in a few letters, such as 1.2M. */
 export const count = (n: number) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 
-/** Where an app's page is, seen from the address the browser is already using. */
-export function webUrl(c: Container, host: string): string | null {
-  const w = c.web
+/** Where a page of an app is, the default one or another, seen from the address the browser is already using. */
+export function webUrl(c: Container, host: string, w: WebLink | undefined = c.web): string | null {
   if (!w) return null
   if (w.url) return w.url
   const path = w.path ? (w.path.startsWith('/') ? w.path : '/' + w.path) : '/'

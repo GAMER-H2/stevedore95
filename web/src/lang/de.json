@@ -502,7 +502,6 @@
   "Next >": "Weiter >",
   "Finish": "Fertig stellen",
   "Shortcut": "Verknüpfung",
-  "Web address:": "Webadresse:",
   "none found; enter one here": "nicht gefunden; hier eingeben",
   "Icon:": "Symbol:",
   "jellyfin, or https://...": "jellyfin oder https://...",
@@ -1671,7 +1670,18 @@
   "Close the progress window by itself when files are copied, moved, deleted or uploaded": "Das Fortschrittsfenster von selbst schließen, wenn Dateien kopiert, verschoben, gelöscht oder hochgeladen sind",
   "Delete permanently after:": "Endgültig löschen nach:",
   "#recycle {0} days": "{0} Tagen",
-  "#recycle Never": "Nie"
+  "#recycle Never": "Nie",
+  "Hide from Desktop": "Vom Desktop ausblenden",
+  "Desktop Icons": "Desktopsymbole",
+  "Port {0}": "Port {0}",
+  "Open {0}": "{0} öffnen",
+  "Icons on the desktop": "Symbole auf dem Desktop",
+  "Web pages": "Webseiten",
+  "not found at the moment": "zurzeit nicht gefunden",
+  "Web address": "Webadresse",
+  "Default page": "Standardseite",
+  "Add page": "Seite hinzufügen",
+  "The marked page opens with the icon. The others are in its right-click menu.": "Die markierte Seite öffnet sich mit dem Symbol. Die anderen stehen in dessen Rechtsklickmenü."
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",
@@ -2327,6 +2337,9 @@
   "this picture doesn't exist any more": "dieses Bild gibt es nicht mehr",
   "this was answered already, or somebody else was asked": "das wurde schon beantwortet, oder jemand anders wurde gefragt",
   "three agents are working for you already; wait for one, or stop it": "drei Agenten arbeiten schon für Sie; warten Sie auf einen oder stoppen Sie ihn",
-  "a colour is # and six digits or letters from a to f, such as #008080": "eine Farbe ist # und sechs Ziffern oder Buchstaben von a bis f, zum Beispiel #008080"
+  "a colour is # and six digits or letters from a to f, such as #008080": "eine Farbe ist # und sechs Ziffern oder Buchstaben von a bis f, zum Beispiel #008080",
+  "too many web pages": "zu viele Webseiten",
+  "that web page can't be saved": "diese Webseite kann nicht gespeichert werden",
+  "unknown icon of the desktop": "unbekanntes Desktopsymbol"
  }
 }

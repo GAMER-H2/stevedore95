@@ -3,6 +3,8 @@
   import { t } from '../lib/i18n'
   import { tick } from 'svelte'
   import { containerAction, launch, logs } from '../lib/actions'
+  import { folderWindow } from '../lib/files.svelte'
+  import { BIN, binIcon, binName } from '../lib/recycle.svelte'
   import { logoff, shutdown } from '../lib/power'
   import { openSettings, pinItem, programs } from '../lib/programs'
   import { calculate, rank, type Item } from '../lib/search'
@@ -44,6 +46,7 @@
     setting('appearance', 'wallpaper', t`Wallpaper and Colours`, 'display wallpaper colours colors background pattern'),
     setting('appearance', 'saver', t`Screen Saver`, 'screen saver effect bubbles dvd toasters stars pipes'),
     setting('desktop', '', t`Language and Size`, 'desktop display language size zoom scale'),
+    setting('desktop', 'icons', t`Desktop Icons`, 'desktop icons show hide my computer internet explorer recycle bin'),
     setting('desktop', 'clock', t`Clock Settings`, 'clock date time seconds 24 hour'),
     setting('desktop', 'windows', t`Window Settings`, 'window tiling outline drag move resize'),
     setting('keyboard', '', t`Keyboard Shortcuts`, 'keyboard shortcuts keys hotkeys'),
@@ -57,6 +60,7 @@
       setting('server', '', t`Server Name`, 'general server name terminal account'),
       setting('server', 'tailscale', 'Tailscale', 'tailscale vpn remote access sign in connect internet exit node'),
     ] : []),
+    { ...act('bin', binName, binIcon(), () => folderWindow(BIN), 'recycle bin trash deleted files restore undelete'), kind: t`Open folder` },
     act('desktop', t`Show Desktop`, 'computer', showDesktop, 'show desktop minimise minimize all'),
     act('tiling', server.settings?.tiling ? t`Turn Off Auto Tiling` : t`Turn On Auto Tiling`, 'programs', () => setTilingPref(!server.settings?.tiling), 'auto tiling tile windows'),
     act('logoff', t`Log Off`, 'logoff', logoff, 'log off logout sign out exit'),

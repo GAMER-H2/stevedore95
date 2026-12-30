@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/GAMER-H2/stevedore95/internal/store"
 )
 
 // AppSetup is what the Properties of an app show about its container.
@@ -20,6 +22,9 @@ type AppSetup struct {
 	Why      string   `json:"why,omitempty"`
 	Networks []string `json:"networks"`
 	Stamp    string   `json:"stamp"`
+	// Found are its web pages without the changes of the user, which are in Shortcut.
+	Found    []Page         `json:"found"`
+	Shortcut store.Shortcut `json:"shortcut"`
 }
 
 var errChanged = errors.New("the compose file has changed in the meantime; open this window again")
@@ -49,7 +54,7 @@ func (s *Service) Setup(ctx context.Context, name string) (AppSetup, error) {
 	if err != nil {
 		return AppSetup{}, err
 	}
-	out := AppSetup{Autostart: starts(policy), Containers: 1, Networks: []string{}}
+	out := AppSetup{Autostart: starts(policy), Containers: 1, Networks: []string{}, Found: slices.Concat([]Page{}, c.found), Shortcut: s.Store.Get().Shortcuts[name]}
 	if st == nil {
 		out.Why = "This container wasn't made from a compose file, so its settings can't be changed here."
 		return out, nil

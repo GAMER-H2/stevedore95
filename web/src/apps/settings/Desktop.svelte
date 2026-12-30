@@ -3,9 +3,12 @@
   import { dateStyles, dateText } from '../../lib/clock'
   import { languages, own, t } from '../../lib/i18n'
   import { SIZES } from '../../lib/look/scale'
+  import { binName } from '../../lib/recycle.svelte'
+  import { isAdmin } from '../../lib/session.svelte'
   import { server } from '../../lib/state.svelte'
   import type { Settings } from '../../lib/types'
   let { form = $bindable(), size = $bindable(), id }: { form: Settings; size: number; id: number } = $props()
+  const icons: [string, string][] = [['computer', t`My Computer`], ...(isAdmin() ? [['ie', t`Internet Explorer`] as [string, string]] : []), ['bin', binName]]
   const today = new Date(Date.now() + server.skew + (server.stats?.offset ?? 0) * 1000)
 </script>
 
@@ -18,8 +21,11 @@
   <div class="form"><label for="k{id}">{t`Date:`}</label><select id="k{id}" bind:value={form.clockDate}>{#each Object.keys(dateStyles) as s (s)}<option value={s}>{dateText(today, s) || t`(None)`}</option>{/each}</select></div>
   <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clock24} />{t`24-hour clock`}</label>
   <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.clockSeconds} />{t`Show seconds`}</label></fieldset>
-<fieldset><legend>{t`Icons`}</legend>
-  <label class="check"><input type="checkbox" bind:checked={form.hideNonWeb} />{t`Only show containers that have a web page`}</label></fieldset>
+<fieldset data-section="icons"><legend>{t`Icons on the desktop`}</legend>
+  {#each icons as [id, label], n (id)}
+    <label class="check" style:margin-top={n ? '8px' : undefined}><input type="checkbox" bind:checked={() => !form.hiddenIcons.includes(id), (on) => (form.hiddenIcons = on ? form.hiddenIcons.filter((x) => x !== id) : [...form.hiddenIcons, id])} />{label}</label>
+  {/each}
+  <label class="check" style="margin-top: 8px"><input type="checkbox" bind:checked={form.hideNonWeb} />{t`Only show containers that have a web page`}</label></fieldset>
 <fieldset><legend>{t`Files`}</legend>
   <label class="check"><input type="checkbox" bind:checked={() => !form.keepProgress, (on) => (form.keepProgress = !on)} />{t`Close the progress window by itself when files are copied, moved, deleted or uploaded`}</label></fieldset>
 <fieldset data-section="windows"><legend>{t`Moving and resizing`}</legend>

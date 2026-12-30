@@ -36,15 +36,15 @@ func TestGuessWeb(t *testing.T) {
 func TestViewUsesMetadata(t *testing.T) {
 	c := engineContainer{Names: []string{"/x-web-1"}, Image: "ghcr.io/a/b:1", Labels: map[string]string{labelService: "web"}, Ports: []Port{{"0.0.0.0", 5000, 6000, "tcp"}}}
 	meta := &Meta{Title: "App", Icon: "app", Web: Web{Service: "web", Port: 5000, Path: "/admin"}}
-	v := view(c, meta, store.Shortcut{})
+	v := view(c, meta, store.Shortcut{}, nil)
 	if v.Title != "App" || v.Icon != "app" || v.Web == nil || v.Web.Port != 6000 || v.Web.Path != "/admin" {
 		t.Fatalf("%+v %+v", v, v.Web)
 	}
 	c.Labels[labelService] = "db"
-	if v := view(c, meta, store.Shortcut{}); v.Title != "x-web-1" || v.Icon != "b" || v.Web != nil {
+	if v := view(c, meta, store.Shortcut{}, nil); v.Title != "x-web-1" || v.Icon != "b" || v.Web != nil {
 		t.Fatalf("side container: %+v", v)
 	}
-	if v := view(c, meta, store.Shortcut{URL: "https://a.example", Title: "Mine"}); v.Web.URL != "https://a.example" || v.Title != "Mine" {
+	if v := view(c, meta, store.Shortcut{Pages: []store.Page{{Key: "main", URL: "https://a.example"}}, Title: "Mine"}, nil); v.Web.URL != "https://a.example" || v.Title != "Mine" {
 		t.Fatalf("override: %+v", v)
 	}
 }
@@ -102,12 +102,12 @@ func TestAppsFolderWinsOverStaleLabels(t *testing.T) {
 
 func TestLinksFollowTheListeningAddress(t *testing.T) {
 	tail := engineContainer{Ports: []Port{{"100.64.0.1", 8080, 8085, "tcp"}}}
-	if w := view(tail, nil, store.Shortcut{}).Web; w == nil || w.Host != "100.64.0.1" || w.Port != 8085 {
+	if w := view(tail, nil, store.Shortcut{}, nil).Web; w == nil || w.Host != "100.64.0.1" || w.Port != 8085 {
 		t.Fatalf("one address: %+v", w)
 	}
 	all := engineContainer{Ports: []Port{{"0.0.0.0", 5000, 5000, "tcp"}, {"::", 5000, 5000, "tcp"}}}
 	blank := &Meta{Web: Web{Published: true}} // CasaOS with an empty port_map
-	if w := view(all, blank, store.Shortcut{}).Web; w == nil || w.Host != "" || w.Port != 5000 {
+	if w := view(all, blank, store.Shortcut{}, nil).Web; w == nil || w.Host != "" || w.Port != 5000 {
 		t.Fatalf("blank CasaOS port: %+v", w)
 	}
 }

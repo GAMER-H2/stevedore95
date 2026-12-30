@@ -329,6 +329,56 @@ func TestAppsOpenWhereTheyShould(t *testing.T) {
 	c.want(400, "PUT", at, map[string]any{"open": "elsewhere"})
 }
 
+func TestAppsHaveOneDefaultPage(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	c.host.AddContainer("wiki", "wiki:1", "running", "", [2]int{8123, 80})
+	app := func() map[string]any {
+		_, out := c.call("GET", "/api/apps", nil)
+		return out["containers"].([]any)[0].(map[string]any)
+	}
+	at, own := "/api/shortcuts/wiki", obj{"key": "own1", "name": "Admin", "url": "https://admin.example"}
+	c.want(200, "PUT", at, obj{"title": "Wiki", "page": "own1", "pages": []obj{own}})
+	if a := app(); a["page"] != "own1" || a["web"].(map[string]any)["url"] != "https://admin.example" || len(a["pages"].([]any)) != 2 {
+		t.Fatal(a)
+	}
+	if _, out := c.call("GET", "/api/apps/wiki/setup", nil); len(out["found"].([]any)) != 1 || out["shortcut"].(map[string]any)["page"] != "own1" {
+		t.Fatal(out)
+	}
+	c.want(200, "PUT", at, obj{"page": "own1"}) // it was removed
+	if a := app(); a["page"] != "main" || a["web"].(map[string]any)["port"] != 8123.0 {
+		t.Fatal(a)
+	}
+	c.want(404, "POST", "/api/apps/wiki/window?page=own1", nil)
+	for _, bad := range []obj{{"key": "own1", "url": "javascript:alert(1)"}, {"key": "own1", "url": "http://"}, {"key": "../x"}, {"key": ""}} {
+		c.want(400, "PUT", at, obj{"pages": []obj{bad}})
+	}
+	c.want(400, "PUT", at, obj{"pages": []obj{own, own}})
+	// As versions before 1.3.2 saved it.
+	c.store.Update(func(cfg *store.Config) error { cfg.Shortcuts["wiki"] = store.Shortcut{URL: "https://old.example"}; return nil })
+	if a := app(); a["page"] != "main" || a["web"].(map[string]any)["url"] != "https://old.example" || len(a["pages"].([]any)) != 1 {
+		t.Fatal(a)
+	}
+}
+
+func TestIconsOfTheDesktopCanBeHidden(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	_, set := c.call("GET", "/api/settings", nil)
+	if got, ok := set["hiddenIcons"].([]any); !ok || len(got) != 0 {
+		t.Fatal(set["hiddenIcons"])
+	}
+	set["hiddenIcons"] = []string{"bin", "ie"}
+	c.want(200, "PUT", "/api/settings", set)
+	if _, set = c.call("GET", "/api/settings", nil); len(set["hiddenIcons"].([]any)) != 2 {
+		t.Fatal(set["hiddenIcons"])
+	}
+	set["hiddenIcons"] = []string{"taskbar"}
+	if code, _ := c.call("PUT", "/api/settings", set); code == 200 {
+		t.Fatal("unknown icon accepted")
+	}
+}
+
 func TestInvalidComposeLeavesNothingBehind(t *testing.T) {
 	t.Parallel()
 	c := setup(t).login()

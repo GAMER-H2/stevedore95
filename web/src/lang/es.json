@@ -502,7 +502,6 @@
   "Next >": "Siguiente >",
   "Finish": "Finalizar",
   "Shortcut": "Acceso directo",
-  "Web address:": "Dirección web:",
   "none found; enter one here": "no encontrada; escríbala aquí",
   "Icon:": "Icono:",
   "jellyfin, or https://...": "jellyfin, o https://...",
@@ -1671,7 +1670,18 @@
   "Close the progress window by itself when files are copied, moved, deleted or uploaded": "Cerrar sola la ventana de progreso cuando los archivos se hayan copiado, movido, eliminado o subido",
   "Delete permanently after:": "Eliminar para siempre tras:",
   "#recycle {0} days": "{0} días",
-  "#recycle Never": "Nunca"
+  "#recycle Never": "Nunca",
+  "Hide from Desktop": "Ocultar del escritorio",
+  "Desktop Icons": "Iconos del escritorio",
+  "Port {0}": "Puerto {0}",
+  "Open {0}": "Abrir {0}",
+  "Icons on the desktop": "Iconos en el escritorio",
+  "Web pages": "Páginas web",
+  "not found at the moment": "no se encuentra en este momento",
+  "Web address": "Dirección web",
+  "Default page": "Página predeterminada",
+  "Add page": "Agregar página",
+  "The marked page opens with the icon. The others are in its right-click menu.": "La página marcada se abre con el icono. Las demás están en su menú del botón derecho."
  },
  "server": {
   "the backup disk isn't connected": "El disco de copias no está conectado",
@@ -2327,6 +2337,9 @@
   "this picture doesn't exist any more": "esta imagen ya no existe",
   "this was answered already, or somebody else was asked": "esto ya se respondió o se le preguntó a otra persona",
   "three agents are working for you already; wait for one, or stop it": "ya hay tres agentes trabajando para usted; espere a uno o deténgalo",
-  "a colour is # and six digits or letters from a to f, such as #008080": "un color es # y seis cifras o letras de la a a la f, como #008080"
+  "a colour is # and six digits or letters from a to f, such as #008080": "un color es # y seis cifras o letras de la a a la f, como #008080",
+  "too many web pages": "demasiadas páginas web",
+  "that web page can't be saved": "esa página web no se puede guardar",
+  "unknown icon of the desktop": "icono del escritorio desconocido"
  }
 }

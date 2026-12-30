@@ -16,7 +16,6 @@ interface AppWindow {
 
 const table = {
   explorer: { title: t`My Computer`, icon: 'computer', w: 720, h: 480, lasting: true },
-  bin: { title: t`Recycle Bin`, icon: 'bin', w: 640, h: 400, lasting: true },
   terminal: { title: t`Terminal`, icon: 'terminal', w: 680, h: 420, lasting: true },
   settings: { title: t`Settings`, icon: 'settings', w: 800, h: 600, lasting: true },
   browser: { title: t`Internet Explorer`, icon: 'ie', w: 860, h: 600, lasting: true },

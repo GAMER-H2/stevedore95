@@ -70,12 +70,14 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 
 **File Explorer** and the desktop work as in Windows: drag files between windows, right-click for everything else. Files on the desktop are in a folder of the server.
 
-- <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it to restore them or to delete them for good.
+- <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it on the desktop or on the left of File Explorer to restore them or to delete them for good.
 - <kbd>Shift</kbd>+<kbd>Delete</kbd> deletes them for good straight away.
 - Items in the bin are deleted for good after 30 days. Change that in Settings > Server.
 - Files in the bin still take space on their disk.
 - Admins see everything in the bin, limited users only what they deleted.
 - Network folders of other computers have no bin: the desktop asks before it deletes something for good. What other computers delete over File Sharing doesn't go to the bin either.
+- On a phone, *Folders* shows the list of places.
+- *Hide from Desktop* in the right-click menu of **My Computer**, **Internet Explorer** or **Recycle Bin** takes its icon off the desktop. Settings > Desktop brings it back.
 - The progress window closes by itself when all went well. Settings > Desktop keeps it open.
 
 ## Disks
@@ -153,7 +155,8 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 
 | Tab | |
 | --- | --- |
-| General | name, icon, web address, and *Start with the server* |
+| General | name, icon, where it opens, and *Start with the server* |
+| Web pages | the pages of the app, and which one opens by default |
 | Network | ports, and the network it is on |
 | Folders | which folders of the server the app sees |
 | Variables | its environment variables |
@@ -161,7 +164,12 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 
 - *OK* changes the app's compose file and restarts the app if needed. If it doesn't start, the old settings come back.
 - *Start with the server* counts for all containers of an app. When it is off, the app also stays off after a crash.
-- Containers that weren't made from a compose file only have *General*.
+- Containers that weren't made from a compose file only have *General* and *Web pages*.
+
+**Apps with several web pages:** the icon opens the default page, and its right-click menu has the others.
+
+- Pages on other ports of the app are found by themselves while it runs.
+- *Web pages* in *Properties* changes the default page, names and addresses, and adds or removes pages. Pages on the network of the server (host) have to be added there.
 
 ## Docker apps in a window
 

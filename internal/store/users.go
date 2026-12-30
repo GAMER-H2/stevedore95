@@ -58,6 +58,8 @@ type Prefs struct {
 	NameColour string `json:"nameColour"`
 	// Pins are the programs next to the Start button.
 	Pins []string `json:"pins"`
+	// HiddenIcons are the icons of the desktop's own programs that aren't on it.
+	HiddenIcons []string `json:"hiddenIcons"`
 }
 
 var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, WindowDrag: "theme"}.Fill()
@@ -65,6 +67,7 @@ var DefaultPrefs = Prefs{Background: "#008080", Pattern: "none", Clock24: true, 
 var (
 	fits      = []string{"fill", "fit", "stretch", "tile", "centre"}
 	dates     = []string{"none", "day", "numbers", "date", "dayNumbers", "dayDate", "dayDateYear", "full"} // next to the clock
+	ownIcons  = []string{"computer", "ie", "bin"}                                                          // web/src/desktop/Desktop.svelte
 	languages = []string{"", "en-GB", "en-US", "de", "es", "fr", "ja", "ko", "zh", "wingdings"}            // web/src/lib/i18n/index.ts
 	savers    = []string{"none", "bubbles", "dvd", "stars", "toasters", "mystify", "pipes"}
 )
@@ -121,6 +124,9 @@ func (p Prefs) Fill() Prefs {
 	if p.Pins == nil {
 		p.Pins = []string{}
 	}
+	if p.HiddenIcons == nil {
+		p.HiddenIcons = []string{}
+	}
 	return p
 }
 
@@ -161,6 +167,9 @@ func (p Prefs) Check() error {
 	}
 	if len(p.Pins) > 30 || slices.ContainsFunc(p.Pins, func(s string) bool { return s == "" || len(s) > 40 }) {
 		return errors.New("too many programs on the taskbar")
+	}
+	if len(p.HiddenIcons) > len(ownIcons) || slices.ContainsFunc(p.HiddenIcons, func(s string) bool { return !slices.Contains(ownIcons, s) }) {
+		return errors.New("unknown icon of the desktop")
 	}
 	if len(p.Keys) > 100 {
 		return errors.New("too many keyboard shortcuts")
