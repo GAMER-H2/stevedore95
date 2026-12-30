@@ -27,6 +27,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/hub"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/server"
+	"github.com/GAMER-H2/stevedore95/internal/sftp"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
@@ -105,6 +106,7 @@ func main() {
 	srv := &server.Server{Store: st, Shares: share, Backups: back, Parity: par, Docker: &docker.Service{Engine: docker.NewEngine(h.Socket), Run: h, Store: st}, Disks: manager,
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo, Extra: h.Here()}, Jobs: jobs.New(), Stats: sampler, Run: h, Catalog: apps, Assets: assets,
 		Data: h.Root, Version: "dev (simulated server)"}
+	srv.SFTP = &sftp.Service{Addr: "127.0.0.1:0", Key: filepath.Join(h.Root, "sftp-key")}
 	srv.Home = func(string) (string, error) {
 		home := filepath.Join(h.Root, "home/user")
 		return home, os.MkdirAll(home, 0o755)

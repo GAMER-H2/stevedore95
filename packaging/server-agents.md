@@ -12,7 +12,7 @@ Source, issues, releases: https://github.com/GAMER-H2/stevedore95 (code of this 
 - Never edit `/var/lib/stevedore95/config.json` while the service runs. It holds password hashes, logins and backup passwords: don't print or copy it.
 - Disks: data loss is possible. Formatting and RAID changes are locked ("erasing"); only the owner may unlock them, on the desktop. Don't unlock, format, repartition, change arrays, or run `snapraid` or `mergerfs` tools by hand unless the user asked for exactly that.
 - Don't delete Docker volumes or app data folders, and don't run `docker system prune` or `docker volume prune`. `docker image prune` without `-a` is what the desktop itself uses.
-- Don't open its ports or SMB (445) to the internet. Remote access is meant to go through Tailscale or another VPN. Changing network settings, Tailscale or the firewall can cut you off.
+- Don't open its ports, SMB (445) or SFTP (2295) to the internet. Remote access is meant to go through Tailscale or another VPN. Changing network settings, Tailscale or the firewall can cut you off.
 - Tell the user before you restart apps, reboot, or update the system.
 
 ## Command line
@@ -55,7 +55,7 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `GET /api/catalog`, `POST /api/catalog/ID` `{"name","values":{}}` | ready-made apps; `inputs` lists the values |
 | `GET /api/disks`, `/api/disks/health?device=sdX`, `/api/parity` | disks, merged drives, RAID, SnapRAID |
 | `GET /api/shares`, `/api/backups`, `/api/computers` | file sharing, backups, computers that back up to here |
-| `POST /api/shares/mount` `{"path"}` | Instant Mount: shares a folder for the user who asks only |
+| `POST /api/shares/mount` `{"path", "system"}` | Instant Mount for the user who asks only: over SMB for `mac`, over SFTP for `linux` |
 | `GET /api/updater` | what has updates: Stevedore95, apps, system packages, programs and themes ; `managers` and `command` tell how this Linux is upgraded |
 | `GET`, `PUT /api/settings` | send back the whole object you got, changed |
 | `GET /api/recycle`, `POST /api/recycle` `{"paths"}`, `POST /api/recycle/restore`, `/delete` `{"ids"}` | the Recycle Bin. Prefer it to `rm` for files of the user; `left` in the answer lists what it couldn't take |

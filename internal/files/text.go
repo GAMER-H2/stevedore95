@@ -318,7 +318,7 @@ func (b *Browser) WriteText(t Text) (Text, error) {
 		if err = errors.Join(err, f.Close()); err != nil {
 			return t, err
 		}
-		adopt(path)
+		Adopt(path)
 		return b.ReadText(path)
 	}
 	if err != nil {

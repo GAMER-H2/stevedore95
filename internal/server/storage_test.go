@@ -54,7 +54,7 @@ func TestShares(t *testing.T) {
 		t.Fatal(all)
 	}
 	l := few["shares"].([]any)
-	if len(l) != 1 || l[0].(obj)["name"] != "Films" || l[0].(obj)["access"] != "read" || l[0].(obj)["path"] != "" || len(l[0].(obj)["users"].([]any)) != 0 {
+	if len(l) != 1 || l[0].(obj)["name"] != "Films" || l[0].(obj)["access"] != "read" || l[0].(obj)["path"] != dir+"/films" || len(l[0].(obj)["users"].([]any)) != 0 {
 		t.Fatal("a limited user sees", few)
 	}
 	kid.want(403, "DELETE", "/api/shares/Films", nil)
@@ -95,6 +95,21 @@ func TestInstantMount(t *testing.T) {
 	}
 	if _, few := kid.call("GET", "/api/shares", nil); len(few["shares"].([]any)) != 1 {
 		t.Error("a limited user sees", few)
+	}
+	// A Mac opens the whole disk, and shortcuts say where things are then.
+	code, out := c.call("POST", "/api/shares/mount", obj{"path": dir + "/films", "system": "mac"})
+	share, _ := out["share"].(string)
+	base := c.store.Get().Shares[len(list)].Path
+	if code != 200 || filepath.Join(base, out["rest"].(string)) != dir+"/films" || len(base) >= len(dir) {
+		t.Error(code, out, base)
+	}
+	c.want(200, "DELETE", "/api/shares/"+share, nil)
+	for who, want := range map[*client]string{c: filepath.Join("/Volumes", share, out["rest"].(string), "new ones"), kid: "/Volumes/films/new ones"} {
+		who.want(200, "POST", "/api/files/shortcut", obj{"dest": dir + "/films", "shortcuts": []obj{{"to": dir + "/films/new ones", "name": "to new"}}})
+		if raw, _ := os.ReadFile(dir + "/films/to new.desktop"); !strings.Contains(string(raw), "\n"+want+"\n[Desktop Entry]") {
+			t.Errorf("%q, want %s", raw, want)
+		}
+		os.Remove(dir + "/films/to new.desktop")
 	}
 	kid.want(403, "DELETE", "/api/shares/films 2", nil)
 	kid.want(200, "DELETE", "/api/shares/films", nil)

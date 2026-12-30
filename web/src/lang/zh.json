@@ -1722,7 +1722,12 @@
   "Update Apps": "更新应用",
   "Updating apps. Finished: {0} of {1}.": "正在更新应用。已完成: {0}/{1}。",
   "Finished. Apps that couldn't be updated: {0}.": "已完成。无法更新的应用: {0} 个。",
-  "Finished. All apps were updated.": "已完成。所有应用均已更新。"
+  "Finished. All apps were updated.": "已完成。所有应用均已更新。",
+  "The first time, the file manager asks whether to trust this server. Allow that too.": "首次打开时，文件管理器会询问是否信任此服务器。请同样允许。",
+  "Turn off Instant Mount for Linux computers?\n\nOpen folders are disconnected. Using Instant Mount on Linux turns it on again.": "关闭面向 Linux 电脑的即时挂载吗?\n\n打开的文件夹将断开连接。在 Linux 上再次使用时会重新开启。",
+  "Turn off": "关闭",
+  "The firewall on this server blocks Instant Mount for Linux computers (port {0}).": "此服务器的防火墙阻止了面向 Linux 电脑的即时挂载 (端口 {0})。",
+  "Instant Mount for Linux computers is on (port {0}).": "面向 Linux 电脑的即时挂载已开启 (端口 {0})。"
  },
  "server": {
   "the backup disk isn't connected": "备份磁盘没有连接",

@@ -61,8 +61,8 @@ func TestStrangeNames(t *testing.T) {
 			t.Errorf("%q", n)
 		}
 		check("shortcut", b.Link(at, []files.Shortcut{{To: have[0], Name: "link"}}))
-		if raw, err := os.ReadFile(at + "/link"); string(raw) != "changed" {
-			t.Errorf("shortcut to %q: %v", name, err)
+		if e := entries(t, b, at)["link.desktop"]; e.Link != have[0] || e.Gone || e.Via != "file" {
+			t.Errorf("shortcut to %q: %+v", name, e)
 		}
 		for _, format := range []string{"zip", "tar.gz"} {
 			check("compress", b.Compress(ctx, io.Discard, have, at, "packed", format))

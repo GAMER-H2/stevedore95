@@ -51,6 +51,7 @@ type alert struct {
 // Background runs schedules and checks until ctx ends.
 func (s *Server) Background(ctx context.Context) {
 	s.recover()
+	s.startSFTP()
 	// The service for sharing is gone after a restart with NixOS.
 	if s.Packages.Kind() == packages.Nix || s.Shares != nil && s.Shares.Outdated() {
 		go s.sharingChanged()

@@ -200,11 +200,11 @@ func (s *Server) transfer(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if who(r).Role != store.Owner {
 		return nil, forbidden("only the owner can hand over the owner role")
 	}
-	if s.auth.blocked(r) {
+	if s.auth.blocked(address(r)) {
 		return nil, errThrottled
 	}
 	if !s.auth.matches(who(r), in.Password) {
-		s.auth.failed(r)
+		s.auth.failed(address(r))
 		return nil, bad("wrong password")
 	}
 	return nil, s.Store.Update(func(c *store.Config) error {

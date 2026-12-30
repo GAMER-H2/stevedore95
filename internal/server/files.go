@@ -54,9 +54,10 @@ func (s *Server) fileOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 		err = errors.Join(allow(who(r), in.Path, read), allow(who(r), in.Dest, write))
 	case "shortcut":
 		err = allow(who(r), in.Dest, write)
-		for _, x := range in.Shortcuts {
+		for i, x := range in.Shortcuts {
 			if !files.WebAddress(x.To) {
 				err = errors.Join(err, allow(who(r), x.To, read))
+				in.Shortcuts[i].Mac = s.onMac(who(r), x.To)
 			}
 		}
 	case "copy", "compress":

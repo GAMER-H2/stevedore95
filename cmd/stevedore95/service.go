@@ -38,6 +38,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/run"
 	"github.com/GAMER-H2/stevedore95/internal/server"
+	"github.com/GAMER-H2/stevedore95/internal/sftp"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -206,6 +207,7 @@ func newServer(st *store.Store, data, dockerSocket string) (*server.Server, erro
 		Updater:  &updater.Service{Run: runner, API: updater.Repo, Version: version, Exe: exe, Unit: units + "/stevedore95.service", Data: data, Socket: upgradeSocket},
 		Shares: &shares.Service{Run: runner, Store: st, Has: run.Has, Packages: system, Dir: in("samba"), Units: shareUnits,
 			FSType: func(path string) string { mt, _ := manager.MountOf(path); return mt.FSType }},
+		SFTP:      &sftp.Service{Addr: ":" + sftp.Port, Key: in("sftp-key")},
 		Backups:   &backup.Service{Run: runner, Disks: manager, SSH: in("ssh")},
 		Parity:    &parity.Service{Run: runner, Disks: manager, Dir: in("snapraid")},
 		Programs:  &programs.Service{Store: st, Run: runner, Packages: system, Dir: optDir + "/programs", Private: in("programs"), Version: version},

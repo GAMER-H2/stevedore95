@@ -37,7 +37,7 @@ const table = {
   folder: { title: t`Browse for Folder`, icon: 'folder', w: 360, h: 380, fixed: true },
   sharing: { title: t`File Sharing`, icon: 'share', w: 620, h: 420, lasting: true },
   share: { title: t`Share a Folder`, icon: 'share', w: 420, h: 400, fixed: true },
-  instant: { title: t`Instant Mount`, icon: 'share', w: 420, h: 340, fixed: true },
+  instant: { title: t`Instant Mount`, icon: 'share', w: 460, h: 410, fixed: true },
   backups: { title: t`Backups`, icon: 'backup', w: 680, h: 440, lasting: true },
   backup: { title: t`New Backup`, icon: 'backup', w: 480, h: 560, fixed: true },
   restore: { title: t`Restore Files`, icon: 'backup', w: 420, h: 360, fixed: true },

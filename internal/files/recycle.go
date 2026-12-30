@@ -224,7 +224,7 @@ func remake(dir string) error {
 	if err := os.Mkdir(dir, 0o775); err != nil {
 		return err
 	}
-	adopt(dir)
+	Adopt(dir)
 	return nil
 }
 

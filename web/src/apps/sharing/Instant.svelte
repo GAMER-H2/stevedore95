@@ -13,12 +13,13 @@
 <div class="body col">
   <div class="row top"><Icon name="share" size={32} /><div class="grow">
     <p><Rich text={t`${SLOT} opens in the file manager of this computer. If the browser asks, allow it.`}><b>{name}</b></Rich></p>
+    {#if url.startsWith('sftp:')}<p>{t`The first time, the file manager asks whether to trust this server. Allow that too.`}</p>{/if}
     <p>{t`Login:`} {t`${session.user?.name} and your Stevedore95 password`}</p>
   </div></div>
   <fieldset class="selectable"><legend>{t`If nothing opens`}</legend>
     {#if system === 'linux'}
       <p>{t`Run this once in a terminal of this computer, and open it again:`}</p>
-      <pre class="sunken">xdg-mime default "$(xdg-mime query default inode/directory)" x-scheme-handler/smb</pre>
+      <pre class="sunken">xdg-mime default "$(xdg-mime query default inode/directory)" x-scheme-handler/{url.split(':')[0]}</pre>
       <p><Rich text={t`Or enter ${SLOT} in the file manager once, and let it remember the password.`}><b>{plain}</b></Rich></p>
     {:else}<p><Rich text={t`In Finder, choose Go, then Connect to Server, and enter ${SLOT}.`}><b>{plain}</b></Rich></p>{/if}
   </fieldset>

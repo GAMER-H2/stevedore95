@@ -102,10 +102,12 @@ type Config struct {
 	Erasing   bool       `json:"erasing,omitempty"`
 	Shares    []Share    `json:"shares,omitempty"`
 	Computers []Computer `json:"computers,omitempty"`
-	Backups   []Backup   `json:"backups,omitempty"`
-	Parity    *Parity    `json:"parity,omitempty"`
-	Notify    Notify     `json:"notify,omitzero"`
-	Updater   Updater    `json:"updater,omitzero"`
+	// SFTP is on once somebody used Instant Mount on Linux.
+	SFTP    bool     `json:"sftp,omitempty"`
+	Backups []Backup `json:"backups,omitempty"`
+	Parity  *Parity  `json:"parity,omitempty"`
+	Notify  Notify   `json:"notify,omitzero"`
+	Updater Updater  `json:"updater,omitzero"`
 	// Programs were added with the Program Installer, by ID.
 	Programs map[string]Program `json:"programs,omitempty"`
 	// Desktops holds the folder with the files on the desktop, by terminal account.

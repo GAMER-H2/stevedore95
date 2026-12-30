@@ -166,12 +166,6 @@ func (s *Service) section(b *strings.Builder, name, path string, lines ...string
 	}
 }
 
-// trusted reports whether only admins can open a share. They may read all of the server anyway, so shortcuts in it can
-// lead out of it. For others, a link that somebody or some container made would open folders they weren't given.
-func trusted(c store.Config, sh store.Share) bool {
-	return sh.Guest == "" && !slices.ContainsFunc(c.Users, func(u store.User) bool { return !u.IsAdmin() && Access(u, sh) != "" })
-}
-
 // config builds Samba's settings. Everything in a share is done as root, like
 // in the desktop's own file explorer, and new files get the owner of the
 // folder they are in. Who may connect is decided by the lists of users.
@@ -209,9 +203,6 @@ func (s *Service) config(c store.Config) string {
 		}
 		if sh.For != "" {
 			lines = append(lines, "browseable = no")
-		}
-		if trusted(c, sh) {
-			lines = append(lines, "wide links = yes")
 		}
 		if sh.Path == "/" {
 			lines = append(lines, "dont descend = proc,sys,dev,run")
@@ -580,20 +571,30 @@ func (s *Service) Connected(ctx context.Context) map[string]bool {
 }
 
 // Blocked reports whether a firewall is on and doesn't let sharing through.
-func (s *Service) Blocked(ctx context.Context) bool {
+func (s *Service) Blocked(ctx context.Context) bool { return s.blocked(ctx, "445", "Samba", "samba") }
+
+// Closed is the same for another port.
+func (s *Service) Closed(ctx context.Context, port string) bool { return s.blocked(ctx, port, "", "") }
+
+func (s *Service) blocked(ctx context.Context, port, profile, service string) bool {
 	if s.Has("ufw") {
 		raw, err := s.Run.Output(ctx, "ufw", "status")
 		out := string(raw)
 		if err == nil && strings.Contains(out, "Status: active") {
-			return !strings.Contains(out, "445") && !strings.Contains(out, "Samba")
+			return !strings.Contains(out, port) && (profile == "" || !strings.Contains(out, profile))
 		}
 	}
 	if !s.firewalld(ctx) {
 		return false
 	}
-	_, service := s.Run.Output(ctx, "firewall-cmd", "--query-service=samba")
-	_, port := s.Run.Output(ctx, "firewall-cmd", "--query-port=445/tcp")
-	return service != nil && port != nil
+	if _, err := s.Run.Output(ctx, "firewall-cmd", "--query-port="+port+"/tcp"); err == nil {
+		return false
+	}
+	if service == "" {
+		return true
+	}
+	_, err := s.Run.Output(ctx, "firewall-cmd", "--query-service="+service)
+	return err != nil
 }
 
 func (s *Service) firewalld(ctx context.Context) bool {
@@ -604,9 +605,11 @@ func (s *Service) firewalld(ctx context.Context) bool {
 	return strings.TrimSpace(string(raw)) == "running"
 }
 
-// Unblock opens the firewall for sharing and for finding the server.
-func (s *Service) Unblock(ctx context.Context) error {
-	ports := []string{"445/tcp", "5353/udp", "3702/udp", "5357/tcp"}
+// Ports are those for sharing and for finding the server.
+var Ports = []string{"445/tcp", "5353/udp", "3702/udp", "5357/tcp"}
+
+// Unblock opens ports in the firewall.
+func (s *Service) Unblock(ctx context.Context, ports ...string) error {
 	if s.firewalld(ctx) {
 		for _, when := range [][]string{nil, {"--permanent"}} { // now, and after a restart
 			args := when

@@ -74,7 +74,7 @@ func (b *Browser) Compress(ctx context.Context, w io.Writer, paths []string, dir
 	if err := errors.Join(out.Flush(), f.Chmod(0o664), f.Close()); err != nil {
 		return err
 	}
-	adopt(f.Name())
+	Adopt(f.Name())
 	return os.Rename(f.Name(), free(filepath.Join(dir, name)))
 }
 

@@ -24,6 +24,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
 	"github.com/GAMER-H2/stevedore95/internal/server"
+	"github.com/GAMER-H2/stevedore95/internal/sftp"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
 	"golang.org/x/crypto/bcrypt"
@@ -74,6 +75,8 @@ func setup(t *testing.T) *client {
 		Files: &files.Browser{Run: h, MountInfo: h.Paths().MountInfo, Extra: h.Here()}, Jobs: jobs.New(), Stats: &stats.Sampler{}, Run: h, Catalog: apps,
 		Assets: fstest.MapFS{"index.html": {Data: []byte("hi")}}, Data: h.Root, HashCost: bcrypt.MinCost}
 	srv.Version = "v0.1.0"
+	srv.SFTP = &sftp.Service{Addr: "127.0.0.1:0", Key: filepath.Join(h.Root, "sftp-key")}
+	t.Cleanup(srv.SFTP.Stop)
 	srv.Tailscale, _ = h.Tailscale(ctx)
 	c := &client{t: t, host: h, code: code, srv: srv, store: st}
 	if c.fresh, srv.Network, srv.Basics, err = h.Fresh(); err != nil {

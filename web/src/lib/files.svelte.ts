@@ -39,8 +39,8 @@ export function changed(...dirs: string[]) {
 
 /** The name to show: shortcuts that are files keep their ending to themselves. */
 export const titleOf = (e: FileEntry) => (e.via ? e.name.replace(/\.(desktop|url)$/i, '') : e.name)
-/** The folder that something is, or that a shortcut leads to. */
-export const folderIn = (dir: string, e: FileEntry) => (e.dir ? join(dir, e.name) : e.via === 'folder' ? e.link : undefined)
+/** The folder that something is, or that a shortcut leads to: the original one, not the way through the shortcut. */
+export const folderIn = (dir: string, e: FileEntry) => (e.via === 'folder' || (e.dir && e.link) ? e.link : e.dir ? join(dir, e.name) : undefined)
 
 export const inside = (p: string, dir: string) => p === dir || dir === '/' || p.startsWith(dir + '/')
 /** Limited users can only change folders they were given for writing. */
@@ -123,7 +123,7 @@ export async function paste(dest: string) {
   if (cut) clipboard.paths = []
   await change(() => job(cut ? '/files/move' : '/files/copy', { paths, dest }), dest, ...paths.map(parent))
 }
-/** Makes shortcuts, as KDE does it: links of the filesystem, and small files for web addresses. */
+/** Makes shortcuts, which are small files. */
 export const makeShortcuts = (list: string[], dest: string) =>
   change(() => post('/files/shortcut', { dest, shortcuts: list.map((to) => ({ to, name: shortcutName(to) })) }), dest)
 export const shortcutName = (to: string) => t`Shortcut to ${/^https?:/.test(to) ? to.replace(/^https?:\/+|\/+$/g, '').replace(/\//g, ' ') : to === '/' ? t`Root folder` : basename(to)}`

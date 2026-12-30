@@ -1,23 +1,25 @@
 package files
 
 import (
+	"crypto/md5"
 	"errors"
 	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
+	"unicode/utf8"
 )
 
-// Shortcuts are those of KDE's Dolphin: a link of the filesystem to a file or folder, and a small .desktop file for
-// a web address. That is also what a link becomes on disks that can't have any.
+// Shortcuts are small .desktop files, as Dolphin makes them for places. They aren't links of the filesystem, because
+// file sharing follows those: other computers would see the original itself, and delete what is in it. For Macs, the
+// file is also a symbolic link in the way they store them on servers (Minshall and French). Links are understood too.
 
 // Shortcuts to web pages from Windows are understood as well.
-const deskEnding, winEnding = ".desktop", ".url"
+const ShortcutEnding, winEnding = ".desktop", ".url"
 
-// readShortcut finds where a .desktop or .url file leads: a path, a web address, or "" if it isn't a shortcut.
-func readShortcut(path string) string {
+// ReadShortcut finds where a .desktop or .url file leads: a path, a web address, or "" if it isn't a shortcut.
+func ReadShortcut(path string) string {
 	st, err := os.Stat(path)
 	if err != nil || !st.Mode().IsRegular() || st.Size() > 64<<10 {
 		return ""
@@ -101,10 +103,10 @@ func (e *Entry) look(dir string, link bool) {
 		}
 		e.Dir, e.Size = t.IsDir(), t.Size()
 	}
-	if e.Dir || !strings.HasSuffix(e.Name, deskEnding) && !strings.EqualFold(filepath.Ext(e.Name), winEnding) {
+	if e.Dir || !strings.HasSuffix(e.Name, ShortcutEnding) && !strings.EqualFold(filepath.Ext(e.Name), winEnding) {
 		return
 	}
-	to := readShortcut(full)
+	to := ReadShortcut(full)
 	if to == "" {
 		return
 	}
@@ -123,6 +125,7 @@ func (e *Entry) look(dir string, link bool) {
 type Shortcut struct {
 	To   string `json:"to"` // a path or web address
 	Name string `json:"name"`
+	Mac  string `json:"-"` // where it is on a Mac that opened the shared folder
 }
 
 // WebAddress reports whether a shortcut goes to a web page.
@@ -160,30 +163,46 @@ func (b *Browser) Link(dir string, list []Shortcut) error {
 }
 
 func link(dir string, s Shortcut) error {
-	to := filepath.Join(dir, s.Name)
-	if !WebAddress(s.To) {
-		to = free(to)
-		err := os.Symlink(s.To, to)
-		if err == nil {
-			adopt(to)
-			return nil
-		}
-		// Such as exFAT, and some folders of other computers.
-		if !errors.Is(err, syscall.EPERM) && !errors.Is(err, errors.ErrUnsupported) && !errors.Is(err, syscall.EINVAL) {
-			return err
-		}
-		to, s.To = filepath.Join(dir, s.Name), (&url.URL{Scheme: "file", Path: s.To}).String()
+	name := strings.TrimSuffix(s.Name, ShortcutEnding)
+	for len(name) > 240 { // with the ending and perhaps a number, a name has up to 255 bytes
+		_, n := utf8.DecodeLastRuneInString(name)
+		name = name[:len(name)-n]
 	}
-	to = free(strings.TrimSuffix(to, deskEnding) + deskEnding)
+	to := free(filepath.Join(dir, name+ShortcutEnding))
 	f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o664)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(f, "[Desktop Entry]\nType=Link\nName=%s\nURL=%s\n", strings.NewReplacer(`\`, `\\`, "\n", " ").Replace(s.Name), strings.ReplaceAll(s.To, `\`, `\\`))
+	_, err = f.WriteString(s.text())
 	if err = errors.Join(err, f.Close()); err == nil {
-		adopt(to)
+		Adopt(to)
 	}
 	return err
+}
+
+// Macs know a link by the size of the file.
+const macHead, macSize = "XSym\n%04d\n%x\n%s", 1067
+
+// text is what is in the file. What a Mac needs comes before the first group, where KDE skips it, and Macs don't look
+// at what follows the path.
+func (s Shortcut) text() string {
+	to, icon := s.To, "text-html"
+	if !WebAddress(to) {
+		icon = "text-x-generic"
+		if st, err := os.Stat(to); err == nil && st.IsDir() {
+			icon = "folder"
+		}
+		to = (&url.URL{Scheme: "file", Path: to}).String()
+	}
+	desk := fmt.Sprintf("[Desktop Entry]\nType=Link\nIcon="+icon+"\nName=%s\nURL=%s\n", strings.NewReplacer(`\`, `\\`, "\n", " ").Replace(s.Name), strings.ReplaceAll(to, `\`, `\\`))
+	if s.Mac == "" || strings.Contains(s.Mac, "\n") {
+		return desk
+	}
+	all := fmt.Sprintf(macHead, len(s.Mac), md5.Sum([]byte(s.Mac)), s.Mac) + "\n" + desk
+	if len(all) >= macSize { // a very long path
+		return desk
+	}
+	return all + strings.Repeat(" ", macSize-1-len(all)) + "\n"
 }
 
 // free is the path itself, or one with a number if there is something already.

@@ -139,7 +139,7 @@ export interface Parity { data: ParityDisk[]; parity: ParityDisk[]; schedule: Sc
 export interface Changes { added: number; removed: number; updated: number; moved: number; copied: number; restored: number }
 export interface Share { name: string; path: string; readOnly: boolean; guest: '' | 'read' | 'write'; for?: string }
 export interface ShareView extends Share { access: string; users: { name: string; access: string; ready: boolean }[] }
-export interface Sharing { shares: ShareView[]; ready: boolean; nameOK: boolean; installed?: boolean; running?: boolean; taken?: string; blocked?: boolean }
+export interface Sharing { shares: ShareView[]; ready: boolean; nameOK: boolean; installed?: boolean; running?: boolean; taken?: string; blocked?: boolean; /** Instant Mount for Linux, if it is on. */ sftp?: { port: string; blocked: boolean } }
 export interface Pc {
   id: string; name: string; system: 'mac' | 'windows' | 'linux'; path: string; limitGB: number; login: string; password: string; warnDays: number
   added: string; used: number; last: string; share: string; connected: boolean; missing: boolean

@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/GAMER-H2/stevedore95/internal/disks"
@@ -80,7 +81,9 @@ func (s *Server) shares(_ http.ResponseWriter, r *http.Request) (any, error) {
 			if v.Access == "" {
 				continue
 			}
-			v.Path = ""
+			if allow(me, v.Path, read) != nil {
+				v.Path = ""
+			}
 		} else {
 			for _, u := range c.Users {
 				if a := shares.Access(u, sh); a != "" {
@@ -96,6 +99,9 @@ func (s *Server) shares(_ http.ResponseWriter, r *http.Request) (any, error) {
 		out["running"] = s.Shares.Running(r.Context())
 		out["taken"] = s.Shares.Taken(r.Context())
 		out["blocked"] = s.Shares.Blocked(r.Context())
+		if s.SFTP.Port() != "" {
+			out["sftp"] = map[string]any{"port": s.SFTP.Port(), "blocked": s.Shares.Closed(r.Context(), s.SFTP.Port())}
+		}
 	}
 	return out, nil
 }
@@ -185,13 +191,18 @@ func (s *Server) applyShares(ctx context.Context, undo func(*store.Config)) erro
 // mount is what Instant Mount asks for: a share that opens this folder for the
 // one who asks, and the way from the share to the folder.
 func (s *Server) mount(_ http.ResponseWriter, r *http.Request) (any, error) {
-	in, err := body[struct{ Path string }](r)
+	in, err := body[struct {
+		Path, System string
+	}](r)
 	if err != nil {
 		return nil, err
 	}
 	me := who(r)
 	if err := allow(me, in.Path, read); err != nil {
 		return nil, err
+	}
+	if in.System == "linux" {
+		return s.mountLinux(r.Context(), me, in.Path)
 	}
 	if !shares.LoginOK(me.Name) {
 		return nil, bad("your user name has characters that don't work for file sharing; ask an admin to change it")
@@ -206,10 +217,12 @@ func (s *Server) mount(_ http.ResponseWriter, r *http.Request) (any, error) {
 		if new.Path = given(me, real); new.Path == "" {
 			return nil, errNoAccess
 		}
+	} else if in.System == "mac" {
+		new.Path = top(real)
 	}
 	new.For, new.ReadOnly = me.ID, new.Path == "/"
 	before := s.Store.Get().Shares
-	if i := slices.IndexFunc(before, func(x store.Share) bool { return x.Path == new.Path && shares.Access(*me, x) != "" }); i >= 0 {
+	if i := shareAt(before, me, new.Path); i >= 0 {
 		new = before[i]
 	} else {
 		if shares.Access(*me, new) == "" {
@@ -241,6 +254,54 @@ func given(u *store.User, real string) string {
 		}
 	}
 	return best.Path
+}
+
+func shareAt(list []store.Share, me *store.User, path string) int {
+	return slices.IndexFunc(list, func(x store.Share) bool { return x.Path == path && shares.Access(*me, x) != "" })
+}
+
+// top is the highest folder over a path that is on the same disk, but not all of the server. Macs open that one:
+// shortcuts between its folders lead somewhere then, and the free space is still that of the disk.
+func top(path string) string {
+	best, disk := path, device(path)
+	for p := path; p != "/"; p = filepath.Dir(p) {
+		if device(p) == disk {
+			best = p
+		}
+	}
+	return best
+}
+
+func device(path string) uint64 {
+	var st syscall.Stat_t
+	syscall.Stat(path, &st)
+	return uint64(st.Dev)
+}
+
+// onMac is where a file or folder is on a Mac of this user, once Instant Mount opened it there.
+func (s *Server) onMac(me *store.User, path string) string {
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return ""
+	}
+	dir := filepath.Dir(real)
+	if st, err := os.Stat(real); err == nil && st.IsDir() {
+		dir = real
+	}
+	share := given(me, real)
+	if me.IsAdmin() {
+		share = top(dir)
+	}
+	c := s.Store.Get()
+	name := freeShare(&c, share)
+	if i := shareAt(c.Shares, me, share); i >= 0 {
+		name = c.Shares[i].Name
+	}
+	rest, err := filepath.Rel(share, real)
+	if err != nil {
+		return ""
+	}
+	return filepath.Join("/Volumes", name, rest)
 }
 
 var notShare = regexp.MustCompile(`[^\p{L}\p{N}_ .-]+`)
@@ -290,11 +351,11 @@ func (s *Server) sharePassword(_ http.ResponseWriter, r *http.Request) (any, err
 	if err != nil {
 		return nil, err
 	}
-	if s.auth.blocked(r) {
+	if s.auth.blocked(address(r)) {
 		return nil, errThrottled
 	}
 	if !s.auth.matches(who(r), in.Password) {
-		s.auth.failed(r)
+		s.auth.failed(address(r))
 		return nil, bad("wrong password")
 	}
 	if !shares.LoginOK(who(r).Name) {
@@ -310,7 +371,16 @@ func (s *Server) shareOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	case "replace":
 		return s.Jobs.Start("Turning off the old file sharing", "samba", func(ctx context.Context, w io.Writer) error { return s.Shares.Replace(ctx, w) })
 	case "unblock":
-		return nil, s.Shares.Unblock(r.Context())
+		var ports []string
+		if s.Shares.Has("smbd") {
+			ports = shares.Ports
+		}
+		if s.SFTP.Port() != "" {
+			ports = append(ports[:len(ports):len(ports)], s.SFTP.Port()+"/tcp")
+		}
+		return nil, s.Shares.Unblock(r.Context(), ports...)
+	case "linux-off":
+		return s.stopSFTP()
 	case "restart":
 		_, err := s.Run.Output(r.Context(), "systemctl", "restart", shares.Unit)
 		return nil, err

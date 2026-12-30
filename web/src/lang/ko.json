@@ -1722,7 +1722,12 @@
   "Update Apps": "앱 업데이트",
   "Updating apps. Finished: {0} of {1}.": "앱을 업데이트하고 있습니다. 완료: {1}개 중 {0}개.",
   "Finished. Apps that couldn't be updated: {0}.": "완료했습니다. 업데이트하지 못한 앱: {0}개.",
-  "Finished. All apps were updated.": "완료했습니다. 모든 앱을 업데이트했습니다."
+  "Finished. All apps were updated.": "완료했습니다. 모든 앱을 업데이트했습니다.",
+  "The first time, the file manager asks whether to trust this server. Allow that too.": "처음에는 파일 관리자가 이 서버를 신뢰할지 묻습니다. 이것도 허용하세요.",
+  "Turn off Instant Mount for Linux computers?\n\nOpen folders are disconnected. Using Instant Mount on Linux turns it on again.": "Linux 컴퓨터용 즉시 마운트를 끄시겠습니까?\n\n열린 폴더의 연결이 끊어집니다. Linux에서 다시 사용하면 다시 켜집니다.",
+  "Turn off": "끄기",
+  "The firewall on this server blocks Instant Mount for Linux computers (port {0}).": "이 서버의 방화벽이 Linux 컴퓨터용 즉시 마운트를 차단하고 있습니다 (포트 {0}).",
+  "Instant Mount for Linux computers is on (port {0}).": "Linux 컴퓨터용 즉시 마운트가 켜져 있습니다 (포트 {0})."
  },
  "server": {
   "the backup disk isn't connected": "백업 디스크가 연결되어 있지 않습니다",

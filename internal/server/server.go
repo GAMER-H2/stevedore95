@@ -37,6 +37,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/procs"
 	"github.com/GAMER-H2/stevedore95/internal/programs"
 	"github.com/GAMER-H2/stevedore95/internal/run"
+	"github.com/GAMER-H2/stevedore95/internal/sftp"
 	"github.com/GAMER-H2/stevedore95/internal/shares"
 	"github.com/GAMER-H2/stevedore95/internal/stats"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -58,6 +59,7 @@ type Server struct {
 	// Data is the settings folder. It also has the users' wallpapers and pictures, the system sounds and the icons.
 	Data      string
 	Shares    *shares.Service
+	SFTP      *sftp.Service
 	Backups   *backup.Service
 	Parity    *parity.Service
 	Packages  *packages.Service

@@ -1722,7 +1722,12 @@
   "Update Apps": "アプリの更新",
   "Updating apps. Finished: {0} of {1}.": "アプリを更新しています。完了: {1} 個中 {0} 個。",
   "Finished. Apps that couldn't be updated: {0}.": "完了しました。更新できなかったアプリ: {0} 個。",
-  "Finished. All apps were updated.": "完了しました。すべてのアプリを更新しました。"
+  "Finished. All apps were updated.": "完了しました。すべてのアプリを更新しました。",
+  "The first time, the file manager asks whether to trust this server. Allow that too.": "初回は、このサーバーを信頼するかどうかをファイル マネージャーが確認します。これも許可してください。",
+  "Turn off Instant Mount for Linux computers?\n\nOpen folders are disconnected. Using Instant Mount on Linux turns it on again.": "Linux コンピューター用のインスタント マウントをオフにしますか?\n\n開いているフォルダーは切断されます。Linux で再び使うと、もう一度オンになります。",
+  "Turn off": "オフにする",
+  "The firewall on this server blocks Instant Mount for Linux computers (port {0}).": "このサーバーのファイアウォールが、Linux コンピューター用のインスタント マウントをブロックしています (ポート {0})。",
+  "Instant Mount for Linux computers is on (port {0}).": "Linux コンピューター用のインスタント マウントはオンです (ポート {0})。"
  },
  "server": {
   "the backup disk isn't connected": "バックアップ用ディスクが接続されていません",

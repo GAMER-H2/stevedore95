@@ -14,7 +14,7 @@ type credentials struct{ Code, Name, Password, Old string }
 var errThrottled = apiError{http.StatusTooManyRequests, "too many attempts; wait five minutes"}
 
 func (s *Server) attempt(r *http.Request, fn func(credentials) (string, error)) (any, error) {
-	if s.auth.blocked(r) {
+	if s.auth.blocked(address(r)) {
 		return nil, errThrottled
 	}
 	c, err := body[credentials](r)
@@ -23,7 +23,7 @@ func (s *Server) attempt(r *http.Request, fn func(credentials) (string, error)) 
 	}
 	token, err := fn(c)
 	if err != nil {
-		s.auth.failed(r)
+		s.auth.failed(address(r))
 		return nil, err
 	}
 	return map[string]string{"token": token}, nil

@@ -25,7 +25,7 @@ let
 in
 {
   virtualisation.docker.enable = lib.mkDefault true;
-  networking.firewall.allowedTCPPorts = [ 80 9595 445 5357 ]; # the desktop and file sharing
+  networking.firewall.allowedTCPPorts = [ 80 9595 445 2295 5357 ]; # the desktop and file sharing
   networking.firewall.allowedUDPPorts = [ 5353 3702 ]; # finding the server
   services.avahi = {
     enable = lib.mkDefault true;

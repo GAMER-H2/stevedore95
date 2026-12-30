@@ -20,6 +20,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	s.started = time.Now().UnixMilli()
 	s.Disks.Needed = s.needed
+	s.connectSFTP()
 	mux := http.NewServeMux()
 	open := func(p string, h handler) { mux.HandleFunc(p, wrap(h)) }
 	// anyone is every logged-in user; api is admins only, so a new route is

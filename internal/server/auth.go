@@ -88,8 +88,12 @@ func withUser(r *http.Request, u *store.User) *http.Request {
 // who returns the logged-in user of a request that passed the login check.
 func who(r *http.Request) *store.User { return r.Context().Value(userKey{}).(*store.User) }
 
-func (a *auth) blocked(r *http.Request) bool {
+func address(r *http.Request) string {
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+	return ip
+}
+
+func (a *auth) blocked(ip string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	recent := a.failures[ip][:0]
@@ -106,8 +110,7 @@ func (a *auth) blocked(r *http.Request) bool {
 	return len(recent) >= maxFailures
 }
 
-func (a *auth) failed(r *http.Request) {
-	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
+func (a *auth) failed(ip string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.failures[ip] = append(a.failures[ip], time.Now())

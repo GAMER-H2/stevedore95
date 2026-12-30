@@ -4,7 +4,7 @@
   import Rich, { SLOT } from '../../ui/Rich.svelte'
   import { api, get, post, q } from '../../lib/api'
   import { alert, confirm, showError } from '../../lib/dialogs.svelte'
-  import { openShare, quiet, setLogin, system } from '../../lib/mount.svelte'
+  import { mount, openShare, quiet, setLogin, system } from '../../lib/mount.svelte'
   import { macPath, winPath } from '../../lib/pc'
   import { openSettings } from '../../lib/programs'
   import { isAdmin, session } from '../../lib/session.svelte'
@@ -32,6 +32,9 @@
     if (await confirm(t`${tr(data?.taken ?? '')}\n\nTurn that one off and use Stevedore95's file sharing instead? Its settings are kept in /etc/samba, but the folders it shares can no longer be opened from other computers.`, t`File Sharing`, t`Turn It Off`, 'warning')) await act('/shares/replace')
   }
   const edit = (share?: ShareView) => open('share', { share, done: load }, share ? { title: t`${share.name} Properties` } : {})
+  async function linuxOff() {
+    if (await confirm(t`Turn off Instant Mount for Linux computers?\n\nOpen folders are disconnected. Using Instant Mount on Linux turns it on again.`, t`File Sharing`, t`Turn off`, 'warning')) await plain('/shares/linux-off')
+  }
   const login = async () => void ((await setLogin()) && (await load()))
   async function remove() {
     if (!s || !(await confirm(t`Stop sharing ${s.name}?\n\nThe folder and its files stay on the server.`, t`Stop Sharing`, t`Stop Sharing`, 'warning'))) return
@@ -44,7 +47,8 @@
 <div class="body col">
   {#if error}<p><Icon name="error" /> {error}</p><div><button onclick={load}>{t`Try again`}</button></div>
   {:else if !data}<p>{t`Loading...`}</p>
-  {:else if isAdmin() && !data.installed}
+  {:else}{#if data.sftp}<div class="tip"><span class="grow">{data.sftp.blocked ? t`The firewall on this server blocks Instant Mount for Linux computers (port ${data.sftp.port}).` : t`Instant Mount for Linux computers is on (port ${data.sftp.port}).`}</span>{#if data.sftp.blocked}<button onclick={() => plain('/shares/unblock')}>{t`Allow it`}</button>{/if}<button onclick={linuxOff}>{t`Turn off...`}</button></div>{/if}
+  {#if isAdmin() && !data.installed}
     <div class="tip"><span class="grow">{t`File sharing lets Windows, Mac and Linux computers open folders on this server. It works on your network and over a VPN such as Tailscale. It needs Samba, which isn't installed yet.`}</span><button onclick={() => act('/shares/install')}>{t`Install`}</button></div>
   {:else}
     {#if data.taken && !data.running}<div class="tip"><span class="grow">{tr(data.taken)}</span>{#if data.taken.includes('service')}<button onclick={takeOver}>{t`Use this instead...`}</button>{/if}</div>{/if}
@@ -74,11 +78,11 @@
     <div class="row wrap">
       {#if isAdmin()}<button onclick={() => edit()} disabled={!!data.taken && !data.running}>{t`Share a folder...`}</button><button disabled={!s || !!s.for} onclick={() => edit(s)}>{t`Properties...`}</button>{/if}
       {#if isAdmin() || s?.for}<button disabled={!s} onclick={remove}>{t`Stop sharing...`}</button>{/if}
-      {#if system && s?.access}<button disabled={!data.nameOK} onclick={() => openShare(s.name, '', data!.ready).then(load)}>{t`Instant Mount`}</button>{/if}
+      {#if system && s?.access}<button disabled={!data.nameOK} onclick={() => (system === 'linux' && s.path ? mount(s.path) : openShare(s.name, '', data!.ready)).then(load)}>{t`Instant Mount`}</button>{/if}
       {#if isAdmin()}<span class="grow"></span><button onclick={() => alert(t`Admins can open every shared folder. Limited users can open the ones inside folders they were given in Settings, under Accounts, with the same rights as there.`, t`File Sharing`)}>{t`Who has access?`}</button>{/if}
     </div>
     {#if system}<label class="check"><input type="checkbox" bind:checked={() => !quiet.get(), (on) => quiet.set(!on)} />{t`Show help when Instant Mount opens a folder`}</label>{/if}
-  {/if}
+  {/if}{/if}
 </div>
 
 <style>

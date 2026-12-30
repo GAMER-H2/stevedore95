@@ -160,9 +160,9 @@ func (b *Browser) Removable(path string) error {
 	return nil
 }
 
-// adopt gives something we created the same owner as the folder it is in,
+// Adopt gives something we created the same owner as the folder it is in,
 // because the service itself runs as root.
-func adopt(path string) {
+func Adopt(path string) {
 	if os.Geteuid() != 0 {
 		return
 	}
@@ -189,7 +189,7 @@ func (b *Browser) Mkdir(dir, name string, keep bool) error {
 		}
 		return err
 	}
-	adopt(p)
+	Adopt(p)
 	return nil
 }
 
@@ -314,7 +314,7 @@ func (b *Browser) Upload(dir, name string, body io.Reader) error {
 	if err = errors.Join(err, f.Chmod(0o664), f.Close()); err != nil {
 		return err
 	}
-	adopt(f.Name())
+	Adopt(f.Name())
 	// Link fails if the name was taken during the upload; Rename would overwrite.
 	if err := os.Link(f.Name(), to); errors.Is(err, fs.ErrExist) {
 		return fmt.Errorf("%s already exists", name)

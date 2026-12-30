@@ -71,9 +71,9 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 **File Explorer** and the desktop work as in Windows: drag files between windows, right-click for everything else. Files on the desktop are in a folder of the server.
 
 - <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it on the desktop or on the left of File Explorer to restore them or to delete them for good.
-- **Shortcuts:** *Create Shortcut* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New Shortcut...* also takes a web address. They are the same as those of Dolphin and other Linux file managers, in both directions. For other computers, see [File sharing](#file-sharing).
-- **Archives:** double-click a zip, 7z, rar, tar, iso, cab, deb or rpm to extract it, or right-click for *Extract to...*. *Compress...* makes zip, 7z, tar.gz, tar.xz and tar.zst. Some kinds need a small program on the server, which an admin is asked to install once. Archives with a password can't be opened.
-- *Copy Location* copies the path of a file or folder. *Open in Terminal* starts a terminal in the folder.
+- **Shortcuts:** *Create Shortcut* under *More* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New > Shortcut...* also takes a web address. Opening one takes you to the original. Deleting one never deletes the original. For other computers, see [File sharing](#file-sharing).
+- **Archives:** double-click a zip, 7z, rar, tar, iso, cab, deb or rpm to extract it, or right-click for *Extract*. *Compress...* makes zip, 7z, tar.gz, tar.xz and tar.zst. Some kinds need a small program on the server, which an admin is asked to install once. Archives with a password can't be opened.
+- *Copy Location* copies the path of a file or folder. *Open in > Terminal* starts a terminal in the folder.
 - *Open With...* chooses the program for a file, and can remember it for all files of that kind. Notepad opens anything: files that aren't text are shown as raw data, and very large ones in parts, both only to read.
 - **Preview** shows pictures, videos, music and PDFs. The arrows at the sides and the arrow keys go to the next one in the folder.
 - <kbd>Shift</kbd>+<kbd>Delete</kbd> deletes them for good straight away.
@@ -106,28 +106,33 @@ Everything is in **My Computer**. What it needs (mergerfs, mdadm, SnapRAID) is i
 
 Open **File Sharing** in the Start menu and pick a folder. It shows how to open it on Windows, Mac and Linux. People log in with their Stevedore95 name and password, and get the folders they have on the desktop. A folder can also be open to everyone.
 
-Shortcuts in a shared folder work on Windows, Mac and Linux too, where they look like normal files and folders:
+**Instant Mount** opens a folder in the file manager of the computer you are at: under *Share* when you right-click a folder on the desktop or in File Explorer. It works on a Mac (Finder) and on Linux (GNOME Files, Dolphin and others), and nothing has to be installed there.
 
-- If only admins can open the shared folder, shortcuts can lead anywhere on the server. In other shared folders, only those that lead to something in the same shared folder are shown.
-- **Delete shortcuts to folders on the Stevedore95 desktop, not on the other computer.** That computer sees a normal folder, and deletes the files in it for good.
-- Shortcuts to web pages only open on the desktop and in Linux file managers.
-
-**Instant Mount** opens a folder in the file manager of the computer you are at: right-click the folder on the desktop or in File Explorer. It works on a Mac (Finder) and on Linux (GNOME Files, Dolphin and others), and nothing has to be installed there.
-
-1. The first time, it asks for your Stevedore95 password to turn on your login for file sharing.
+1. On a Mac, it asks for your Stevedore95 password the first time, to turn on your login for file sharing.
 2. The browser asks whether it may open the link. Allow it.
-3. The file manager asks for the same password. Let it remember it.
+3. On Linux, the file manager asks whether to trust the server the first time. Allow that too, and let it remember.
+4. The file manager asks for your Stevedore95 password. Let it remember it.
 
 On Linux, one command may be needed before the first time. It is shown in the window that opens. With Chrome on KDE in Debian 13, the folder also has to be opened by hand once.
 
 - The folder stays connected until you disconnect it or restart. To have it back at each login, add it to *Login Items* on a Mac, or to the bookmarks of the file manager on Linux.
-- Only you can open it, with the rights you have on the desktop. The whole server is read only this way.
-- It is listed in File Sharing, where you can stop it.
+- Only you can open it, with the rights you have on the desktop. On a Mac, the whole server is read only this way.
+- Linux connects over SFTP on port 2295, which opens the first time somebody uses it. Turn it off in File Sharing. A Mac uses the same connection as shared folders. For an admin, that covers the whole disk or top folder that the folder is in, and it is listed in File Sharing, where you can stop it.
 - It uses the address in the browser, so the server has to be reachable there directly, on your network or over a VPN. An address that goes through a web proxy doesn't work.
 
 It has been tested on Debian and Arch Linux with Firefox and Chromium, but not yet on a real Mac.
 
-Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba server is running, it asks before it takes over. Never forward port 445 to the internet.
+**Shortcuts on other computers.** A shortcut is a small file, so deleting it never deletes the original.
+
+| | |
+| --- | --- |
+| **Linux with Instant Mount** | shown as links, and open |
+| **Mac** | shown as aliases. If one doesn't open, use Instant Mount on what it leads to once, so that the disk is there |
+| **Linux with a shared folder, Windows** | a file ending in `.desktop`, which doesn't open |
+
+Links made in a terminal or by other programs look like normal files and folders in a shared folder. Deleting a linked folder there deletes the files in it.
+
+Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba server is running, it asks before it takes over. Never forward ports 445 or 2295 to the internet.
 
 ## Backups
 
@@ -140,7 +145,7 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 **Updater** looks for updates every 4 hours, or as often as you like, and installs nothing by itself.
 
 - **Stevedore95:** your apps keep running. If the new version doesn't start, the old one comes back.
-- **Apps:** gets their newest Docker images.
+- **Apps:** gets their newest Docker images, for up to four apps at once. One window shows how far each of them is.
 - **System:** runs the package manager in a window. It goes on if you close the window. Pick another one if you have several:
 
   | Linux | Package managers |

@@ -1722,7 +1722,12 @@
   "Update Apps": "Mettre à jour les applications",
   "Updating apps. Finished: {0} of {1}.": "Mise à jour des applications. Terminées : {0} sur {1}.",
   "Finished. Apps that couldn't be updated: {0}.": "Terminé. Applications qui n'ont pas pu être mises à jour : {0}.",
-  "Finished. All apps were updated.": "Terminé. Toutes les applications ont été mises à jour."
+  "Finished. All apps were updated.": "Terminé. Toutes les applications ont été mises à jour.",
+  "The first time, the file manager asks whether to trust this server. Allow that too.": "La première fois, le gestionnaire de fichiers demande s'il faut faire confiance à ce serveur. Autorisez-le aussi.",
+  "Turn off Instant Mount for Linux computers?\n\nOpen folders are disconnected. Using Instant Mount on Linux turns it on again.": "Désactiver le montage instantané pour les ordinateurs Linux ?\n\nLes dossiers ouverts sont déconnectés. Il se réactive dès qu'on l'utilise à nouveau sous Linux.",
+  "Turn off": "Désactiver",
+  "The firewall on this server blocks Instant Mount for Linux computers (port {0}).": "Le pare-feu de ce serveur bloque le montage instantané pour les ordinateurs Linux (port {0}).",
+  "Instant Mount for Linux computers is on (port {0}).": "Le montage instantané pour les ordinateurs Linux est activé (port {0})."
  },
  "server": {
   "the backup disk isn't connected": "Le disque de sauvegarde n'est pas branché",

@@ -1722,7 +1722,12 @@
   "Update Apps": "Apps aktualisieren",
   "Updating apps. Finished: {0} of {1}.": "Die Apps werden aktualisiert. Fertig: {0} von {1}.",
   "Finished. Apps that couldn't be updated: {0}.": "Fertig. Apps, die nicht aktualisiert werden konnten: {0}.",
-  "Finished. All apps were updated.": "Fertig. Alle Apps wurden aktualisiert."
+  "Finished. All apps were updated.": "Fertig. Alle Apps wurden aktualisiert.",
+  "The first time, the file manager asks whether to trust this server. Allow that too.": "Beim ersten Mal fragt der Dateimanager, ob er diesem Server vertrauen soll. Erlauben Sie auch das.",
+  "Turn off Instant Mount for Linux computers?\n\nOpen folders are disconnected. Using Instant Mount on Linux turns it on again.": "Sofort einbinden für Linux-Computer ausschalten?\n\nGeöffnete Ordner werden getrennt. Wenn es unter Linux wieder verwendet wird, schaltet es sich wieder ein.",
+  "Turn off": "Ausschalten",
+  "The firewall on this server blocks Instant Mount for Linux computers (port {0}).": "Die Firewall dieses Servers blockiert Sofort einbinden für Linux-Computer (Port {0}).",
+  "Instant Mount for Linux computers is on (port {0}).": "Sofort einbinden für Linux-Computer ist eingeschaltet (Port {0})."
  },
  "server": {
   "the backup disk isn't connected": "Die Sicherungsfestplatte ist nicht angeschlossen",
