@@ -148,7 +148,7 @@ table.list tr.sel td { background: var(--select); color: var(--select-text); }
 
 .menu { display: flex; flex-direction: column; width: max-content; position: fixed; z-index: 100000; min-width: 150px; padding: 3px; background: var(--face); box-shadow: var(--window); }
 .menu button { min-width: 0; min-height: 20px; padding: 3px 22px 3px 20px; background: none; box-shadow: none; justify-content: flex-start; outline: 0; }
-.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--select); color: var(--select-text); }
+.menu button:hover:not(:disabled), .menu button:focus-visible, .menu button.open { background: var(--select); color: var(--select-text); }
 /* The lists of drop-down fields (lib/look/lists.ts) */
 .droplist { position: fixed; z-index: 100001; display: flex; padding: 1px; background: var(--field); color: var(--field-text); box-shadow: inset 0 0 0 1px var(--dark); }
 .droplist .items { flex: 1; min-width: 0; overflow: auto; }

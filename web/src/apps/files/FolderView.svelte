@@ -12,26 +12,25 @@
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
   import { changes, desk, folderIn, folderWindow, titleOf, writable } from '../../lib/files.svelte'
-  import { fileMenu, placeItems } from '../../lib/filemenu'
+  import { copyLocation, fileMenu, intoItems, openIn } from '../../lib/filemenu'
   import { iconOf } from '../../lib/kinds'
   import { openFile } from '../../lib/opening'
   import { BIN, bin, binIcon, binName, loadBin } from '../../lib/recycle.svelte'
   import { mountItem } from '../../lib/mount.svelte'
-  import { agentItem } from '../../lib/agents'
   import { basename, byName, bytes, date, join, parent } from '../../lib/format'
   import { isAdmin, session } from '../../lib/session.svelte'
   import { server } from '../../lib/state.svelte'
   import type { FileEntry, Listing, Overview } from '../../lib/types'
   import { volumes } from '../../lib/storage'
-  import { open, wm, type Win } from '../../lib/windows/wm.svelte'
-  import { dropped, picked, type Upload } from '../../lib/upload'
+  import { wm, type Win } from '../../lib/windows/wm.svelte'
+  import { dropped, type Upload } from '../../lib/upload'
   import Icon from '../../ui/Icon.svelte'
   import Step from '../../ui/Step.svelte'
   import type { IconName } from '../../ui/icons'
   import { d, scale } from '../../lib/look/scale.svelte'
   import { scrollBack } from '../../lib/scroll'
   import { opens, tapped } from '../../lib/touch'
-  import { showMenu } from '../../ui/menu.svelte'
+  import { showMenu, submenu } from '../../ui/menu.svelte'
   import Bin from './Bin.svelte'
   import Computer from './Computer.svelte'
 
@@ -55,8 +54,6 @@
   let view = $state<'icons' | 'details'>((localStorage.getItem('s95-view') as 'icons') ?? 'icons')
   let sort = $state<{ by: 'name' | 'size' | 'modTime'; desc: boolean }>({ by: 'name', desc: false })
   let dropping = $state(false)
-  let picker = $state<HTMLInputElement>()
-  let folderPicker = $state<HTMLInputElement>()
   let request = 0
   let width = $state(0)
   /** On a narrow window, the places and the folder take turns. */
@@ -181,10 +178,10 @@
   /** The menu of a folder that isn't one of the files, such as those on the left. */
   const folderMenu = (ev: MouseEvent, p: string) => showMenu(ev, [
     { label: t`Open`, bold: true, run: () => go(p) },
-    { label: t`Open in New Tab`, run: () => tab(p) },
-    { label: t`Open in New Window`, run: () => folderWindow(p) },
-    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [...placeItems(p), ...mountItem(p), ...agentItem(p)]),
+    ...(p === HOME || p === BIN ? submenu(t`Open in`, elsewhere(p)) : openIn(p, elsewhere(p))),
+    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [null, copyLocation(p), ...mountItem(p)]),
   ])
+  const elsewhere = (p: string) => [{ label: t`New Tab`, run: () => tab(p) }, { label: t`New Window`, run: () => folderWindow(p) }]
   /** The middle button opens a tab, as in browsers. */
   const middle = (p: string) => ({
     onmousedown: (e: MouseEvent) => e.button === 1 && e.preventDefault(), // no scrolling with the mouse
@@ -229,18 +226,11 @@
     { label: t`Refresh`, run: load },
     { label: hidden ? t`Don't Show Hidden Files` : t`Show Hidden Files`, run: () => (hidden = !hidden) },
     null,
-    { label: t`Paste`, disabled: !canWrite || !clipboard.paths.length, run: () => files.paste(path) },
-    { label: t`Paste Shortcut`, disabled: !canWrite || !clipboard.paths.length, run: () => files.makeShortcuts(clipboard.paths, path) },
-    { label: t`Upload Files...`, disabled: !canWrite, run: () => picker?.click() },
-    { label: t`Upload Folder...`, disabled: !canWrite, run: () => folderPicker?.click() },
+    ...intoItems(path, canWrite),
     null,
-    { label: t`New Folder...`, disabled: !canWrite, run: () => files.newFolder(path) },
-    { label: t`New Text File...`, disabled: !canWrite, run: () => open('notepad', { dir: path }) },
-    { label: t`New Shortcut...`, disabled: !canWrite, run: () => files.newShortcut(path) },
-    null,
-    ...placeItems(path),
+    ...openIn(path),
+    copyLocation(path),
     ...mountItem(path),
-    ...(canWrite ? agentItem(path) : []),
   ])
 
   const binMenu = (ev: MouseEvent) => showMenu(ev, [{ label: t`Refresh`, run: load }, null, files.emptyItem()])
@@ -289,8 +279,8 @@
       <button class="tool" disabled={!chosen.length || !canWrite} onclick={(e) => remove(e.shiftKey)}>{t`Delete`}</button>
       <div class="sep"></div>
       <button class="tool" disabled={!list || !canWrite} onclick={() => files.newFolder(path)}>{t`New folder`}</button>
-      <button class="tool" disabled={!list || !canWrite} onclick={() => picker?.click()}>{t`Upload files`}</button>
-      <button class="tool" disabled={!list || !canWrite} onclick={() => folderPicker?.click()}>{t`Upload folder`}</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={() => files.pickUpload(path, false)}>{t`Upload files`}</button>
+      <button class="tool" disabled={!list || !canWrite} onclick={() => files.pickUpload(path, true)}>{t`Upload folder`}</button>
       <div class="sep"></div>
       <button class={['tool', { on: view === 'icons' }]} onclick={() => (view = 'icons')}>{t`Icons`}</button>
       <button class={['tool', { on: view === 'details' }]} onclick={() => (view = 'details')}>{t`Details`}</button>
@@ -361,8 +351,6 @@
     {:else}<span class="grow">{chosen.length ? t`${chosen.length} selected` : entries.length === 1 ? t`1 item` : t`${entries.length} items`}{chosen.some((e) => !e.dir) ? `, ${bytes(chosen.reduce((n, e) => n + (e.dir ? 0 : e.size), 0))}` : ''}</span>
       <span>{list ? t`${bytes(list.free)} free of ${bytes(list.total)}` : basename(path)}</span>{/if}
   </div>
-  <input type="file" multiple hidden bind:this={picker} onchange={() => (upload(picked(picker!)), (picker!.value = ''))} />
-  <input type="file" webkitdirectory hidden bind:this={folderPicker} onchange={() => (upload(picked(folderPicker!)), (folderPicker!.value = ''))} />
 </div>
 
 <style>

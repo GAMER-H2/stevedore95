@@ -163,8 +163,20 @@ func (s *Server) stackAction(_ http.ResponseWriter, r *http.Request) (any, error
 	if err != nil {
 		return nil, err
 	}
-	return s.stackJob(verbs[action]+" "+st.Title, st, func(ctx context.Context, w io.Writer) error { return s.Docker.Do(ctx, w, st, action) })
+	return s.stackJob(verbs[action]+" "+st.Title, st, func(ctx context.Context, w io.Writer) error {
+		if action == "update" { // a few at once: more would only share the same connection and disk
+			select {
+			case updating <- struct{}{}:
+				defer func() { <-updating }()
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+		}
+		return s.Docker.Do(ctx, w, st, action)
+	})
 }
+
+var updating = make(chan struct{}, 4)
 
 func (s *Server) prune(http.ResponseWriter, *http.Request) (any, error) {
 	return s.Jobs.Start("Deleting unused images", "prune", func(ctx context.Context, w io.Writer) error {

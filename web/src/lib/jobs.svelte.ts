@@ -16,6 +16,7 @@ export interface Task {
   started: number
   id?: string // on the server
   canStop?: boolean
+  silent?: boolean
 }
 
 export function newTask(title: string, hidden = false): Task {
@@ -28,6 +29,7 @@ export function newTask(title: string, hidden = false): Task {
 export function finish(t: Task, error?: string) {
   t.error = error ?? ''
   t.status = error === undefined ? 'done' : 'failed'
+  if (t.silent) return
   if (error !== undefined) play('error')
   else if (Date.now() - t.started > 3000) play('done')
 }

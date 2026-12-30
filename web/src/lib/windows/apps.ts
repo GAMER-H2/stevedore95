@@ -30,6 +30,7 @@ const table = {
   picker: { title: t`Open`, icon: 'folder', w: 420, h: 400, fixed: true },
   mines: { title: t`Minesweeper`, icon: 'mines', w: 208, h: 300, fixed: true, lasting: true },
   job: { title: t`Working...`, icon: 'settings', w: 460, h: 300 },
+  appUpdates: { title: t`Update Apps`, icon: 'update', w: 460, h: 400 },
   format: { title: t`Format`, icon: 'disk', w: 360, h: 390, fixed: true },
   mount: { title: t`Mount Disk`, icon: 'disk', w: 380, h: 250, fixed: true },
   pool: { title: t`Merged Drive Wizard`, icon: 'pool', w: 560, h: 450, fixed: true },

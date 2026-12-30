@@ -1,5 +1,5 @@
 // Things you can do to containers and apps, shared by the desktop, menus and Settings.
-import type { MenuItem } from '../ui/menu.svelte'
+import { submenu, type MenuItem } from '../ui/menu.svelte'
 import { t } from './i18n'
 import { api, post, q } from './api'
 import { alert, confirm, confirmCheck, showError } from './dialogs.svelte'
@@ -55,7 +55,7 @@ async function removeContainer(c: Container) {
   if (ok) await containerAction(c, 'remove')
 }
 
-export async function stackAction(s: Stack, action: 'up' | 'stop' | 'restart' | 'down' | 'update'): Promise<boolean> {
+export async function stackAction(s: Stack, action: 'up' | 'stop' | 'restart' | 'down'): Promise<boolean> {
   try {
     return await follow(await post<JobView>(`/stacks/${q(s.name)}/${action}`))
   } catch (e) {
@@ -92,8 +92,8 @@ export function containerMenu(c: Container): MenuItem[] {
     usual(c) === 'window'
       ? { label: t`Open in Browser`, disabled: !up || !c.web, run: () => launch(c, 'tab') }
       : { label: t`Open in Viewer`, disabled: !up || !c.web, run: () => launch(c, 'window') },
+    ...submenu(t`Other Pages`, more.map((p) => ({ label: pageName(c, p), disabled: !up, run: () => launch(c, usual(c), p) }))),
     null,
-    ...(more.length ? [...more.map((p) => ({ label: t`Open ${pageName(c, p)}`, disabled: !up, run: () => launch(c, usual(c), p) })), null] : []),
     up ? { label: t`Stop`, disabled: !run, run: () => containerAction(c, 'stop') } : { label: t`Start`, disabled: !run, run: () => containerAction(c, 'start') },
     { label: t`Restart`, disabled: !up || !run, run: () => containerAction(c, 'restart') },
     ...(isAdmin() ? adminItems(c, up, stack) : []),
@@ -103,11 +103,12 @@ export function containerMenu(c: Container): MenuItem[] {
 function adminItems(c: Container, up: boolean, stack?: Stack): MenuItem[] {
   return [
     null,
-    { label: t`View Log`, run: () => logs(c) },
-    { label: t`Open Terminal`, disabled: !up, run: () => shell(c) },
-    { label: t`Edit Compose File`, disabled: !stack?.managed, run: () => stack && editStack(stack.name) },
-    { label: t`Update...`, disabled: !stack?.managed, run: () => openOnce('updater') },
-    null,
+    ...submenu(t`Manage`, [
+      { label: t`View Log`, run: () => logs(c) },
+      { label: t`Open Terminal`, disabled: !up, run: () => shell(c) },
+      { label: t`Edit Compose File`, disabled: !stack?.managed, run: () => stack && editStack(stack.name) },
+      { label: t`Update...`, disabled: !stack?.managed, run: () => openOnce('updater') },
+    ]),
     { label: t`Remove...`, disabled: !!stack && !stack.managed, run: () => (stack ? removeStack(stack) : removeContainer(c)) },
     { label: t`Properties`, run: () => properties(c) },
   ]

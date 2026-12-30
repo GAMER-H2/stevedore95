@@ -65,7 +65,7 @@ export function open(app: AppName, props: Record<string, any> = {}, over: Over =
   const step = (wm.windows.length % 8) * px(24)
   wm.windows.push({
     id: nextId++, app, title: d.title, icon: d.icon, image: d.image, props, w, h, z: 0, min: false,
-    max: vw < px(700) && !d.fixed, fixed: !!d.fixed, float: !!d.fixed || app === 'job',
+    max: vw < px(700) && !d.fixed, fixed: !!d.fixed, float: !!d.fixed || app === 'job' || app === 'appUpdates',
     x: Math.max(0, Math.min((vw - w) / 2 - 60 + step, vw - w)), y: Math.max(0, Math.min((vh - h) / 2 - 70 + step, vh - h)),
   })
   const win = wm.windows.at(-1)!

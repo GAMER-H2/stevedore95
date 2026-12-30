@@ -3,15 +3,15 @@
   // only link here.
   import { t } from '../../lib/i18n'
   import { get, put } from '../../lib/api'
-  import { stackAction } from '../../lib/actions'
   import { setup } from '../../lib/agents'
+  import { updateApps, updating as busy } from '../../lib/appUpdates.svelte'
   import { confirm, showError } from '../../lib/dialogs.svelte'
   import { date } from '../../lib/format'
   import { shutdown, update } from '../../lib/power'
   import { imageOf, nameOf } from '../../lib/programs'
   import { server } from '../../lib/state.svelte'
   import { never } from '../../lib/storage'
-  import type { Stack, Updates } from '../../lib/types'
+  import type { Updates } from '../../lib/types'
   import { check as look, kinds, type Kind } from '../../lib/updates'
   import { focus, open, wm } from '../../lib/windows/wm.svelte'
   import AppIcon from '../../ui/AppIcon.svelte'
@@ -60,9 +60,6 @@
     await load().catch(() => {})
     updating = false
   }
-  async function updateApps(list: Stack[]) {
-    for (const s of list) if (!(await stackAction(s, 'update'))) return
-  }
   async function save(change: { manager?: string; every?: number }) {
     await put('/updater', change).catch((e) => showError(e, t`Updater`))
     await load().catch(() => {})
@@ -93,8 +90,8 @@
 
     <fieldset><legend>{t`Apps`}</legend>
       <div class="row"><Icon name="crate" size={32} /><span class="grow">{checking.apps ? t`Checking...` : outdated.length ? outdated.length === 1 ? t`1 app has an update.` : t`${outdated.length} apps have an update.` : !never(u.appsAt) ? t`All apps are up to date.` : t`Not checked yet.`}</span>
-        <button disabled={!own.length || checking.apps} onclick={() => updateApps(own)}>{t`Update all`}</button></div>
-      {#each outdated as s (s.name)}<div class="row app"><span class="grow">{s.title}</span>{#if s.managed}<button class="mini" onclick={() => updateApps([s])}>{t`Update`}</button>{:else}<span class="muted">{t`Its compose file can't be read`}</span>{/if}</div>{/each}
+        <button disabled={!own.length || checking.apps} onclick={() => updateApps(own)}>{own.length && own.every((s) => busy(s.name)) ? t`Show` : t`Update all`}</button></div>
+      {#each outdated as s (s.name)}<div class="row app"><span class="grow">{s.title}</span>{#if s.managed}<button class="mini" onclick={() => updateApps([s])}>{busy(s.name) ? t`Show` : t`Update`}</button>{:else}<span class="muted">{t`Its compose file can't be read`}</span>{/if}</div>{/each}
       {@render problem(problems.apps)}
     </fieldset>
 

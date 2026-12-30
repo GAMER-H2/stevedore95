@@ -18,7 +18,7 @@ export const busy = (x: Thread) => x.state === 'working' || x.state === 'waiting
 
 export const mayUse = () => isAdmin() || !!session.user?.agents
 /** For the menus of folders. */
-export const agentItem = (folder: string): MenuItem[] => (mayUse() ? [{ label: t`Open in Agents`, run: () => Object.assign(openOnce('agents').props, { thread: '', folder }) }] : [])
+export const agentItem = (folder: string): MenuItem[] => (mayUse() ? [{ label: t`Agents`, run: () => Object.assign(openOnce('agents').props, { thread: '', folder }) }] : [])
 
 /** Does something with a conversation. Resolves to true if it worked. */
 export async function act(x: Thread, op: string, body: object = {}): Promise<boolean> {

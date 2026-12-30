@@ -71,6 +71,8 @@ type Host struct {
 	Fail map[string]error
 	// Delay slows operations down so progress windows can be seen.
 	Delay time.Duration
+	// Outdated are more apps with an update.
+	Outdated []string
 	// Deleted is how many files SnapRAID says are gone.
 	Deleted int
 
@@ -695,14 +697,14 @@ func (h *Host) docker() http.Handler {
 	mux.HandleFunc("DELETE /containers/{id}", func(w http.ResponseWriter, r *http.Request) {
 		change(w, r, func(c *container) { delete(h.containers, c.name) })
 	})
-	// Sonarr always has an update waiting; everything else is current.
+	// Sonarr always has an update waiting.
 	mux.HandleFunc("GET /images/{ref...}", func(w http.ResponseWriter, r *http.Request) {
 		ref := strings.TrimSuffix(r.PathValue("ref"), "/json")
 		send(w, map[string]any{"Id": "sha256:" + ref, "RepoDigests": []string{"x@sha256:old"}})
 	})
 	mux.HandleFunc("GET /distribution/{ref...}", func(w http.ResponseWriter, r *http.Request) {
 		d := "sha256:old"
-		if strings.Contains(r.URL.Path, "sonarr") {
+		if strings.Contains(r.URL.Path, "sonarr") || slices.ContainsFunc(h.Outdated, func(app string) bool { return strings.Contains(r.URL.Path, app) }) {
 			d = "sha256:new"
 		}
 		send(w, map[string]any{"Descriptor": map[string]string{"digest": d}})

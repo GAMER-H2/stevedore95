@@ -39,6 +39,7 @@ import Browser from './store/Browser.svelte'
 import Compose from './store/Compose.svelte'
 import Properties from './store/Properties.svelte'
 import Alerts from './system/Alerts.svelte'
+import AppUpdates from './system/AppUpdates.svelte'
 import Job from './system/Job.svelte'
 import Tasks from './system/Tasks.svelte'
 import Updater from './system/Updater.svelte'
@@ -55,6 +56,7 @@ export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   properties: Properties,
   compose: Compose,
   job: Job,
+  appUpdates: AppUpdates,
   format: Format,
   mount: Mount,
   pool: Pool,

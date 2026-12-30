@@ -94,7 +94,7 @@ input[type='range']::-moz-range-thumb { border-radius: 2px 2px 5px 5px; backgrou
 .droplist .option { min-height: 19px; padding: 2px 6px; border-radius: 2px; }
 .droplist .option.sel { box-shadow: inset 0 0 0 1px #aecff7; }
 .menu button { min-height: 22px; padding: 3px 24px 3px 32px; border-radius: 3px; }
-.menu button:hover:not(:disabled), .menu button:focus-visible { box-shadow: inset 0 0 0 1px #aecff7; background: linear-gradient(#f3f8fe, #d6e8fb); }
+.menu button:hover:not(:disabled), .menu button:focus-visible, .menu button.open { box-shadow: inset 0 0 0 1px #aecff7; background: linear-gradient(#f3f8fe, #d6e8fb); }
 .menu hr { height: 1px; margin: 3px 1px 3px 28px; background: #d9dbdc; }
 hr { height: 1px; background: #dadada; }
 .toolbar { padding: 3px 5px; background: linear-gradient(#fdfdff, #edf3fb 48%, #dce7f5 49%, #dde9f7); box-shadow: inset 0 -1px #b8c8dc; }

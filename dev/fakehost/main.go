@@ -57,7 +57,7 @@ func main() {
 	check(err)
 	h, err := fakehost.New(root)
 	check(err)
-	h.ComposeBin, h.Delay = *compose, 700*time.Millisecond
+	h.ComposeBin, h.Delay, h.Outdated = *compose, 700*time.Millisecond, []string{"radarr", "jellyfin", "vaultwarden", "immich-server", "home-assistant"}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	check(h.ServeDocker(ctx))

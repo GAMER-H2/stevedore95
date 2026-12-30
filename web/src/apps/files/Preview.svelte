@@ -140,13 +140,13 @@
     b.addEventListener('pointercancel', stop)
   }
   let root = $state<HTMLElement>()
-  // Keep the keys working: a button that was just used may now be disabled, or gone.
+  // Keep the keys working: what had the focus may be in another window, or a button that is now disabled or gone.
   $effect(() => {
     void [path, error, url]
     if (wm.active !== win.id) return
     tick().then(() => {
       const f = document.activeElement
-      if (!f || f === document.body || f.matches(':disabled')) root?.focus({ preventScroll: true })
+      if (wm.active === win.id && (!f || !root?.contains(f) || f.matches(':disabled')) && !f?.closest('.dialog, .menu')) root?.focus({ preventScroll: true })
     })
   })
 </script>

@@ -7,8 +7,8 @@
   import { clipboard } from '../lib/clipboard.svelte'
   import { showError } from '../lib/dialogs.svelte'
   import { arrive, band, drag as files, dragFrom, dragged } from '../lib/windows/drag.svelte'
-  import { changes, copy, desk, emptyItem, folderIn, folderWindow, loadDesk, makeShortcuts, newFolder, newShortcut, paste, pickUpload, remove, rename, titleOf, upload, writable } from '../lib/files.svelte'
-  import { fileMenu, placeItems } from '../lib/filemenu'
+  import { changes, copy, desk, emptyItem, folderIn, folderWindow, loadDesk, paste, remove, rename, titleOf, upload, writable } from '../lib/files.svelte'
+  import { copyLocation, fileMenu, intoItems, openIn } from '../lib/filemenu'
   import { iconOf } from '../lib/kinds'
   import { openFile } from '../lib/opening'
   import { join, layout, moveIcons, newPlaces, type Cell } from '../lib/format'
@@ -124,18 +124,7 @@
     showMenu(e, [
       { label: t`Arrange Icons`, run: () => savePositions({}).catch(showError) },
       { label: t`Refresh`, run: () => Promise.all([refreshApps(), loadDesk()]).catch(showError) },
-      ...(desk.path ? [
-        null,
-        { label: t`Paste`, disabled: !desk.write || !clipboard.paths.length, run: () => paste(desk.path) },
-        { label: t`Paste Shortcut`, disabled: !desk.write || !clipboard.paths.length, run: () => makeShortcuts(clipboard.paths, desk.path) },
-        { label: t`Upload Files...`, disabled: !desk.write, run: () => pickUpload(desk.path, false) },
-        { label: t`Upload Folder...`, disabled: !desk.write, run: () => pickUpload(desk.path, true) },
-        { label: t`New Folder...`, disabled: !desk.write, run: () => newFolder(desk.path) },
-        { label: t`New Text File...`, disabled: !desk.write, run: () => open('notepad', { dir: desk.path }) },
-        { label: t`New Shortcut...`, disabled: !desk.write, run: () => newShortcut(desk.path) },
-        { label: t`Open in File Explorer`, run: () => folderWindow(desk.path) },
-        ...placeItems(desk.path),
-      ] : []),
+      ...(desk.path ? [null, ...intoItems(desk.path, desk.write), null, ...openIn(desk.path, [{ label: t`File Explorer`, run: () => folderWindow(desk.path) }]), copyLocation(desk.path)] : []),
       null,
       { label: t`Task Manager`, run: () => openOnce('tasks') },
       { label: t`Add New App...`, disabled: !isAdmin(), run: () => openOnce('browser') },
