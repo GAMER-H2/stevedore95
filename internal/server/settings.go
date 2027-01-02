@@ -65,6 +65,9 @@ func (s *Server) saveSettings(_ http.ResponseWriter, r *http.Request) (any, erro
 	if in.Settings = in.Settings.Fill(); in.RecycleDays < -1 || in.RecycleDays > 365 {
 		return nil, bad("the Recycle Bin can keep items for 1 to 365 days")
 	}
+	if in.SessionDays < -1 || in.SessionDays > 365 {
+		return nil, bad("sessions can be kept for 1 to 365 days")
+	}
 	if in.ModelServer, err = agents.ModelAddress(in.ModelServer); err != nil {
 		return nil, bad(err.Error())
 	}

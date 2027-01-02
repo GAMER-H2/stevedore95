@@ -25,6 +25,15 @@ export function newTask(title: string, hidden = false): Task {
   return t
 }
 
+/** Follows a job again that was there when the browser was closed. Resolves to false if the server doesn't know it any more. */
+export async function resume(id: string, task: Task): Promise<boolean> {
+  const job = await get<JobView>(`/jobs/${id}`).catch((e: ApiError) => e.status === 404 ? null : ({ id } as JobView))
+  if (!job) return false
+  task.started = Date.parse(job.started) || task.started
+  await watch(job, task)
+  return true
+}
+
 /** Ends a task. A long one makes a sound, as you may have looked away. */
 export function finish(t: Task, error?: string) {
   t.error = error ?? ''
@@ -44,7 +53,7 @@ export function quiet(job: JobView) {
 /** Shows a hidden task in that way. With log, what went wrong is in there. */
 export async function brief(task: Task, work: Promise<boolean>, log = false): Promise<boolean> {
   let win: Win | undefined
-  const timer = setTimeout(() => (win = open('job', { task }, { title: task.title })), 1500)
+  const timer = setTimeout(() => (win = open('job', { task, brief: true }, { title: task.title })), 1500)
   const ok = await work
   clearTimeout(timer)
   if (ok && win) void close(win)

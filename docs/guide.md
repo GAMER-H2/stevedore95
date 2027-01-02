@@ -3,10 +3,13 @@
 - [Installing without internet](#installing-without-internet)
 - [Ports and HTTPS](#ports-and-https)
 - [Accounts](#accounts)
+- [Sessions](#sessions)
+- [Files](#files)
 - [Disks](#disks)
 - [File sharing](#file-sharing)
 - [Backups](#backups)
 - [Updates](#updates)
+- [Docker apps](#docker-apps)
 - [Docker apps in a window](#docker-apps-in-a-window)
 - [Graphical programs](#graphical-programs)
 - [Agents](#agents)
@@ -66,6 +69,16 @@ Admins have a terminal on the server, so only make people admins if you trust th
 
 Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore95 password NAME` sets a new one.
 
+## Sessions
+
+Close the browser whenever you like: your windows, terminals and unsaved texts are there again when you come back. Each browser has its own session, so your phone and your computer don't share windows.
+
+- **Log Off** ends the session and closes everything in it. It asks first if something would be lost.
+- If you open the desktop in a second tab, it moves there. *Use this tab* brings it back.
+- Uploads need the browser to stay open, so it warns you before you close it during one. Dialogs and half-finished wizards don't come back.
+- Programs and apps in windows open again, but only remember what they save themselves.
+- Settings > Accounts > *Sessions* lists where you are logged in, and ends a session there. Admins see everyone's, and can turn this off or change after how many days a session that nobody came back to ends (30 at first).
+
 ## Files
 
 **File Explorer** and the desktop work as in Windows: drag files between windows, right-click for everything else. Files on the desktop are in a folder of the server.
@@ -73,6 +86,7 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 - <kbd>Delete</kbd> puts files into the **Recycle Bin**, or drag them onto it. Open it on the desktop or on the left of File Explorer to restore them or to delete them for good.
 - **Shortcuts:** *Create Shortcut* under *More* in the right-click menu, or copy something and use *Paste Shortcut*. Dragging with <kbd>Ctrl</kbd>+<kbd>Shift</kbd> makes one too. *New > Shortcut...* also takes a web address. Opening one takes you to the original. Deleting one never deletes the original. For other computers, see [File sharing](#file-sharing).
 - **Archives:** double-click a zip, 7z, rar, tar, iso, cab, deb or rpm to extract it, or right-click for *Extract*. *Compress...* makes zip, 7z, tar.gz, tar.xz and tar.zst. Some kinds need a small program on the server, which an admin is asked to install once. Archives with a password can't be opened.
+- **Live folders:** an open folder shows changes at once, also those made by other users and programs. In network folders, use *Refresh* or open the folder again.
 - *Copy Location* copies the path of a file or folder. *Open in > Terminal* starts a terminal in the folder.
 - *Open With...* chooses the program for a file, and can remember it for all files of that kind. Notepad opens anything: files that aren't text are shown as raw data, and very large ones in parts, both only to read.
 - **Preview** shows pictures, videos, music and PDFs. The arrows at the sides and the arrow keys go to the next one in the folder.
@@ -84,6 +98,13 @@ Forgot a password? `sudo stevedore95 users` lists the names, and `sudo stevedore
 - On a phone or tablet, a tap opens. To choose several files, use *Select* at the bottom, then hold one of them for the menu. *Folders* shows the list of places.
 - *Hide from Desktop* in the right-click menu of **My Computer**, **Internet Explorer** or **Recycle Bin** takes its icon off the desktop. Settings > Desktop brings it back.
 - The progress window closes by itself when all went well. Settings > Desktop keeps it open.
+
+**Notepad together.** If several people open the same file, they write in the same text. Everyone's cursor has the colour of their name in Messages, and the names are at the top right.
+
+- Unsaved text shows for everyone. Anyone who may change the file can save it, for everyone. Others can only read.
+- Undo takes back only what you typed yourself.
+- A grey name is someone who closed the browser with the file still open. Their unsaved text is there for whoever opens the file.
+- If another program changes the file, Notepad loads that. If there is unsaved text, it asks which one to keep. If the file was deleted, saving makes it again.
 
 ## Disks
 
@@ -106,7 +127,7 @@ Everything is in **My Computer**. What it needs (mergerfs, mdadm, SnapRAID) is i
 
 Open **File Sharing** in the Start menu and pick a folder. It shows how to open it on Windows, Mac and Linux. People log in with their Stevedore95 name and password, and get the folders they have on the desktop. A folder can also be open to everyone.
 
-**Instant Mount** opens a folder in the file manager of the computer you are at: under *Share* when you right-click a folder on the desktop or in File Explorer. It works on a Mac (Finder) and on Linux (GNOME Files, Dolphin and others), and nothing has to be installed there.
+**Instant Mount** opens a folder in the file manager of the computer you are at: right-click a folder on the desktop or in File Explorer and choose *Instant Mount*. It works on a Mac (Finder) and on Linux (GNOME Files, Dolphin and others), and nothing has to be installed there.
 
 1. On a Mac, it asks for your Stevedore95 password the first time, to turn on your login for file sharing.
 2. The browser asks whether it may open the link. Allow it.
@@ -144,7 +165,8 @@ Stevedore95 runs its own Samba and leaves `/etc/samba` alone. If another Samba s
 
 **Updater** looks for updates every 4 hours, or as often as you like, and installs nothing by itself.
 
-- **Stevedore95:** your apps keep running. If the new version doesn't start, the old one comes back.
+- **Stevedore95:** your apps keep running. If the new version doesn't start, the old one comes back. Open desktops load the new version by themselves, with their windows and unsaved text. Terminals start again.
+  - If others have the desktop open, you see who would be cut off, and which terminals still run something. Other admins have to agree within two minutes; the owner can go on without them. Restarting or shutting down the server asks the same.
 - **Apps:** gets their newest Docker images, for up to four apps at once. One window shows how far each of them is.
 - **System:** runs the package manager in a window. It goes on if you close the window. Pick another one if you have several:
 
@@ -244,6 +266,7 @@ Only admins can give access to the server. A conversation can't move in or out o
 **Local models** come from the server in Settings > Apps. An admin can use another one for a single conversation: choose it below *Agent* when you start, or click *Server* below the messages later.
 
 - You can write the next message while the agent works. It gets it afterwards.
+- Conversations are your own. To show one to others, right-click it in the list and choose *Share...*. For each person, pick *View*, or *Take part* to let them write too. Limited users can only take part in sandboxed conversations, in folders they may change.
 - Archive conversations you want to keep out of the way: right-click one in the list.
 - Limited users can use the sandbox if you allow it in Settings > Accounts. They sign in with their own subscription.
 - NixOS can't run these programs by themselves, so only the sandbox works there.

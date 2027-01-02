@@ -144,6 +144,9 @@ function shown(id: number, m: any) {
     win.x = Math.max(0, Math.min(win.x, wm.area.w - win.w))
     win.y = Math.max(0, Math.min(win.y, wm.area.h - win.h))
     win.max ||= v.max && !v.fixed
+    const old = wm.places[id]
+    if (old?.title === win.title) Object.assign(win, old) // where it was before the browser was closed
+    delete wm.places[id]
     known.set(id, size)
     return
   }

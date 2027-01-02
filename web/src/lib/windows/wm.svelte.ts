@@ -22,8 +22,10 @@ export interface Win {
   beforeClose?: () => boolean | Promise<boolean>
   /** The back and forward buttons of the mouse. */
   nav?: (back: boolean) => void
-  /** What to open it with after the page was loaded again, if that isn't its props. */
-  keep?: () => Record<string, unknown>
+  /** What to open it with when the session comes back, if that isn't its props. Nothing if it can't. */
+  keep?: () => Record<string, unknown> | null
+  /** Called once it was closed, rather than left behind with the page. */
+  closed?: () => void
 }
 
 export const wm = $state({
@@ -38,6 +40,8 @@ export const wm = $state({
   extra: [0, 0] as [number, number],
   /** The outline shown while a window is moved or resized. */
   ghost: null as Rect | null,
+  /** Where windows of graphical programs were, by their ID, until those come back. */
+  places: {} as Record<number, Pick<Win, 'x' | 'y' | 'w' | 'h' | 'z' | 'min' | 'max' | 'title'>>,
   /** Where the window being moved would snap to. */
   snap: null as Rect | null,
 })
@@ -139,20 +143,22 @@ export function keepInside(grow?: number) {
 }
 
 export function snapshot() {
-  const windows = wm.windows.filter((w) => appWindows[w.app].lasting && w.props.kind !== 'upgrade' && w.props.args?.do !== 'login')
+  const windows = wm.windows.map((w) => ({ w, props: w.keep ? w.keep() : appWindows[w.app].lasting ? w.props : null }))
   return {
-    active: wm.active, tiling: wm.tiling, tree: wm.tree, extra: wm.extra,
+    active: wm.active, tiling: wm.tiling, tree: wm.tree, extra: wm.extra, k: scale.k,
+    places: { ...wm.places, ...Object.fromEntries(wm.windows.filter((w) => w.app === 'viewerWindow').map(({ props, x, y, w, h, z, min, max, title }) => [props.id, { x, y, w, h, z, min, max, title }])) },
     // Titles that belong to the program are left out, as the language may change.
-    windows: windows.map(({ beforeClose, nav, keep, title, props, ...w }) => ({ ...w, props: keep?.() ?? props, title: title === appWindows[w.app].title ? undefined : title })),
+    windows: windows.filter((x) => x.props).map(({ w: { beforeClose, nav, keep, closed, title, ...w }, props }) => ({ ...w, props: props as Record<string, any>, title: title === appWindows[w.app].title ? undefined : title })),
   }
 }
 export function reopen(s: ReturnType<typeof snapshot>) {
   wm.windows = s.windows.filter((w) => appWindows[w.app]).map((w) => ({ ...w, title: w.title ?? appWindows[w.app].title }))
-  Object.assign(wm, { tiling: s.tiling, tree: s.tree, active: s.active, extra: s.extra ?? [0, 0] })
+  Object.assign(wm, { tiling: s.tiling, tree: s.tree, active: s.active, extra: s.extra ?? [0, 0], places: s.places ?? {} })
   nextId = Math.max(0, ...wm.windows.map((w) => w.id)) + 1
   topZ = Math.max(0, ...wm.windows.map((w) => w.z)) + 1
   retile()
   if (!wm.windows.some((w) => w.id === wm.active)) activateTop()
+  keepInside(s.k && s.k !== scale.k ? scale.k / s.k : undefined) // the browser may have another size now
 }
 
 function activateTop() {
@@ -170,6 +176,7 @@ export async function close(w: Win) {
   if (w.beforeClose && !(await w.beforeClose())) return
   const i = wm.windows.findIndex((x) => x.id === w.id)
   if (i >= 0) wm.windows.splice(i, 1)
+  w.closed?.()
   retile()
   activateTop()
 }

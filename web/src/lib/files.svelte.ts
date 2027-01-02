@@ -5,6 +5,7 @@ import { clipboard } from './clipboard.svelte'
 import { confirm, prompt, showError } from './dialogs.svelte'
 import { basename, byName, join, parent } from './format'
 import { brief, finish, follow, newTask, watch, type Task } from './jobs.svelte'
+import { busy } from './live.svelte'
 import { sendFile } from './media'
 import { BIN, bin, binIcon, binName, loadBin } from './recycle.svelte'
 import { isAdmin, session } from './session.svelte'
@@ -154,6 +155,7 @@ export async function upload(dest: string, found: Upload[] | Promise<Upload[]>) 
   await watched(title, async (task) => {
     let sent = 0
     let failed = 0
+    busy.uploads++
     const step = async (what: Promise<unknown>) => {
       const err = await what.then(() => '', (e: Error) => e.message)
       if (!err) return
@@ -169,6 +171,7 @@ export async function upload(dest: string, found: Upload[] | Promise<Upload[]>) 
       await step(sendFile(`/files/upload?dir=${q(parent(join(dest, name)))}&name=${q(basename(name))}`, file!, (n) => (task.progress = ((sent + n) / total) * 100)))
       sent += file!.size
     }
+    busy.uploads--
     finish(task, failed ? t`${failed} of ${real.length + folders.length} could not be uploaded.` : undefined)
     return !failed
   }, true)

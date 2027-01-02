@@ -24,8 +24,10 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/backup"
 	"github.com/GAMER-H2/stevedore95/internal/basics"
 	"github.com/GAMER-H2/stevedore95/internal/catalog"
+	"github.com/GAMER-H2/stevedore95/internal/desks"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/docker"
+	"github.com/GAMER-H2/stevedore95/internal/docs"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/hub"
 	"github.com/GAMER-H2/stevedore95/internal/jobs"
@@ -44,6 +46,7 @@ import (
 	"github.com/GAMER-H2/stevedore95/internal/tailscale"
 	"github.com/GAMER-H2/stevedore95/internal/updater"
 	"github.com/GAMER-H2/stevedore95/internal/viewer"
+	"github.com/GAMER-H2/stevedore95/internal/watch"
 )
 
 type Server struct {
@@ -71,8 +74,14 @@ type Server struct {
 	Basics    *basics.Service
 	Agents    *agents.Service
 	Hub       *hub.Client
-	messages  *messages.Service
-	chats     chats
+	// Desks are the sessions, Docs the texts open in Notepad, and Watch sees changes in folders. Handler makes them.
+	Desks    *desks.Service
+	Docs     *docs.Service
+	Watch    *watch.Service
+	live     live
+	build    string // of the web files
+	messages *messages.Service
+	chats    chats
 	// AppWindows shows Docker apps on the desktop.
 	AppWindows appview.Service
 	// TLS has the certificate, if the desktop uses HTTPS.
@@ -93,7 +102,7 @@ type Server struct {
 	started  int64
 	lastSeen atomic.Int64
 	leaving  atomic.Pointer[power.State]
-	watch    watch
+	watch    watching
 	updates  updates
 	pages    pagePasses
 }

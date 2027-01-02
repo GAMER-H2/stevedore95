@@ -264,3 +264,86 @@ func TestAgentRights(t *testing.T) {
 	lim.want(403, "PUT", was, obj{"access": "ask"})
 	c.want(200, "DELETE", "/api/users/"+id, nil)
 }
+
+func TestSharedThreads(t *testing.T) {
+	t.Parallel()
+	c := setup(t).login()
+	dir := c.project()
+	plain := filepath.Join(c.host.Root, "home/user/plain")
+	os.Mkdir(plain, 0o755)
+	ada := c.add("ada", "admin", nil)
+	lim := c.add("lim", "user", obj{"agents": true, "folders": []obj{{"path": plain, "write": true}}})
+	out := c.add("out", "user", nil) // may not use agents
+	a, l, o := c.as("ada", "pw"), c.as("lim", "pw"), c.as("out", "pw")
+	threads := func(who *client) []any {
+		_, got := who.call("GET", "/api/agents", nil)
+		x, _ := got["threads"].([]any)
+		return x
+	}
+	at := c.agent(obj{"access": "full", "text": "say: hi", "folder": dir})
+	c.until(at, "idle")
+	if len(threads(a)) != 0 {
+		t.Fatal("seen without being shared")
+	}
+	a.want(404, "GET", at, nil)
+	a.want(404, "PUT", at+"/shared", obj{"people": []obj{{"user": ada, "part": true}}})
+	if code, _ := c.call("PUT", at+"/shared", obj{"people": []obj{{"user": out}}}); code == 200 {
+		t.Fatal("shared with somebody who can't use agents")
+	}
+	o.want(403, "GET", "/api/agents", nil)
+
+	// Looking
+	c.want(200, "PUT", at+"/shared", obj{"people": []obj{{"user": ada}, {"user": lim, "part": true}}})
+	_, th := a.call("GET", at, nil)
+	if th["mine"] == true || th["part"] == true || th["owner"] != "Olive" || th["shared"] != nil || len(threads(a)) != 1 {
+		t.Fatal(th)
+	}
+	a.want(200, "GET", at+"/changes", nil)
+	for _, r := range [][2]string{{"POST", "/send"}, {"POST", "/stop"}, {"PUT", ""}, {"DELETE", ""}, {"POST", "/push"}, {"POST", "/merge"}} {
+		if code, got := a.call(r[0], at+r[1], obj{"text": "say: no"}); code == 200 {
+			t.Error(r, got)
+		}
+	}
+	// A limited user gets no say over an agent that works on the whole server, whatever was chosen.
+	if _, th = l.call("GET", at, nil); th["part"] == true {
+		t.Fatal(th)
+	}
+	if code, _ := l.call("POST", at+"/send", obj{"text": "say: no"}); code == 200 {
+		t.Fatal("a limited user works on the server")
+	}
+
+	// Taking part
+	c.want(200, "PUT", at+"/shared", obj{"people": []obj{{"user": ada, "part": true}}})
+	l.want(404, "GET", at, nil)
+	a.want(200, "POST", at+"/send", obj{"text": "say: from ada"})
+	items := a.until(at, "idle")
+	by := ""
+	for _, i := range items {
+		if i["by"] != nil {
+			by = i["by"].(string)
+			if i["text"] != "say: from ada" {
+				t.Fatal(i)
+			}
+		}
+	}
+	if by != "ada" {
+		t.Fatal(items)
+	}
+	a.want(404, "DELETE", at, nil)
+	// Leaving it
+	a.want(200, "DELETE", at+"/shared", nil)
+	a.want(404, "GET", at, nil)
+	c.want(200, "GET", at, nil)
+
+	// In a folder that a limited user may change, with the sandbox, they can take part.
+	sand := c.agent(obj{"access": "sandbox", "text": "say: hi", "folder": plain})
+	c.until(sand, "idle")
+	c.want(200, "PUT", sand+"/shared", obj{"people": []obj{{"user": lim, "part": true}}})
+	l.want(200, "POST", sand+"/send", obj{"text": "say: me"})
+	c.until(sand, "idle")
+	// A deleted user leaves no trace, also not for a new one.
+	c.want(200, "DELETE", "/api/users/"+lim, nil)
+	if _, th = c.call("GET", sand, nil); th["shared"] != nil && len(th["shared"].([]any)) != 0 {
+		t.Fatal(th)
+	}
+}

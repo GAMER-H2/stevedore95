@@ -12,7 +12,7 @@
   import { scale } from '../../lib/look/scale.svelte'
   import { wm, type Win } from '../../lib/windows/wm.svelte'
   /** files are the other paths to step through, in order. */
-  let { win, path: first, files = [] }: { win: Win; path: string; files?: string[] } = $props()
+  let { win, path: first, files = [], time = 0 }: { win: Win; path: string; files?: string[]; /** Where a video or song was. */ time?: number } = $props()
 
   // svelte-ignore state_referenced_locally
   let path = $state(first)
@@ -46,12 +46,17 @@
     if (p === path) found = r.type
     return r.url
   }
+  let began = false
+  // svelte-ignore state_referenced_locally
+  win.keep = () => ({ path, files, time: root?.querySelector<HTMLMediaElement>('video, audio')?.currentTime || undefined })
   $effect(() => {
     const p = path
     got = { path: '', url: '' }
     error = ''
     natural = null
-    zoom = pages = resume = 0
+    zoom = pages = 0
+    resume = began ? 0 : time
+    began = true
     link(p).then((u) => p === path && (got = { path: p, url: u }), (e) => p === path && (error = e.message))
     return () => clearTimeout(retry)
   })

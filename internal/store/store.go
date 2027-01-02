@@ -77,12 +77,19 @@ type Settings struct {
 	Sounds map[string]string `json:"sounds"`
 	// RecycleDays is how long the Recycle Bin keeps items; -1 is until somebody deletes them.
 	RecycleDays int `json:"recycleDays"`
+	// EndSessions closes the windows and terminals of a desktop together with its browser. Without it, they stay for
+	// SessionDays; -1 is until somebody ends them.
+	EndSessions bool `json:"endSessions"`
+	SessionDays int  `json:"sessionDays"`
 }
 
 // Fill gives values that weren't chosen their defaults.
 func (s Settings) Fill() Settings {
 	if s.RecycleDays == 0 {
 		s.RecycleDays = 30
+	}
+	if s.SessionDays == 0 {
+		s.SessionDays = 30
 	}
 	return s
 }

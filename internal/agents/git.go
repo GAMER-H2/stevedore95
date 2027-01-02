@@ -161,7 +161,7 @@ rm -f "$index"`
 
 // Changes compares the folder of a thread with how it was: when the copy was made, or at the last commit.
 func (s *Service) Changes(ctx context.Context, user, id string) (Changes, error) {
-	l, err := s.get(user, id)
+	l, err := s.see(user, id)
 	if err != nil {
 		return Changes{}, err
 	}

@@ -14,7 +14,7 @@
   import { showMenu } from '../../ui/menu.svelte'
   import Conversation from './Conversation.svelte'
   import NewThread from './NewThread.svelte'
-  let { win, thread = '', folder }: { win: Win; /** Empty for a new one. */ thread?: string; folder?: string } = $props()
+  let { win, thread = '', folder , drafts: typed }: { win: Win; /** What was written and not sent. */ drafts?: Record<string, string>; /** Empty for a new one. */ thread?: string; folder?: string } = $props()
   let o = $state<Agents | null>(null)
   let error = $state('')
   let search = $state('')
@@ -23,7 +23,10 @@
   /** On a narrow window, the list and the conversation take turns. */
   // svelte-ignore state_referenced_locally
   let list = $state(!folder)
-  let drafts = $state<Record<string, string>>({})
+  // svelte-ignore state_referenced_locally
+  let drafts = $state<Record<string, string>>(typed ?? {})
+  // svelte-ignore state_referenced_locally
+  win.keep = () => ({ thread, folder, drafts })
   const narrow = $derived(width > 0 && width < d(560))
   const x = $derived(o?.threads.find((y) => y.id === thread))
 
@@ -61,11 +64,11 @@
     const words = search.toLowerCase().split(/\s+/).filter(Boolean), out = new Map<string, { name: string; threads: Thread[] }>()
     for (const y of o?.threads ?? []) {
       if (y.archived !== archive || !words.every((w) => `${y.title} ${y.folder} ${placeOf(y)}`.toLowerCase().includes(w))) continue
-      const key = y.server ? ':server' : y.folder || ':own'
-      if (!out.has(key)) out.set(key, { name: placeOf(y), threads: [] })
+      const key = !y.mine ? ':shared' : y.server ? ':server' : y.folder || ':own'
+      if (!out.has(key)) out.set(key, { name: y.mine ? placeOf(y) : t`Shared with you`, threads: [] })
       out.get(key)!.threads.push(y)
     }
-    return [...out]
+    return [...out].sort(([a], [b]) => +(a === ':shared') - +(b === ':shared'))
   })
   const signs: Partial<Record<Thread['state'], IconName>> = { waiting: 'question', failed: 'error' }
 </script>
@@ -76,8 +79,8 @@
     {#if narrow && !list}<button class="tool" onclick={() => (list = true)}>{t`Back`}</button>{/if}
     <button class={['tool', { on: !thread && !(narrow && list) }]} onclick={() => show('')}>{t`New conversation`}</button>
     {#if x && !(narrow && list)}<span class="sep"></span>
-      <button class="tool" onclick={(e) => showMenu(e, openWith(x, o!))}>{t`Open with`}</button>
-      <button class="tool" onclick={(e) => showMenu(e, threadMenu(x, () => show(x.id), load).slice(2))}>{t`Actions`}</button>{/if}
+      {#if x.mine}<button class="tool" onclick={(e) => showMenu(e, openWith(x, o!))}>{t`Open with`}</button>{/if}
+      <button class="tool" onclick={(e) => showMenu(e, threadMenu(x, o!, () => show(x.id), load).slice(1))}>{t`Actions`}</button>{/if}
   </div>
   <div class="split" bind:clientWidth={width}>
     {#if !narrow || list}
@@ -85,10 +88,10 @@
         <input type="text" bind:value={search} placeholder={t`Search`} aria-label={t`Search`} />
         <div class="sunken grow threads">
           {#each groups as [key, g] (key)}
-            <div class="group" title={key.startsWith('/') ? key : undefined}><Icon name={key === ':server' ? 'computer' : 'folder'} /><b>{g.name}</b></div>
+            <div class="group" title={key.startsWith('/') ? key : undefined}><Icon name={key === ':server' ? 'computer' : key === ':shared' ? 'user' : 'folder'} /><b>{g.name}</b></div>
             {#each g.threads as y (y.id)}
-              <button class={['tool thread', { sel: y.id === thread }]} onclick={() => show(y.id)} oncontextmenu={(e) => showMenu(e, threadMenu(y, () => show(y.id), load))} title="{y.title}&#10;{stateNames[y.state]}, {date(y.updated)}">
-                <span class="grow name readable">{y.title}</span>{#if signs[y.state]}<Icon name={signs[y.state]!} />{:else if busy(y)}<Icon name="hourglass" />{/if}</button>
+              <button class={['tool thread', { sel: y.id === thread }]} onclick={() => show(y.id)} oncontextmenu={(e) => showMenu(e, threadMenu(y, o!, () => show(y.id), load))} title="{y.title}&#10;{y.mine ? '' : `${y.owner}, `}{stateNames[y.state]}, {date(y.updated)}">
+                <span class="grow name readable">{y.title}</span>{#if y.shared?.length}<Icon name="share" />{/if}{#if signs[y.state]}<Icon name={signs[y.state]!} />{:else if busy(y)}<Icon name="hourglass" />{/if}</button>
             {/each}
           {:else}<p class="none muted">{search ? t`Nothing found.` : archive ? t`The archive is empty.` : t`No conversations yet.`}</p>{/each}
         </div>

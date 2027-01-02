@@ -4,20 +4,24 @@
   import { play } from '../../lib/sounds.svelte'
   import { get, post } from '../../lib/api'
   import { showError } from '../../lib/dialogs.svelte'
-  import { chord, dig, flag, left, levels, newGame, over, type Level } from '../../lib/mines'
+  import { chord, dig, flag, left, levels, newGame, over, type Game, type Level } from '../../lib/mines'
   import { claim } from '../../lib/touch'
   import { wm, type Win } from '../../lib/windows/wm.svelte'
   import { showMenu } from '../../ui/menu.svelte'
-  let { win }: { win: Win } = $props()
+  let { win, game, time = 0 }: { win: Win; /** One that was begun before. */ game?: Game; time?: number } = $props()
 
   type Times = Record<Level, { name: string; time: number; mine: boolean }[]>
   const names = Object.keys(levels) as Level[]
   const saved = localStorage.getItem('s95-mines') as Level
   let level = $state<Level>(names.includes(saved) ? saved : 'beginner')
   // svelte-ignore state_referenced_locally
-  let g = $state(newGame(levels[level]))
-  let now = $state(0)
-  let began = 0
+  let g = $state(game ?? newGame(levels[level]))
+  // svelte-ignore state_referenced_locally
+  let now = $state(time)
+  // svelte-ignore state_referenced_locally
+  let began = performance.now() - time // it waits while nobody looks
+  // svelte-ignore state_referenced_locally
+  win.keep = () => ({ game: g, time: Math.round(now / 10_000) * 10_000 })
   let pressed = $state(-1)
   let times = $state<Times | null>(null)
   let news = $state('')

@@ -21,7 +21,7 @@
   const SITE = 'http://www.appdepot.stevedore95/'
   /** A page and how far it was scrolled. */
   type Place = [page: string, top: number]
-  let { win, page: first = '' }: { win: Win; page?: string } = $props()
+  let { win, page: first = '', own }: { win: Win; page?: string; /** What was typed for an app of one's own. */ own?: Record<'name' | 'compose' | 'env', string> } = $props()
   // svelte-ignore state_referenced_locally
   let page = $state(first) // '', 'category/<name>', 'app/<id>', 'search/<text>', 'custom', 'hub/<image>', 'by/<publisher>'
   // svelte-ignore state_referenced_locally
@@ -34,7 +34,8 @@
   let view = $state<HTMLElement>()
 
   let form = $state({ name: '', values: {} as Record<string, string> })
-  let custom = $state({ name: '', compose: 'services:\n  myapp:\n    image: \n    restart: unless-stopped\n    ports:\n      - "8080:80"\n    volumes:\n      - ./data:/data\n', env: '' })
+  // svelte-ignore state_referenced_locally
+  let custom = $state(own ?? { name: '', compose: 'services:\n  myapp:\n    image: \n    restart: unless-stopped\n    ports:\n      - "8080:80"\n    volumes:\n      - ./data:/data\n', env: '' })
   let busy = $state(false)
   let query = $state('')
 
@@ -96,7 +97,7 @@
     show(...to)
   }
   // svelte-ignore state_referenced_locally
-  Object.assign(win, { nav: step, keep: () => ({ page }) })
+  Object.assign(win, { nav: step, keep: () => ({ page, own: custom }) })
   function navigate(e: SubmitEvent) {
     e.preventDefault()
     const a = address.trim()

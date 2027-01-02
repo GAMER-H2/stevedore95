@@ -45,7 +45,40 @@ func withAgents(h handler) handler {
 }
 
 func (s *Server) agentsNow(_ http.ResponseWriter, r *http.Request) (any, error) {
-	return s.Agents.Overview(r.Context(), who(r).ID, who(r).IsAdmin())
+	o, err := s.Agents.Overview(r.Context(), who(r).ID, who(r).IsAdmin())
+	return struct {
+		agents.Overview
+		People []partner `json:"people"`
+	}{o, s.partners(who(r).ID)}, err
+}
+
+// partner is somebody a conversation can be shared with.
+type partner struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Admin bool   `json:"admin"`
+}
+
+func (s *Server) partners(me string) []partner {
+	out := []partner{}
+	for _, u := range s.Store.Get().Users {
+		if u.ID != me && mayAgents(&u) == nil {
+			out = append(out, partner{u.ID, u.Name, u.IsAdmin()})
+		}
+	}
+	return out
+}
+
+func (s *Server) agentShare(_ http.ResponseWriter, r *http.Request) (any, error) {
+	in, err := body[struct{ People []agents.Share }](r)
+	if err != nil {
+		return nil, err
+	}
+	return nil, s.Agents.Share(who(r).ID, r.PathValue("id"), in.People)
+}
+
+func (s *Server) agentUnshare(_ http.ResponseWriter, r *http.Request) (any, error) {
+	return nil, s.Agents.Unshare(who(r).ID, r.PathValue("id"))
 }
 
 func (s *Server) agentLook(_ http.ResponseWriter, r *http.Request) (any, error) {

@@ -9,6 +9,7 @@
   import { get, q } from '../../lib/api'
   import { clipboard } from '../../lib/clipboard.svelte'
   import { showError } from '../../lib/dialogs.svelte'
+  import { watchDir } from '../../lib/live.svelte'
   import { band, dragFrom, dragged } from '../../lib/windows/drag.svelte'
   import * as files from '../../lib/files.svelte'
   import { changes, desk, folderIn, folderWindow, titleOf, writable } from '../../lib/files.svelte'
@@ -113,8 +114,9 @@
     await tick()
     if (top !== null && pane) scrollBack(pane, top)
   }
-  async function load() {
-    address = atBin ? binName : path
+  /** Without quiet, it starts anew rather than bringing what is shown up to date. */
+  async function load(quiet: unknown = false) {
+    if (quiet !== true) address = atBin ? binName : path
     const mine = ++request
     if (!real) {
       ;[list, error] = [null, '']
@@ -136,6 +138,10 @@
     }
   }
   load()
+  // What others change in it shows by itself.
+  $effect(() => {
+    if (shown && real && !win.min) return watchDir(path, () => load(true))
+  })
   // Catch changes made in other windows when coming back to this one.
   let wasActive = true
   $effect(() => {
@@ -179,7 +185,7 @@
   const folderMenu = (ev: MouseEvent, p: string) => showMenu(ev, [
     { label: t`Open`, bold: true, run: () => go(p) },
     ...(p === HOME || p === BIN ? submenu(t`Open in`, elsewhere(p)) : openIn(p, elsewhere(p))),
-    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [null, copyLocation(p), ...mountItem(p)]),
+    ...(p === HOME ? [] : p === BIN ? [null, files.emptyItem()] : [...mountItem(p), null, copyLocation(p)]),
   ])
   const elsewhere = (p: string) => [{ label: t`New Tab`, run: () => tab(p) }, { label: t`New Window`, run: () => folderWindow(p) }]
   /** The middle button opens a tab, as in browsers. */
@@ -229,8 +235,8 @@
     ...intoItems(path, canWrite),
     null,
     ...openIn(path),
-    copyLocation(path),
     ...mountItem(path),
+    copyLocation(path),
   ])
 
   const binMenu = (ev: MouseEvent) => showMenu(ev, [{ label: t`Refresh`, run: load }, null, files.emptyItem()])

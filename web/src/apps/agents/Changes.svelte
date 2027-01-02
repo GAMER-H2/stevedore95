@@ -14,7 +14,7 @@
   let working = $state(false)
   let shut = $state<Record<string, boolean>>({})
   const files = $derived(diffs(c?.diff ?? ''))
-  const idle = $derived(!busy(x) && !working)
+  const idle = $derived(x.mine && !busy(x) && !working)
   const kinds = { new: t`new`, deleted: t`deleted`, renamed: t`renamed`, changed: '' }
 
   async function load() {

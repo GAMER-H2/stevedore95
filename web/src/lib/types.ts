@@ -60,6 +60,10 @@ export interface Settings {
   modelServer: string
   /** How long the Recycle Bin keeps items; -1 is for ever. */
   recycleDays: number
+  /** Windows close together with the browser. */
+  endSessions: boolean
+  /** How long they stay otherwise; -1 is until somebody ends them. */
+  sessionDays: number
   /** Docker apps open in windows of the desktop. */
   appWindows: boolean
 }
@@ -75,7 +79,9 @@ export interface User { id: string; name: string; role: 'owner' | 'admin' | 'use
 export const roleNames = { owner: t`Owner`, admin: t`Admin`, user: t`Limited user` }
 export interface Usage { id: string; name: string; cpu: number; mem: number; procs: number; down: number; up: number; read: number; write: number; error?: string }
 export interface Process { pid: number; name: string; user: string; cpu: number; mem: number; command: string; container?: string; started: number; kernel: boolean }
-export interface JobView { id: string; title: string; status: 'running' | 'done' | 'failed'; error?: string; log: string; next: number; canStop: boolean }
+/** The windows of a user in one browser; see internal/server/live.go. */
+export interface SessionView { id: string; user: string; userName: string; name: string; seen: string; here: boolean; running: string[]; shells: number; current: boolean; may: boolean; unsaved: string[] }
+export interface JobView { id: string; title: string; status: 'running' | 'done' | 'failed'; error?: string; log: string; started: string; next: number; canStop: boolean }
 export interface Input { key: string; label: string; type: 'text' | 'password' | 'port' | 'path'; default: string; help?: string }
 export interface StoreApp {
   id: string; title: string; icon: string; category: string; tagline: string; description: string; website: string; notes?: string
@@ -169,10 +175,13 @@ export interface Agent { id: AgentID; name: string; /** Empty if it isn't instal
 export interface Thread {
   id: string; title: string; agent: AgentID; model: string; effort: string; access: Access; /** Only if it differs from the settings. */ modelServer?: string; server: boolean; folder: string; work: string; branch?: string; session: string
   state: 'idle' | 'working' | 'waiting' | 'failed' | 'stopped'; queue?: string[]; archived: boolean; created: string; updated: string
+  shared?: { user: string; part: boolean }[]; queueBy?: string[]
+  /** For this user: whether it is theirs, or else whose, and whether they can write in it. */
+  mine: boolean; owner?: string; part: boolean
 }
 export interface AgentItem {
-  n: number; kind: 'user' | 'text' | 'tool' | 'note' | 'error'; text: string; tool?: string; output?: string; state?: 'running' | 'ask' | 'done' | 'failed' | 'refused' | ''
+  n: number; /** Who wrote it, if that isn't the owner. */ by?: string; kind: 'user' | 'text' | 'tool' | 'note' | 'error'; text: string; tool?: string; output?: string; state?: 'running' | 'ask' | 'done' | 'failed' | 'refused' | ''
   asked?: { reason?: string; questions?: { text: string; options: string[] | null; many: boolean }[] }
 }
-export interface Agents { agents: Agent[]; docker: boolean; sandbox: boolean; account: string; /** Only for admins. */ modelServer: string; t3: boolean; threads: Thread[] }
+export interface Agents { agents: Agent[]; docker: boolean; sandbox: boolean; account: string; /** Only for admins. */ modelServer: string; t3: boolean; threads: Thread[]; /** Others it can be shared with. */ people: { id: string; name: string; admin: boolean }[] }
 export interface AgentChanges { git: boolean; branch: string; into: string; open: number; commits: number; diff: string; cut: boolean; remote: boolean; request: string }

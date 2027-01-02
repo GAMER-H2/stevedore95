@@ -60,6 +60,7 @@ export function fileMenu(dir: string, list: FileEntry[], can: boolean, others: F
   return [
     ...(unknown(e) ? [{ ...choose, bold: true }] : [{ label: t`Open`, bold: true, disabled: !one, run: does.open }, ...(one && !e.dir && !e.via && !e.gone ? [choose] : [])]),
     ...(folder ? openIn(folder, [...(does.tab ? [{ label: t`New Tab`, run: () => does.tab!(folder) }] : []), { label: t`New Window`, run: () => folderWindow(folder) }]) : []),
+    ...(folder ? mountItem(folder) : []),
     ...(one && e.link && e.via !== 'web' && !e.gone ? [{ label: t`Open File Location`, run: () => folderWindow(parent(e.link!)) }] : []),
     ...(one && !e.dir && isArchive(e.name) ? submenu(t`Extract`, [{ label: t`Here`, disabled: !can, run: () => extract(p) }, { label: t`To Another Folder...`, run: () => extract(p, true) }]) : []),
     null,
@@ -71,7 +72,7 @@ export function fileMenu(dir: string, list: FileEntry[], can: boolean, others: F
     { label: t`Rename`, disabled: !one || !can, run: does.rename },
     { label: e.dir ? t`Download as Zip` : t`Download`, disabled: !one || !!e.gone, run: () => download(p).catch(showError) },
     null,
-    ...(one && e.dir ? submenu(t`Share`, [...mountItem(p), ...(isAdmin() ? [{ label: t`With Other Computers...`, run: () => open('share', { path: p }) }] : [])]) : []),
+    ...(one && e.dir ? (isAdmin() ? [{ label: t`Share...`, run: () => open('share', { path: p }) }] : []) : []),
     ...submenu(t`More`, [
       copyLocation(...paths),
       { label: t`Create Shortcut`, disabled: !can, run: () => makeShortcuts(paths, dir) },

@@ -94,16 +94,39 @@ func (s *Server) fileOp(_ http.ResponseWriter, r *http.Request) (any, error) {
 	case "mkdir":
 		return nil, s.Files.Mkdir(in.Path, in.Name, in.Keep)
 	case "rename":
-		return nil, s.Files.Rename(in.Path, in.Name)
+		err := s.Files.Rename(in.Path, in.Name)
+		if err == nil {
+			s.Docs.Moved(in.Path, filepath.Join(filepath.Dir(in.Path), in.Name))
+		}
+		return nil, err
 	case "delete":
 		return s.Jobs.Start("Deleting "+count, key, func(_ context.Context, w io.Writer) error { return s.Files.Delete(w, in.Paths) })
 	case "copy", "move":
 		verb := map[string]string{"copy": "Copying ", "move": "Moving "}[op]
 		return s.Jobs.Start(verb+count, key, func(ctx context.Context, w io.Writer) error {
-			return s.Files.Transfer(ctx, w, in.Paths, in.Dest, op == "move")
+			err := s.Files.Transfer(ctx, w, in.Paths, in.Dest, op == "move")
+			for _, p := range in.Paths {
+				s.moved(p, filepath.Join(in.Dest, filepath.Base(p)))
+			}
+			return err
 		})
 	}
 	return nil, bad("unknown operation")
+}
+
+// moved lets open texts follow their files, if those are really somewhere else now.
+func (s *Server) moved(from, to string) {
+	a, err1 := files.Clean(from)
+	b, err2 := files.Clean(to)
+	if err1 != nil || err2 != nil {
+		return
+	}
+	if _, err := os.Lstat(a); !errors.Is(err, os.ErrNotExist) {
+		return
+	}
+	if _, err := os.Lstat(b); err == nil {
+		s.Docs.Moved(from, to)
+	}
 }
 
 func attachment(name string) string {

@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/coder/websocket v1.8.17
 	github.com/creack/pty v1.1.24
+	github.com/fsnotify/fsnotify v1.10.1
 	github.com/jezek/xgb v1.3.1
 	github.com/pkg/sftp v1.13.13
 	github.com/shirou/gopsutil/v4 v4.26.11

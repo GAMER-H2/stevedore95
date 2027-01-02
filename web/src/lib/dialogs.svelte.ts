@@ -17,11 +17,11 @@ export const dialogs = $state({ list: [] as Dialog[] })
 let nextId = 1
 const sounds: Partial<Record<IconName, SoundEvent>> = { info: 'info', error: 'error', warning: 'warning', question: 'question', shutdown: 'question' }
 
-function show(d: Omit<Dialog, 'id' | 'resolve'>): Promise<{ button: string | null; value: string; checked: boolean }> {
+type Given = Omit<Dialog, 'id' | 'resolve'>
+function show(d: Given, id = nextId++): Promise<{ button: string | null; value: string; checked: boolean }> {
   const sound = !d.input && sounds[d.icon]
   if (sound) play(sound)
   return new Promise((done) => {
-    const id = nextId++
     dialogs.list.push({
       ...d, id,
       resolve(button) {
@@ -32,6 +32,13 @@ function show(d: Omit<Dialog, 'id' | 'resolve'>): Promise<{ button: string | nul
       },
     })
   })
+}
+
+/** A dialog whose text changes, and that can be closed from here. */
+export function hold(d: Given) {
+  const id = nextId++, find = () => dialogs.list.find((x) => x.id === id)
+  const answer = show(d, id).then((r) => r.button)
+  return { answer, say: (message: string) => void (find() && (find()!.message = message)), close: (button: string) => find()?.resolve(button) }
 }
 
 export const alert = (message: string, title = 'Stevedore95', icon: IconName = 'info') =>

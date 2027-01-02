@@ -4,6 +4,7 @@
   import { booting } from './lib/reload'
   import { session } from './lib/session.svelte'
   import Boot from './desktop/Boot.svelte'
+  import Elsewhere from './desktop/Elsewhere.svelte'
   import Desktop from './desktop/Desktop.svelte'
   import Dialogs from './desktop/Dialogs.svelte'
   import Leaving from './desktop/Leaving.svelte'
@@ -26,6 +27,8 @@
 
 {#if !session.ready}
   <p class="boot">{session.online ? t`Starting Stevedore95...` : t`Starting Stevedore95: waiting for the server...`}</p>
+{:else if session.elsewhere}
+  <Elsewhere />
 {:else if session.loggedIn}
   <div class="desk" inert={!!session.leaving || session.booting}><Desktop /></div>
 {:else}

@@ -1,11 +1,15 @@
 <script lang="ts">
   // The Docker apps that are being updated.
   import { t } from '../../lib/i18n'
-  import { updates, type AppUpdate } from '../../lib/appUpdates.svelte'
+  import { keepUpdates, resumeUpdates, updates, type AppUpdate, type KeptUpdate } from '../../lib/appUpdates.svelte'
   import { close, type Win } from '../../lib/windows/wm.svelte'
   import AppIcon from '../../ui/AppIcon.svelte'
   import Icon from '../../ui/Icon.svelte'
-  let { win }: { win: Win } = $props()
+  let { win, apps }: { win: Win; /** From the last time. */ apps?: KeptUpdate[] } = $props()
+  // svelte-ignore state_referenced_locally
+  if (apps) resumeUpdates(apps)
+  // svelte-ignore state_referenced_locally
+  win.keep = keepUpdates
   const list = $derived(updates.list), of = (s: string) => list.filter((x) => x.task.status === s).length
   const total = $derived(list.length), failed = $derived(of('failed')), ended = $derived(total - of('running'))
   let picked = $state('')

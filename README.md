@@ -46,7 +46,7 @@ with `sudo`. Your apps, files, disks and settings stay.
 | Feature | Description |
 | --- | --- |
 | **Apps** | A shortcut for every Docker container, a store with 35 apps and all of Docker Hub, settings for each app, and your own compose files |
-| **Files** | Browse, upload, edit, copy, preview, compress and extract files, with tabs, shortcuts, drag and drop, and a Recycle Bin |
+| **Files** | Browse, upload, edit, copy, preview, compress and extract files, with tabs, shortcuts, drag and drop, and a Recycle Bin. Several people can write in the same text at once |
 | **Disks** | Health, formatting, merged drives (mergerfs), RAID and SnapRAID, with a wizard |
 | **File Sharing** | Folders of the server on Windows, Mac and Linux computers, with *Instant Mount* to open one on a Mac or Linux computer at once |
 | **Backups** | To another disk or computer on a schedule, and from your other computers to the server |
@@ -58,7 +58,7 @@ with `sudo`. Your apps, files, disks and settings stay.
 | **Viewer** | Graphical Linux programs in windows on the desktop, with sound, and the pages of Docker apps too |
 | **Agents** | Claude Code, Codex and local models work on your projects or the server, in a sandbox or with full access |
 | **Messages** | Channels for everyone on the server, with threads, emojis and pictures. Write @ and the name of an agent to ask it something |
-| **Accounts** | Limited users see only the folders you give them |
+| **Accounts** | Limited users see only the folders you give them. Windows and terminals stay open when you close the browser |
 | **Themes** | Windows 95, XP and 7 Aero, wallpapers (also videos), screen savers and sounds |
 | **Programs** | Add [programs](docs/programs.md) and [themes](docs/themes.md) others made, or make your own |
 

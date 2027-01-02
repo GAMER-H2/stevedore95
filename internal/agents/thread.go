@@ -52,10 +52,17 @@ type Thread struct {
 	Base     string    `json:"base,omitempty"`
 	Session  string    `json:"session"` // what the agent's own program calls this conversation
 	State    string    `json:"state"`
-	Queue    []string  `json:"queue,omitempty"` // messages for when the agent has finished
+	Queue    []string  `json:"queue,omitempty"`   // messages for when the agent has finished
+	QueueBy  []string  `json:"queueBy,omitempty"` // users, for each of them
+	Shared   []Share   `json:"shared,omitempty"`
 	Archived bool      `json:"archived"`
 	Created  time.Time `json:"created"`
 	Updated  time.Time `json:"updated"`
+
+	// For the one who asks: whether it is theirs, who it belongs to, and whether they can take part.
+	Mine  bool   `json:"mine"`
+	Owner string `json:"owner,omitempty"`
+	Part  bool   `json:"part"`
 }
 
 // Kinds of items in a conversation.
@@ -78,6 +85,7 @@ type Item struct {
 	State  string    `json:"state,omitempty"`  // running, ask, done, failed, refused
 	Asked  *Question `json:"asked,omitempty"`
 	Time   time.Time `json:"time"`
+	By     string    `json:"by,omitempty"` // the name of who wrote it, if that isn't whose conversation it is
 
 	id string // of the agent's program
 }
@@ -218,6 +226,9 @@ func load(dir, id string) (*live, error) {
 	}
 	if err := json.Unmarshal(raw, &l.Thread); err != nil {
 		return nil, err
+	}
+	for len(l.QueueBy) < len(l.Queue) { // from before they could be shared
+		l.QueueBy = append(l.QueueBy, l.User)
 	}
 	return l, store.Lines(l.file(".jsonl"), func(line []byte) {
 		var it Item

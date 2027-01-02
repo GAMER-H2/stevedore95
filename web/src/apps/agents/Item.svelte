@@ -30,7 +30,7 @@
   }
 </script>
 
-{#if it.kind === 'user'}<div class="user"><Markdown text={it.text} /></div>
+{#if it.kind === 'user'}<div class="user">{#if it.by || !x.mine}<b class="by">{it.by ?? x.owner}</b>{/if}<Markdown text={it.text} /></div>
 {:else if it.kind === 'text'}<Markdown text={it.text} />
 {:else if it.kind === 'note'}<p class="muted">{tr(it.text)}</p>
 {:else if it.kind === 'error'}<p class="row bad"><Icon name="error" /><span class="grow selectable">{tr(it.text)}</span></p>
@@ -42,7 +42,7 @@
       {:else if it.text.trim() !== short.trim()}<pre class="selectable">{it.text}</pre>{/if}
       {#if it.output}{#if it.tool === 'edit'}<Diff lines={it.output.replace(/\n$/, '').split('\n')} />{:else}<pre class="selectable">{it.output}</pre>{/if}{/if}
     {/if}
-    {#if asks && busy(x)}
+    {#if asks && busy(x) && x.part}
       <div class="panel ask">
         {#if asks.questions}
           {#each asks.questions as c (c.text)}<div class="col one"><b class="selectable">{c.text}</b>
@@ -62,6 +62,7 @@
   p { margin: 0; overflow-wrap: anywhere; }
   .user { align-self: flex-end; max-width: 85%; padding: 6px 8px; background: var(--face); color: var(--text); box-shadow: var(--thin); border-radius: var(--round); }
   .user :global(:is(code, pre)) { background: var(--field); color: var(--field-text); }
+  .by { display: block; margin-bottom: 2px; }
   .bad { align-items: flex-start; }
   .tool-item { display: flex; flex-direction: column; min-width: 0; flex: none; }
   .line { justify-content: flex-start; width: 100%; min-height: 18px; padding: 1px 4px; text-align: left; } .line:disabled { color: inherit; text-shadow: none; }

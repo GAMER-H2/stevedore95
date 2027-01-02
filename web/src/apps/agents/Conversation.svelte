@@ -102,21 +102,23 @@
         {#if x.state === 'working'}<p class="muted" role="status">{t`Working...`}</p>{/if}
         {#if error}<p class="muted">{error}</p>{/if}
       </div>
-      <form class="col say" onsubmit={(e) => (e.preventDefault(), send())}>
+      {#if !x.part}<p class="muted look">{t`${x.owner} shared this conversation with you. You can only look at it.`}</p>
+      {:else}<form class="col say" onsubmit={(e) => (e.preventDefault(), send())}>
         <div class="row"><textarea bind:this={field} class="grow readable" rows="3" bind:value={() => drafts[id] ?? '', (v) => (drafts[id] = v)} onkeydown={key} aria-label={t`Message`} placeholder={t`Message to the agent`}></textarea>
           <div class="col keys"><button class="default" disabled={sending || !drafts[id]?.trim()}>{t`Send`}</button>{#if busy(x)}<button type="button" onclick={() => act(x!, 'stop')}>{t`Stop`}</button>{/if}</div></div>
         <div class="row wrap choices">
           <span class="muted">{agent ? nameOf(agent) : x.agent}</span>
-          {#if x.agent === 'local' && isAdmin()}<button type="button" class="server" title={x.modelServer || o.modelServer} onclick={(e) => showMenu(e, serverMenu(x!, o))}>{t`Server: ${host(x.modelServer || o.modelServer) || t`not set`}`}</button>{/if}
+          {#if !x.mine}<span class="muted">{x.model && modelName(agent, x.model)}</span><span class="muted">{accessNames[x.access]}</span><span class="muted">{t`Shared by ${x.owner}`}</span>
+          {:else}{#if x.agent === 'local' && isAdmin()}<button type="button" class="server" title={x.modelServer || o.modelServer} onclick={(e) => showMenu(e, serverMenu(x!, o))}>{t`Server: ${host(x.modelServer || o.modelServer) || t`not set`}`}</button>{/if}
           <select aria-label={t`Model`} value={x.model} onchange={async (e) => { const model = e.currentTarget.value; if (await edit(x!, { model })) x!.model = model }}>
             {#if x.agent !== 'local'}<option value="">{t`Usual model`}</option>{/if}
             {#each models as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
             {#if x.model && !models.some((m) => m.id === x!.model)}<option value={x.model}>{modelName(agent, x.model)}</option>{/if}</select>
           <select aria-label={t`Effort`} value={x.effort} onchange={async (e) => { const effort = e.currentTarget.value; if (await edit(x!, { effort })) x!.effort = effort }}>{#each efforts as [v, name] (v)}<option value={v}>{t`Effort: ${name}`}</option>{/each}</select>
           {#if x.access === 'sandbox' || !isAdmin()}<span class="muted">{accessNames[x.access]}</span>
-          {:else}<select aria-label={t`Access`} bind:value={() => x!.access, access}>{#each ['ask', 'full'] as const as a (a)}<option value={a}>{accessNames[a]}</option>{/each}</select>{/if}
+          {:else}<select aria-label={t`Access`} bind:value={() => x!.access, access}>{#each ['ask', 'full'] as const as a (a)}<option value={a}>{accessNames[a]}</option>{/each}</select>{/if}{/if}
         </div>
-      </form>
+      </form>{/if}
     {/if}
   </div>
 {/if}
@@ -125,6 +127,6 @@
   .page { min-height: 0; padding: 2px; }
   .talk { overflow: auto; padding: 8px; margin: 6px 6px 0; display: flex; flex-direction: column; gap: 8px; min-height: 60px; } p { margin: 0; overflow-wrap: anywhere; }
   .talk > :global(*) { flex: none; }
-  .say { flex: none; padding: 6px; gap: 6px; } .say > .row { align-items: stretch; } .say > .choices { align-items: center; } textarea { min-width: 0; }
+  .look { flex: none; padding: 8px; } .say { flex: none; padding: 6px; gap: 6px; } .say > .row { align-items: stretch; } .say > .choices { align-items: center; } textarea { min-width: 0; }
   .keys { gap: 4px; } .choices select, .server { max-width: 170px; } .server { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

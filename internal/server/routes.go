@@ -19,6 +19,15 @@ func (s *Server) Handler() http.Handler {
 		log.Printf("Messages can't be read: %v", err)
 	}
 	s.started = time.Now().UnixMilli()
+	s.startLive()
+	if s.Agents != nil && s.Agents.Name == nil {
+		s.Agents.Name = func(id string) string {
+			if u := s.user(id); u != nil {
+				return u.Name
+			}
+			return id
+		}
+	}
 	s.Disks.Needed = s.needed
 	s.connectSFTP()
 	mux := http.NewServeMux()
@@ -48,11 +57,18 @@ func (s *Server) Handler() http.Handler {
 	open("GET /api/session", s.session)
 	open("POST /api/setup", s.setup)
 	open("POST /api/login", s.login)
-	anyone("POST /api/logout", func(_ http.ResponseWriter, r *http.Request) (any, error) { return nil, s.auth.logout(bearer(r)) })
+	anyone("POST /api/logout", s.logout)
 	anyone("POST /api/password", s.password)
 	anyone("POST /api/ticket", func(_ http.ResponseWriter, r *http.Request) (any, error) {
-		return map[string]string{"ticket": s.auth.ticket(who(r).ID)}, nil
+		return map[string]string{"ticket": s.auth.ticket(who(r).ID, digest(bearer(r)))}, nil
 	})
+
+	// everything that happens while the desktop is open, and the sessions this keeps
+	mux.HandleFunc("GET /api/live", s.goLive)
+	anyone("GET /api/sessions", s.sessions)
+	anyone("DELETE /api/sessions/{id}", s.endSession)
+	anyone("DELETE /api/sessions/{session}/terminals/{shell}", s.closeTerminal)
+	api("GET /api/affected", s.affected)
 
 	// settings and what each user sets up
 	anyone("GET /api/settings", func(_ http.ResponseWriter, r *http.Request) (any, error) {
@@ -264,6 +280,8 @@ func (s *Server) Handler() http.Handler {
 	agent("GET /api/agents/threads/{id}", s.agentWatch)
 	agent("PUT /api/agents/threads/{id}", s.agentEdit)
 	agent("DELETE /api/agents/threads/{id}", s.agentDelete)
+	agent("PUT /api/agents/threads/{id}/shared", s.agentShare)
+	agent("DELETE /api/agents/threads/{id}/shared", s.agentUnshare)
 	agent("GET /api/agents/threads/{id}/changes", s.agentChanges)
 	agent("POST /api/agents/threads/{id}/{op}", s.agentOp)
 

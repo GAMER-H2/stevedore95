@@ -4,6 +4,7 @@ import type { AppName } from '../lib/windows/apps'
 import Calendar from './accessories/Calendar.svelte'
 import Mines from './accessories/Mines.svelte'
 import Agents from './agents/Agents.svelte'
+import ShareThread from './agents/ShareThread.svelte'
 import Backup from './backups/Backup.svelte'
 import Backups from './backups/Backups.svelte'
 import OtherComputer from './backups/OtherComputer.svelte'
@@ -66,6 +67,7 @@ export const contents: Record<Exclude<AppName, 'terminal'>, Component<any>> = {
   picker: FilePicker,
   mines: Mines,
   folder: FolderPicker,
+  shareThread: ShareThread,
   messages: Messages,
   messageOptions: MessageOptions,
   sharing: Sharing,

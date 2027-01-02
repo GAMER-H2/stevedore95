@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/GAMER-H2/stevedore95/internal/desks"
 	"github.com/GAMER-H2/stevedore95/internal/disks"
 	"github.com/GAMER-H2/stevedore95/internal/files"
 	"github.com/GAMER-H2/stevedore95/internal/store"
@@ -146,6 +147,7 @@ func (s *Server) saveUser(_ http.ResponseWriter, r *http.Request) (any, error) {
 	if err == nil {
 		s.sharingChanged()
 		if in.Password != "" {
+			s.Desks.EndShells(func(d desks.Desk) bool { return d.User == r.PathValue("id") })
 			s.learn(r.PathValue("id"), in.Password)
 		}
 	}

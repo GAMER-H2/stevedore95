@@ -1,15 +1,17 @@
 // Loading the page again, for a new version or another language, without losing the open windows.
 import { choose } from './i18n'
 import { session } from './session.svelte'
-import { reopen, snapshot } from './windows/wm.svelte'
+import { tabOf, useTab } from './live.svelte'
+import { snapshot } from './windows/wm.svelte'
 
 const KEY = 's95-windows'
-interface Kept { user?: string; boot: boolean; fresh: boolean; desk: ReturnType<typeof snapshot> }
+export type Desk = ReturnType<typeof snapshot>
+interface Kept { user?: string; boot: boolean; fresh: boolean; tab: string; desk: Desk }
 
 /** boot shows the start-up screen after it. False if the windows, with their unsaved text, don't fit in the browser's memory. */
 export function reload(boot = false): boolean {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ user: session.user?.id, boot, fresh: boot || session.fresh, desk: snapshot() } satisfies Kept))
+    sessionStorage.setItem(KEY, JSON.stringify({ user: session.user?.id, boot, fresh: boot || session.fresh, tab: tabOf(), desk: snapshot() } satisfies Kept))
   } catch {
     return false
   }
@@ -26,13 +28,14 @@ function read(): Kept | null {
 }
 export const booting = () => !!read()?.boot
 
-/** Opens the windows from before. */
-export function restore() {
+/** The windows from before, once. For the server, it is still the same page. */
+export function restored(): Desk | null {
   const kept = read()
   sessionStorage.removeItem(KEY)
-  if (!kept || kept.user !== session.user?.id) return
+  if (!kept || kept.user !== session.user?.id) return null
   session.fresh ||= kept.fresh
-  reopen(kept.desk)
+  useTab(kept.tab)
+  return kept.desk
 }
 
 /** Switches to the user's language, which needs the page to load again. True if it does. */

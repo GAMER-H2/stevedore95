@@ -32,6 +32,7 @@ const (
 
 type pass struct {
 	user    string
+	login   string // that asked for it
 	expires time.Time
 }
 
@@ -228,7 +229,7 @@ func (a *auth) changePassword(id, old, password string) (token string, err error
 
 // ticket makes a single-use pass for requests that can't carry a header:
 // WebSockets and downloads.
-func (a *auth) ticket(user string) string {
+func (a *auth) ticket(user, login string) string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for k, p := range a.tickets {
@@ -237,20 +238,26 @@ func (a *auth) ticket(user string) string {
 		}
 	}
 	t := rand.Text()
-	a.tickets[t] = pass{user, time.Now().Add(ticketLife)}
+	a.tickets[t] = pass{user, login, time.Now().Add(ticketLife)}
 	return t
 }
 
 func (a *auth) redeem(t string) *store.User {
+	u, _ := a.redeemed(t)
+	return u
+}
+
+// redeemed also tells which login the ticket was for.
+func (a *auth) redeemed(t string) (*store.User, string) {
 	a.mu.Lock()
 	p, ok := a.tickets[t]
 	delete(a.tickets, t)
 	a.mu.Unlock()
 	if !ok || time.Now().After(p.expires) {
-		return nil
+		return nil, ""
 	}
 	c := a.store.Get()
-	return c.User(p.user)
+	return c.User(p.user), p.login
 }
 
 // EnsureSetupCode returns the code needed to create the first account, or "" if

@@ -245,6 +245,9 @@ func (s *Server) installUpdate(r *http.Request) (any, error) {
 	if rel == nil || !rel.Newer {
 		return nil, bad("there is no newer version; check for updates first")
 	}
+	if err := s.mayStop(r, "update", optional[consent](r)); err != nil {
+		return nil, err
+	}
 	if s.Updater.Upgrading() {
 		return nil, errors.New("the system is being upgraded; wait for that to finish")
 	}
@@ -257,13 +260,27 @@ func (s *Server) installUpdate(r *http.Request) (any, error) {
 	if t := s.Agents.Busy(); t != "" {
 		return nil, errors.New("wait for this agent to finish first, or stop it: " + t)
 	}
-	return s.Jobs.Start("Updating Stevedore95 to "+rel.Version, "packages", func(ctx context.Context, w io.Writer) error { return s.Updater.Install(ctx, w, rel) })
+	by := who(r)
+	return s.Jobs.Start("Updating Stevedore95 to "+rel.Version, "packages", func(ctx context.Context, w io.Writer) error {
+		tell := func(version string) {
+			s.each(func(p *visitor) { p.send(note{"t": "updating", "version": version, "by": by.Name}) })
+		}
+		tell(rel.Version)
+		err := s.Updater.Install(ctx, w, rel)
+		if err != nil {
+			tell("")
+		}
+		return err
+	})
 }
 
-// upgrade returns the socket of the running upgrade, or starts one.
-func (s *Server) upgrade() (string, error) {
+// upgrade returns the socket of the running upgrade, or starts one. A window that only came back never starts one.
+func (s *Server) upgrade(back bool) (string, error) {
 	s.updates.mu.Lock()
 	defer s.updates.mu.Unlock()
+	if back && !s.Updater.Upgrading() {
+		return "", errors.New("this upgrade has ended")
+	}
 	if !s.Updater.Upgrading() && s.busy("packages") {
 		return "", errors.New("packages are already being installed; wait for that to finish")
 	}

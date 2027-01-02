@@ -22,7 +22,7 @@ import (
 )
 
 // watch is what the background checks remember between rounds.
-type watch struct {
+type watching struct {
 	mu      sync.Mutex // one round at a time
 	open    atomic.Int64
 	sharing atomic.Pointer[string]  // the last problem with Samba
@@ -52,6 +52,18 @@ type alert struct {
 func (s *Server) Background(ctx context.Context) {
 	s.recover()
 	s.startSFTP()
+	go func() {
+		t := time.NewTicker(3 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-t.C:
+				s.Sweep(now)
+			}
+		}
+	}()
 	// The service for sharing is gone after a restart with NixOS.
 	if s.Packages.Kind() == packages.Nix || s.Shares != nil && s.Shares.Outdated() {
 		go s.sharingChanged()

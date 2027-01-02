@@ -69,7 +69,7 @@ func (s *Service) Chat(ctx context.Context, user, place string, age time.Duratio
 	first := len(l.items)
 	l.Session = "" // it remembers what in.Text says, no more
 	l.mu.Unlock()
-	s.send(l, in.Text)
+	s.send(l, l.now().User, in.Text)
 	l.mu.Lock()
 	ended := l.ended
 	l.mu.Unlock()

@@ -51,11 +51,16 @@ func main() {
 	xvfb := flag.String("xvfb", "Xvfb", "program that is the screen for graphical programs")
 	fresh := flag.Bool("fresh", false, "a server that was just installed, for the Setup Wizard; without it, that wizard has nothing to do")
 	offline := flag.Bool("offline", false, "with -fresh: a server without internet; the password of the Wi-Fi is \"password\"")
+	data := flag.String("data", "", "folder to keep everything in, to start again with the same; without it, a new one in /tmp")
 	flag.Parse()
 	os.Setenv("HISTFILE", "/dev/null") // the Terminal is a real shell, and must not write to the history of whoever runs this
 	// Unix socket paths have a short length limit, so keep this one short.
-	root, err := os.MkdirTemp("/tmp", "s95-")
-	check(err)
+	root := *data
+	var err error
+	if root == "" {
+		root, err = os.MkdirTemp("/tmp", "s95-")
+		check(err)
+	}
 	h, err := fakehost.New(root)
 	check(err)
 	h.ComposeBin, h.Delay, h.Outdated = *compose, 700*time.Millisecond, []string{"radarr", "jellyfin", "vaultwarden", "immich-server", "home-assistant"}
@@ -71,6 +76,9 @@ func main() {
 	check(err)
 	check(st.Update(func(c *store.Config) error {
 		c.Welcome = *fresh
+		if len(c.Users) > 0 {
+			return nil
+		}
 		c.Users = []store.User{store.NewUser("admin", store.Owner, string(hash))}
 		return nil
 	}))
@@ -145,6 +153,7 @@ func main() {
 	}
 	go func() {
 		<-ctx.Done()
+		srv.Flush()
 		time.Sleep(300 * time.Millisecond) // for the Viewer to stop its screen
 		os.Exit(0)
 	}()

@@ -44,6 +44,22 @@ var (
 
 func version(st os.FileInfo) string { return fmt.Sprintf("%d-%d", st.ModTime().UnixNano(), st.Size()) }
 
+// VersionOf changes with each change of a file.
+func VersionOf(path string) (string, error) {
+	path, err := Clean(path)
+	if err != nil {
+		return "", err
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	return version(st), nil
+}
+
+// ErrChanged is the answer when saving would undo what something else wrote.
+var ErrChanged = errors.New("this file was changed by something else since you opened it")
+
 func openRegular(path string) (*os.File, os.FileInfo, error) {
 	path, err := Clean(path)
 	if err != nil {
@@ -328,7 +344,7 @@ func (b *Browser) WriteText(t Text) (Text, error) {
 		return t, fmt.Errorf("%s already exists", filepath.Base(path))
 	}
 	if t.Version != version(st) {
-		return t, errors.New("this file was changed by something else since you opened it")
+		return t, ErrChanged
 	}
 	if err := overwrite(path, raw); err != nil {
 		return t, err

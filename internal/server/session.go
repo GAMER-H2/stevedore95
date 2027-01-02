@@ -6,7 +6,7 @@ func (s *Server) session(_ http.ResponseWriter, r *http.Request) (any, error) {
 	c := s.Store.Get()
 	u := s.auth.user(bearer(r))
 	return map[string]any{"setup": len(c.Users) == 0, "loggedIn": u != nil, "user": s.public(u),
-		"serverName": c.Settings.ServerName, "started": s.started}, nil
+		"serverName": c.Settings.ServerName, "started": s.started, "build": s.build}, nil
 }
 
 type credentials struct{ Code, Name, Password, Old string }
@@ -47,6 +47,7 @@ func (s *Server) password(_ http.ResponseWriter, r *http.Request) (any, error) {
 	return s.attempt(r, func(c credentials) (string, error) {
 		token, err := s.auth.changePassword(who(r).ID, c.Old, c.Password)
 		if err == nil {
+			s.relogin(who(r).ID, digest(bearer(r)), digest(token))
 			s.learn(who(r).ID, c.Password)
 		}
 		return token, err

@@ -49,7 +49,7 @@ async function openText(path: string, only = false): Promise<boolean> {
   try {
     const file = await readText(path)
     if (only && file.part?.raw) return false
-    open('notepad', { file })
+    open('notepad', file.part ? { part: file } : { path: file.path })
   } catch (err) {
     showError(err, t`Open`)
   }

@@ -1,11 +1,17 @@
 <script lang="ts">
   import { t } from '../../lib/i18n'
-  import type { Task } from '../../lib/jobs.svelte'
+  import { newTask, resume, type Task } from '../../lib/jobs.svelte'
   import { post } from '../../lib/api'
   import { confirm, showError } from '../../lib/dialogs.svelte'
   import { close, type Win } from '../../lib/windows/wm.svelte'
   import Icon from '../../ui/Icon.svelte'
-  let { win, task }: { win: Win; task: Task } = $props()
+  let { win, task: given, job, brief }: { win: Win; task?: Task; /** One that goes on since the last time. */ job?: { id: string; title: string }; /** The window closes by itself. */ brief?: boolean } = $props()
+  // svelte-ignore state_referenced_locally
+  const task = given ?? newTask(job!.title, true)
+  // svelte-ignore state_referenced_locally
+  win.keep = () => (task.id ? { job: { id: task.id, title: task.title }, brief } : null)
+  // svelte-ignore state_referenced_locally
+  if (!given) resume(job!.id, task).then((known) => void ((!known || (brief && task.status === 'done')) && close(win)))
   async function stop() {
     if (await confirm(t`Stop this?\n\n${task.title}`, t`Stop`, t`Stop`, 'warning')) await post(`/jobs/${task.id}/stop`).catch(showError)
   }

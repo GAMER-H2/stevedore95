@@ -9,10 +9,13 @@
   import { openOnce, type Win } from '../../lib/windows/wm.svelte'
   import { showMenu, type MenuItem } from '../../ui/menu.svelte'
   import Feed from './Feed.svelte'
-  let { win, channel = 'general', thread = 0, at = 0 }: { win: Win; channel?: string; /** The message it begins with. */ thread?: number; /** The message to show. */ at?: number } = $props()
+  let { win, channel = 'general', thread = 0, at = 0 , drafts: typed }: { win: Win; /** What was written and not sent. */ drafts?: Record<string, string>; channel?: string; /** The message it begins with. */ thread?: number; /** The message to show. */ at?: number } = $props()
   let width = $state(0)
   let list = $state(false)
-  let drafts = $state<Record<string, string>>({})
+  // svelte-ignore state_referenced_locally
+  let drafts = $state<Record<string, string>>(typed ?? {})
+  // svelte-ignore state_referenced_locally
+  win.keep = () => ({ channel, thread, drafts })
   const narrow = $derived(width > 0 && width < d(520))
   const go = (channel: string, thread = 0, at = 0) => ((list = false), Object.assign(win.props, { channel, thread, at }))
 

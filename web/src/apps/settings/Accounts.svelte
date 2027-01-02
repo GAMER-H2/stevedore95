@@ -4,13 +4,14 @@
   import { api, get, post, q } from '../../lib/api'
   import { confirm, password, showError } from '../../lib/dialogs.svelte'
   import { isAdmin, session } from '../../lib/session.svelte'
-  import { roleNames, type User } from '../../lib/types'
+  import { roleNames, type Settings, type User } from '../../lib/types'
   import { open } from '../../lib/windows/wm.svelte'
   import Face from '../../ui/Face.svelte'
   import Password from './Password.svelte'
   import Pictured from './UserPicture.svelte'
+  import Sessions from './Sessions.svelte'
 
-  let { id }: { id: number } = $props()
+  let { form = $bindable(), id }: { form: Settings; id: number } = $props()
   let users = $state<User[]>([])
   let picked = $state('')
   const u = $derived(users.find((x) => x.id === picked))
@@ -64,6 +65,7 @@
 <p class="muted" style="margin: 10px 0 0">{owner ? t`You are the owner. Only you can make other people admins. Admins control the whole server.` : t`Only the owner can make people admins. Admins control the whole server.`}</p>
 </fieldset>
 {/if}
+<div data-section="sessions"><Sessions bind:form {id} /></div>
 
 <style>
   .list-box { max-height: 240px; } fieldset p { margin: 6px 0 0; }

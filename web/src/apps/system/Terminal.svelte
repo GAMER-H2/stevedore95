@@ -11,11 +11,12 @@
   import { withSuper } from '../../lib/keyboard'
   import { prompt } from '../../lib/dialogs.svelte'
   import { scale } from '../../lib/look/scale.svelte'
+  import { endShell, live, newShell } from '../../lib/live.svelte'
   import { Bar } from '../../lib/look/scrollbars'
   import { fling, tapped } from '../../lib/touch'
   import { close, wm, type Win } from '../../lib/windows/wm.svelte'
   import Keys from '../../ui/Keys.svelte'
-  let { win, kind = 'host', id = '', args = {}, done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade' | 'program' | 'agent'; id?: string; /** What an agent's terminal is for. */ args?: Record<string, string>; done?: () => void } = $props()
+  let { win, kind = 'host', id = '', args = {}, shell: before, back, done }: { win: Win; kind?: 'host' | 'exec' | 'logs' | 'upgrade' | 'program' | 'agent'; id?: string; /** What an agent's terminal is for. */ args?: Record<string, string>; /** What the server calls it. It goes on while no browser shows it. */ shell?: string; /** An upgrade that was there before. */ back?: boolean; done?: () => void } = $props()
   let el: HTMLElement
   let ended = $state(false)
   let term: Terminal
@@ -26,6 +27,20 @@
   let refit = () => {}
   let ws: WebSocket | undefined
   let gone = false
+  // --- a terminal goes on without its window: what it printed comes again, in the size it had then
+  // svelte-ignore state_referenced_locally
+  const lasts = kind !== 'logs' && kind !== 'upgrade' && args.do !== 'login'
+  // svelte-ignore state_referenced_locally
+  let shell = before ?? (lasts ? newShell() : ''), again = !!before || !!back
+  let over = $state(false) // the upgrade
+  // svelte-ignore state_referenced_locally
+  if (lasts) win.props.shell = shell
+  // svelte-ignore state_referenced_locally
+  win.keep = () => (kind === 'logs' || lasts ? { kind, id, args, shell } : kind === 'upgrade' && !over ? { kind, back: true } : null)
+  // svelte-ignore state_referenced_locally
+  win.closed = () => shell && endShell(shell)
+  let replaying = false
+  let tries = 0
   let typed = false // since connecting
 
   // --- links and the right mouse button
@@ -87,29 +102,65 @@
     for (let i = Math.min(Math.abs(lines), term.rows); i; i--) to.dispatchEvent(new WheelEvent('wheel', { deltaY: Math.sign(lines), deltaMode: 1, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }))
   })
 
+  function told(m: { cols?: number; rows?: number; live?: boolean; anew?: boolean }) {
+    if (m.anew) term.write(`\r\n\x1b[90m[${t`The terminal from before has ended. This is a new one.`}]\x1b[0m\r\n`)
+    else if (m.cols && m.rows) {
+      replaying = true
+      term.reset()
+      term.resize(m.cols, m.rows)
+    } else if (m.live) {
+      term.write('', () => {
+        replaying = false
+        refit()
+        size()
+      })
+    }
+  }
+  const size = () => ws?.readyState === WebSocket.OPEN && !replaying && ws.send(JSON.stringify({ cols: term.cols, rows: term.rows }))
+
   async function connect() {
     ended = false
     typed = false
+    replaying = false
     try {
       const pass = await ticket()
       if (gone) return
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
-      const sock = new WebSocket(`${scheme}://${location.host}/api/terminal?ticket=${pass}&kind=${kind}&id=${q(id)}&${new URLSearchParams(args)}&cols=${term.cols}&rows=${term.rows}`)
+      const sock = new WebSocket(`${scheme}://${location.host}/api/terminal?ticket=${pass}&kind=${kind}&id=${q(id)}&${new URLSearchParams(args)}&cols=${term.cols}&rows=${term.rows}${shell ? `&session=${live.session}&shell=${shell}` : ''}${again && (shell || kind === 'upgrade') ? '&again=1' : ''}`)
       ws = sock
       sock.binaryType = 'arraybuffer'
-      sock.onmessage = (e) => term.write(new Uint8Array(e.data as ArrayBuffer))
+      sock.onmessage = (e) => {
+        tries = 0
+        again = true
+        if (typeof e.data === 'string') told(JSON.parse(e.data))
+        else term.write(new Uint8Array(e.data))
+      }
       sock.onclose = (e) => {
         if (gone) return
         // Left with exit, logout or Ctrl+D. A session that ends by itself stays open to show why.
+        if (kind === 'upgrade' && e.reason) over = true
         if (kind === 'upgrade' && e.reason === 'ended') return void done?.() // it says itself how it went
         if (typed && e.reason === 'ended' && kind !== 'logs') return void close(win)
+        // The connection was lost, or the server restarts.
+        if (shell && !e.reason && again && ++tries < 60) return void setTimeout(() => gone || connect(), Math.min(500 * tries, 5000))
         term.write(`\r\n\x1b[90m[${e.reason && e.reason !== 'ended' ? tr(e.reason) : t`Session ended`}]\x1b[0m\r\n`)
         ended = true
       }
     } catch (e) {
+      if (shell && again && ++tries < 60) return void setTimeout(() => gone || connect(), Math.min(500 * tries, 5000))
       term.write(`\r\n[${(e as Error).message}]\r\n`)
       ended = true
     }
+  }
+
+  function anew() {
+    term.reset()
+    if (shell) {
+      endShell(shell)
+      win.props.shell = shell = newShell()
+    }
+    again = kind === 'upgrade' && !over
+    connect()
   }
 
   // The terminal measures in browser pixels, so it is kept out of the page's own scaling.
@@ -150,7 +201,7 @@
     term.open(el)
     if (kind === 'logs') term.textarea!.inputMode = 'none' // no keyboard on a phone
     refit = () => {
-      if (!el?.offsetWidth) return
+      if (!el?.offsetWidth || replaying) return
       fit.fit()
       bar.update()
     }
@@ -163,7 +214,7 @@
     })
     const enc = new TextEncoder()
     term.onData((text) => {
-      if (kind === 'logs' || ws?.readyState !== WebSocket.OPEN) return
+      if (kind === 'logs' || replaying || ws?.readyState !== WebSocket.OPEN) return
       const d = keys ? keys.take(text) : text
       if (!d) return
       // xterm also answers questions from programs here; those start with Escape.
@@ -171,7 +222,7 @@
       ws.send(enc.encode(d))
     })
     term.onRender(() => bar.update())
-    term.onResize(({ cols, rows }) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ cols, rows })))
+    term.onResize(size)
     const ro = new ResizeObserver(refit)
     ro.observe(el)
     connect()
@@ -196,8 +247,8 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="term" oncontextmenu={menu} title={link ? (mac ? t`Command+click to open ${link}` : t`Ctrl+click to open ${link}`) : undefined}><div class="fit" style:zoom={1 / scale.z} bind:this={el} {@attach scroll}></div><div class="side" onwheel={(e) => term?.scrollLines(Math.sign(e.deltaY) * 3)} {@attach (at) => at.append(bar.el)}></div></div>
-{#if ended}
-  <div class="row end" style="padding: 4px"><button onclick={() => (term.reset(), connect())}>{t`Reconnect`}</button></div>
+{#if ended && !(back && over)}
+  <div class="row end" style="padding: 4px"><button onclick={anew}>{t`Reconnect`}</button></div>
 {:else if scale.touch && kind !== 'logs'}<Keys bind:this={keys} to={() => term?.textarea} />{/if}
 
 <style>

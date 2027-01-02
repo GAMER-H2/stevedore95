@@ -10,9 +10,11 @@
   import { tags as t } from '@lezer/highlight'
   import { untrack } from 'svelte'
   import { indentOf, lineBreakOf, special } from '../lib/i18n/languages'
+  import type { SharedText } from '../lib/texts.svelte'
+  import { Sync } from './shared'
 
-  let { value = $bindable(), path, label, wrap = false, readonly = false, onsave, oninfo }: {
-    value: string; path: string; label: string; wrap?: boolean; readonly?: boolean
+  let { value = $bindable(), shared, at, path, label, wrap = false, readonly = false, onsave, oninfo }: {
+    value?: string; /** A text that others may have open as well, instead of value. */ shared?: SharedText; /** Where the cursor was, and how far it was scrolled. */ at?: number[]; path: string; label: string; wrap?: boolean; readonly?: boolean
     onsave?: () => void
     oninfo?: (i: { line: number; col: number; lines: number; language: string }) => void
   } = $props()
@@ -40,17 +42,17 @@
   const lang = new Compartment(), wrapping = new Compartment(), locked = new Compartment()
   const lock = (on: boolean) => [EditorState.readOnly.of(on), EditorView.editable.of(!on)]
 
-  const fresh = (text: string) => EditorState.create({
-    doc: text,
+  const fresh = (text: string, sync?: Sync) => EditorState.create({
+    doc: sync?.doc ?? text,
     extensions: [
-      EditorState.lineSeparator.of(lineBreakOf(text)), indentUnit.of(indentOf(text)), EditorState.tabSize.of(4),
+      sync?.extension ?? [], EditorState.lineSeparator.of(sync ? (shared!.start!.windows ? '\r\n' : '\n') : lineBreakOf(text)), indentUnit.of(indentOf(text)), EditorState.tabSize.of(4),
       EditorState.phrases.of({ next: say`Next`, previous: say`Previous`, all: say`Select all`, 'match case': say`Match case`, regexp: say`Pattern`, 'by word': say`Whole words`, replace: say`Replace`, 'replace all': say`Replace all`, 'Go to line': say`Go to line` }),
       lineNumbers(), foldGutter({ openText: '-', closedText: '+' }), highlightSpecialChars(), history(), drawSelection(), rectangularSelection(), indentOnInput(), bracketMatching(),
       highlightActiveLine(), highlightActiveLineGutter(), highlightSelectionMatches(), search({ top: true }), syntaxHighlighting(colours),
       keymap.of([{ key: 'Mod-s', run: () => (onsave?.(), true) }, indentWithTab, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...defaultKeymap]),
       EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
       EditorView.updateListener.of((u) => {
-        if (u.docChanged) value = own = u.state.sliceDoc()
+        if (u.docChanged && !shared) value = own = u.state.sliceDoc()
         if (u.docChanged || u.selectionSet) info(u.state)
       }),
       lang.of([]), wrapping.of(wrap ? EditorView.lineWrapping : []), locked.of(lock(readonly)),
@@ -65,14 +67,27 @@
     const parent = host
     if (!parent) return
     // Made once: typing changes value, and must not build a new editor.
-    const v = untrack(() => new EditorView({ parent, state: fresh((own = value)) }))
+    const s = shared, from = s?.start // another one if it has to begin again
+    if (s && !from) return
+    let stop = () => {}
+    const v = untrack(() => {
+      if (!s) return new EditorView({ parent, state: fresh((own = value ?? '')) })
+      const sync = new Sync(s), v = new EditorView({ parent, state: fresh(sync.doc.sliceString(0, 20_000), sync) })
+      stop = sync.attach(v)
+      if (at) {
+        const n = v.state.doc.length
+        v.dispatch({ selection: { anchor: Math.min(at[0]!, n), head: Math.min(at[1]!, n) } })
+        v.requestMeasure({ read: () => {}, write: () => (v.scrollDOM.scrollTop = at![2]!) })
+      }
+      return v
+    })
     view = v
-    return () => v.destroy()
+    return () => (stop(), v.destroy())
   })
   $effect(() => {
     const v = view
-    if (!v || value === own) return
-    own = value
+    if (!v || shared || value === own) return
+    own = value ?? ''
     untrack(() => {
       const top = v.scrollDOM.scrollTop
       v.setState(fresh(own)) // reloaded from the server
@@ -101,11 +116,13 @@
 
   export const find = () => view && openSearchPanel(view)
   export const focus = () => view?.focus()
+  export const where = () => view && [view.state.selection.main.anchor, view.state.selection.main.head, Math.round(view.scrollDOM.scrollTop)]
 </script>
 
 <div class="editor sunken" bind:this={host}></div>
 
 <style>
+  @keyframes -global-who { 0%, 80% { opacity: 1; } }
   .editor { flex: 1; min-width: 0; min-height: 0; padding: 2px; display: flex; }
   .editor :global {
     .cm-editor { flex: 1; min-width: 0; outline: 0; background: var(--field); color: var(--field-text); }
@@ -118,6 +135,11 @@
     .cm-foldGutter .cm-gutterElement { cursor: default; padding: 0 3px; }
     .cm-foldPlaceholder { background: var(--face); border: 1px solid var(--shadow); border-radius: 0; color: #000; }
     .cm-selectionBackground, .cm-editor.cm-focused .cm-selectionBackground { background: #a6caf0 !important; }
+    .cm-other { position: relative; margin: 0 -1px; border-left: 2px solid var(--who); }
+    .cm-who { position: absolute; left: -2px; bottom: 100%; z-index: 5; padding: 0 3px; background: var(--who); color: #fff; font: 11px/13px var(--ui), Arial, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; animation: who 2.5s; }
+    .cm-line:first-child .cm-who { bottom: auto; top: 100%; }
+    .cm-other:hover .cm-who { opacity: 1; }
+    .cm-chosen { background: color-mix(in srgb, var(--who) 25%, transparent); }
     .cm-selectionMatch { background: #ffff9980; }
     .cm-matchingBracket, .cm-editor.cm-focused .cm-matchingBracket { background: #c0c0c0; }
     .cm-panels { background: var(--face); color: var(--text); } .cm-panels-top { border-bottom: 1px solid var(--shadow); }

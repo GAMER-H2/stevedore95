@@ -55,6 +55,7 @@ const table = {
   viewerWindow: { title: t`Program`, icon: 'viewer', w: 480, h: 360 },
   appPage: { title: t`Program`, icon: 'viewer', w: 900, h: 640, lasting: true },
   agents: { title: t`Agents`, icon: 'agent', w: 820, h: 580, lasting: true },
+  shareThread: { title: t`Share Conversation`, icon: 'share', w: 380, h: 340, fixed: true },
   messages: { title: t`Messages`, icon: 'messages', w: 760, h: 560, lasting: true },
   messageOptions: { title: t`Messages Settings`, icon: 'messages', w: 400, h: 475, fixed: true },
   viewer: { title: t`Viewer`, icon: 'viewer', w: 460, h: 320, lasting: true },

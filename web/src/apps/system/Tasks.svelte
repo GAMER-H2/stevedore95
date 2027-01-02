@@ -9,9 +9,14 @@
   import type { Process, Usage } from '../../lib/types'
   import AppIcon from '../../ui/AppIcon.svelte'
   import Graphs from './Graphs.svelte'
+  import type { Win } from '../../lib/windows/wm.svelte'
   import { showMenu } from '../../ui/menu.svelte'
 
-  let tab = $state<'apps' | 'procs'>('apps')
+  let { win, tab: first = 'apps' }: { win: Win; tab?: 'apps' | 'procs' } = $props()
+  // svelte-ignore state_referenced_locally
+  let tab = $state(first)
+  // svelte-ignore state_referenced_locally
+  win.keep = () => ({ tab })
   let usage = $state<Usage[] | null>(null)
   let procs = $state<Process[] | null>(null)
   let error = $state('')

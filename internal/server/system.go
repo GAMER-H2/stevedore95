@@ -29,12 +29,18 @@ func (s *Server) system(_ http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) power(_ http.ResponseWriter, r *http.Request) (any, error) {
-	in, err := body[struct{ Action string }](r)
+	in, err := body[struct {
+		Action string
+		consent
+	}](r)
 	if err != nil {
 		return nil, err
 	}
 	if in.Action != "reboot" && in.Action != "poweroff" {
 		return nil, bad("unknown action")
+	}
+	if err := s.mayStop(r, in.Action, in.consent); err != nil {
+		return nil, err
 	}
 	for _, j := range s.Jobs.List() {
 		if j.Status == "running" {

@@ -16,6 +16,15 @@ const pdfFiles: Plugin = {
   },
 }
 
+// A page that is still open after an update finds out by this that it is older than the server.
+const BUILD = Date.now().toString(36)
+const build: Plugin = {
+  name: 'build',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'build.txt', source: BUILD })
+  },
+}
+
 // The program holds and sends these compressed. What gets hardly any smaller stays as it is.
 const packed: Plugin = {
   name: 'packed',
@@ -33,8 +42,8 @@ const packed: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [scaling, svelte({ preprocess: [scalingMarkup] }), pdfFiles, packed],
-  define: { __PDF_FILES__: JSON.stringify('/' + PDF) },
+  plugins: [scaling, svelte({ preprocess: [scalingMarkup] }), pdfFiles, build, packed],
+  define: { __PDF_FILES__: JSON.stringify('/' + PDF), __BUILD__: JSON.stringify(BUILD) },
   build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 1200 },
   server: { proxy: { '/api': { target: 'http://127.0.0.1:9595', ws: true } } },
 })

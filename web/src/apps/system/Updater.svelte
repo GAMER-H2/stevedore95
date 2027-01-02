@@ -7,7 +7,7 @@
   import { updateApps, updating as busy } from '../../lib/appUpdates.svelte'
   import { confirm, showError } from '../../lib/dialogs.svelte'
   import { date } from '../../lib/format'
-  import { shutdown, update } from '../../lib/power'
+  import { mayUpdate, shutdown, update } from '../../lib/power'
   import { imageOf, nameOf } from '../../lib/programs'
   import { server } from '../../lib/state.svelte'
   import { never } from '../../lib/storage'
@@ -55,8 +55,10 @@
   async function install() {
     const before = u!.version, next = u!.release!.version
     if (!(await confirm(t`Install Stevedore95 ${next}?\n\nThe desktop restarts and is gone for a few seconds. Your apps keep running, and your windows and unsaved text come back. Terminals start again and uploads are cut off.\n\nIf the new version doesn't start, the current one comes back by itself.`, t`Updater`, t`Install`))) return
+    const consent = await mayUpdate()
+    if (!consent) return
     updating = true
-    await update(before, next)
+    await update(before, next, consent)
     await load().catch(() => {})
     updating = false
   }

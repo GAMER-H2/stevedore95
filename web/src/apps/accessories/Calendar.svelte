@@ -10,7 +10,7 @@
   import { serverTime, time } from '../../lib/time.svelte'
   import { sizeTo, wm, type Win } from '../../lib/windows/wm.svelte'
   import Time from '../../ui/Time.svelte'
-  let { win }: { win: Win } = $props()
+  let { win, shown }: { win: Win; /** The year and month from the last time. */ shown?: [number, number, boolean] } = $props()
 
   const start = weekStart(locale)
   const name = (o: Intl.DateTimeFormatOptions, at: Date) => at.toLocaleDateString(locale, { timeZone: 'UTC', ...o })
@@ -18,9 +18,11 @@
   const weekdays = month(2026, 0, start).slice(0, 7)
 
   const today = $derived(Math.floor(+serverTime() / DAY) * DAY)
-  let year = $state(untrack(() => serverTime().getUTCFullYear()))
-  let m = $state(untrack(() => serverTime().getUTCMonth()))
-  let whole = $state(false) // the whole year
+  let year = $state(untrack(() => shown?.[0] ?? serverTime().getUTCFullYear()))
+  let m = $state(untrack(() => shown?.[1] ?? serverTime().getUTCMonth()))
+  let whole = $state(untrack(() => shown?.[2] ?? false)) // the whole year
+  // svelte-ignore state_referenced_locally
+  win.keep = () => ({ shown: [year, m, whole] })
   function step(by: number) {
     const at = new Date(Date.UTC(whole ? year + by : year, whole ? m : m + by, 1))
     if (at.getUTCFullYear() >= 1583 && at.getUTCFullYear() <= 9999) [year, m] = [at.getUTCFullYear(), at.getUTCMonth()]
@@ -34,7 +36,7 @@
     win.x = Math.max(0, right - win.w)
     win.y = Math.max(0, bottom - win.h)
   }
-  untrack(fit)
+  untrack(() => shown || fit())
   function show(all: boolean) {
     if (all === whole) return
     right = win.x + win.w

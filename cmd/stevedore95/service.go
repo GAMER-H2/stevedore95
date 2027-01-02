@@ -128,6 +128,7 @@ func start() error {
 	go func() {
 		<-ctx.Done()
 		srv.Leave(power.Stopping(context.Background(), srv.Run))
+		srv.Flush()
 		wait, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		hs.Shutdown(wait)
@@ -217,14 +218,7 @@ func newServer(st *store.Store, data, dockerSocket string) (*server.Server, erro
 	}
 	srv.Agents = &agents.Service{Run: runner, Has: run.Has, Account: func() (*account.Account, error) { return account.Find(st.Get().Settings.TerminalUser) },
 		Stacks: func() string { return st.Get().Settings.StacksDir }, Model: func() string { return st.Get().Settings.ModelServer }, May: srv.AgentsMay,
-		Dir: optDir + "/agents", Data: in("agents"), Sockets: "/run/stevedore95-agents", Keep: []string{optDir, data}, Exe: exe, Guide: optDir + "/AGENTS.md", Peer: server.Peer,
-		Name: func(id string) string {
-			c := st.Get()
-			if u := c.User(id); u != nil {
-				return u.Name
-			}
-			return id
-		}}
+		Dir: optDir + "/agents", Data: in("agents"), Sockets: "/run/stevedore95-agents", Keep: []string{optDir, data}, Exe: exe, Guide: optDir + "/AGENTS.md", Peer: server.Peer}
 	srv.Viewer = &viewer.Service{Command: srv.AsTerminalUser, Has: run.Has, Private: "/run/stevedore95-viewer"}
 	return srv, nil
 }

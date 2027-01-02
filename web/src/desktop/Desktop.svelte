@@ -19,11 +19,14 @@
   import type { Container, FileEntry } from '../lib/types'
   import { follow } from '../lib/messages.svelte'
   import { opens } from '../lib/touch'
+  import { beAsked } from '../lib/stop'
   import { dropped } from '../lib/upload'
+  import { mountItem } from '../lib/mount.svelte'
   import { play, preload } from '../lib/sounds.svelte'
   import { theme, useTheme } from '../lib/look/theme.svelte'
   import { d, scale } from '../lib/look/scale.svelte'
-  import { restore, speak } from '../lib/reload'
+  import { speak } from '../lib/reload'
+  import { live, start as goLive, watchDir } from '../lib/live.svelte'
   import { onKey } from '../lib/windows/shortcuts.svelte'
   import { keepInside, open, openOnce, setTiling, tileOf, wm } from '../lib/windows/wm.svelte'
   import AppIcon from '../ui/AppIcon.svelte'
@@ -124,7 +127,7 @@
     showMenu(e, [
       { label: t`Arrange Icons`, run: () => savePositions({}).catch(showError) },
       { label: t`Refresh`, run: () => Promise.all([refreshApps(), loadDesk()]).catch(showError) },
-      ...(desk.path ? [null, ...intoItems(desk.path, desk.write), null, ...openIn(desk.path, [{ label: t`File Explorer`, run: () => folderWindow(desk.path) }]), copyLocation(desk.path)] : []),
+      ...(desk.path ? [null, ...intoItems(desk.path, desk.write), null, ...openIn(desk.path, [{ label: t`File Explorer`, run: () => folderWindow(desk.path) }]), ...mountItem(desk.path), copyLocation(desk.path)] : []),
       null,
       { label: t`Task Manager`, run: () => openOnce('tasks') },
       { label: t`Add New App...`, disabled: !isAdmin(), run: () => openOnce('browser') },
@@ -154,6 +157,14 @@
   $effect(() => {
     wm.area = { x: 0, y: 0, w: width, h: height - scale.bar }
     if (!untrack(() => scale.typing)) untrack(keepInside)
+  })
+  $effect(() => {
+    if (desk.path) return watchDir(desk.path, loadDesk)
+  })
+  $effect(() => {
+    // Questions of other admins, and their end.
+    const open = live.asked.map((a) => untrack(() => beAsked(a)))
+    return () => open.forEach((close) => close())
   })
   let k = scale.k
   $effect(() => {
@@ -196,19 +207,22 @@
   /** Where the browser's own menu is of use, to copy and paste. */
   const TEXT = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, .cm-content, .xterm'
   $effect(() => {
-    let stopViewer = () => {}, left = false
-    loadDesktop().then(() => {
+    let stopViewer = () => {}, stopLive = () => {}, left = false
+    loadDesktop().then(async () => {
       if (left || speak(server.settings!.language)) return
-      restore()
+      const windows = goLive()
+      stopLive = windows.stop
+      await windows.ready // those from before are back
+      if (left) return
       void loadBin()
-      stopViewer = startViewer() // after the windows from before are back
+      stopViewer = startViewer()
       if (session.fresh) play('startup')
       // A new server is set up first. Closed, it comes back at the next login.
       if (session.fresh && isAdmin()) get<{ show: boolean }>('/welcome').then((w) => w.show && !left && openOnce('welcome'), () => {})
       session.fresh = false
     }, showError)
-    const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000), c = poll(loadDesk, 5000), d = follow()
-    return () => ((left = true), stopViewer(), a(), b(), c(), d())
+    const a = poll(refreshApps, 5000), b = poll(refreshStats, 2000), c = poll(loadDesk, 30_000), d = follow()
+    return () => ((left = true), stopLive(), stopViewer(), a(), b(), c(), d())
   })
 </script>
 
@@ -271,7 +285,9 @@
 <Taskbar />
 <ContextMenu />
 {#if files.items.length && !drag}<DragGhost />{/if}
-{#if !session.online || server.stats?.power.action === 'service'}
+{#if live.updating}
+  <div class="offline"><Icon name="update" /> {t`${live.updating.by} is installing Stevedore95 ${live.updating.version}. This page loads again by itself, with your windows.`}</div>
+{:else if !session.online || server.stats?.power.action === 'service'}
   <div class="offline"><Icon name="warning" /> {server.stats?.power.action === 'service' ? t`Stevedore95 is restarting. Your apps keep running...` : t`Connection to the server lost. Trying again...`}</div>
 {:else if planned}
   <div class="offline"><Icon name="warning" /> {planned}</div>

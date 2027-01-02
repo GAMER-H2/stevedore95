@@ -239,14 +239,22 @@ func (s *Service) Overview(ctx context.Context, user string, admin bool) (Overvi
 	return o, nil
 }
 
-// threads are those of a user, with or without the ones behind Messages.
+// threads are those of a user and those that are shared with them, with or without the ones behind Messages.
 func (s *Service) threads(user string, chats bool) []Thread {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := []Thread{}
+	all := []*live{}
 	for _, l := range s.list {
-		if t := l.now(); t.User == user && (chats || t.Chat == "") {
-			t.Session, t.Queue, t.Before = "", nil, ""
+		all = append(all, l)
+	}
+	s.mu.Unlock()
+	out := []Thread{}
+	for _, l := range all {
+		l.mu.Lock()
+		t, mine := l.Thread, l.sees(user)
+		l.mu.Unlock()
+		if mine && (chats || t.Chat == "") {
+			t = s.as(t, user)
+			t.Session, t.Queue, t.QueueBy, t.Before = "", nil, nil, ""
 			out = append(out, t)
 		}
 	}
@@ -418,8 +426,8 @@ func (s *Service) Create(user string, in New) (Thread, error) {
 	if err != nil {
 		return Thread{}, err
 	}
-	s.send(l, in.Text)
-	return l.now(), nil
+	s.send(l, user, in.Text)
+	return s.as(l.now(), user), nil
 }
 
 func (s *Service) make(user string, in New) (*live, error) {
@@ -479,7 +487,7 @@ func (s *Service) make(user string, in New) (*live, error) {
 
 // Send gives the agent another message. One that is at work gets it afterwards.
 func (s *Service) Send(user, id, text string) error {
-	l, err := s.get(user, id)
+	l, err := s.join(user, id)
 	if err != nil {
 		return err
 	}
@@ -489,18 +497,18 @@ func (s *Service) Send(user, id, text string) error {
 	if err := s.check(l.now()); err != nil {
 		return err
 	}
-	s.send(l, text)
+	s.send(l, user, text)
 	return nil
 }
 
-func (s *Service) send(l *live, text string) {
+func (s *Service) send(l *live, user, text string) {
 	l.mu.Lock()
 	if l.gone {
 		l.mu.Unlock()
 		return
 	}
 	if l.stop != nil {
-		l.Queue = append(l.Queue, text)
+		l.Queue, l.QueueBy = append(l.Queue, text), append(l.QueueBy, user)
 		l.save()
 		l.mu.Unlock()
 		return
@@ -510,9 +518,14 @@ func (s *Service) send(l *live, text string) {
 	l.State, l.Archived, l.Updated = Working, false, time.Now()
 	l.save()
 	l.mu.Unlock()
-	l.note(User, text)
+	item := Item{Kind: User, Text: text}
+	t := l.now()
+	if user != t.User {
+		item.By = s.called(user)
+	}
+	l.add(item)
 	go func() {
-		err := s.work(ctx, l, text)
+		err := s.work(ctx, l, s.from(t, user, text))
 		stopped := ctx.Err() != nil
 		cancel()
 		if err != nil && !stopped {
@@ -531,10 +544,16 @@ func (s *Service) send(l *live, text string) {
 				l.keep(it)
 			}
 		}
-		next := ""
-		if err == nil {
-			next = strings.Join(l.Queue, "\n\n")
-			l.Queue = nil
+		// What one person wrote meanwhile is one message. What others wrote waits for the next answer.
+		next, by := "", ""
+		if n := len(l.Queue); err == nil && n > 0 && len(l.QueueBy) == n {
+			by = l.QueueBy[0]
+			to := 1
+			for to < n && l.QueueBy[to] == by {
+				to++
+			}
+			next = strings.Join(l.Queue[:to], "\n\n")
+			l.Queue, l.QueueBy = slices.Clone(l.Queue[to:]), slices.Clone(l.QueueBy[to:])
 		}
 		l.State = Idle
 		if stopped {
@@ -548,7 +567,7 @@ func (s *Service) send(l *live, text string) {
 		close(l.ended)
 		l.mu.Unlock()
 		if next != "" {
-			s.send(l, next)
+			s.next(l, by, next)
 		}
 	}()
 }
@@ -685,9 +704,18 @@ func (s *Service) prepare(ctx context.Context, l *live) error {
 	return nil
 }
 
+// next sends what was written while the agent was at work, if that is still allowed.
+func (s *Service) next(l *live, user, text string) {
+	if t := l.now(); s.partOf(t, user) && s.check(t) == nil {
+		s.send(l, user, text)
+		return
+	}
+	l.set(func(t *Thread) { t.Queue, t.QueueBy = nil, nil })
+}
+
 // Stop ends what the agent is doing. The conversation can go on.
 func (s *Service) Stop(user, id string) error {
-	l, err := s.get(user, id)
+	l, err := s.join(user, id)
 	if err != nil {
 		return err
 	}
@@ -707,7 +735,7 @@ func (s *Service) Stop(user, id string) error {
 
 // Answer answers a question of the agent.
 func (s *Service) Answer(user, id string, a Answer) error {
-	l, err := s.get(user, id)
+	l, err := s.join(user, id)
 	if err != nil {
 		return err
 	}
@@ -812,6 +840,10 @@ func (s *Service) Delete(ctx context.Context, user, id string) error {
 // Forget removes everything of a user who was deleted.
 func (s *Service) Forget(ctx context.Context, user string) {
 	for _, t := range s.threads(user, true) {
+		if !t.Mine {
+			s.Unshare(user, t.ID)
+			continue
+		}
 		if err := s.Delete(ctx, user, t.ID); err != nil {
 			log.Printf("a conversation with an agent can't be deleted: %v", err)
 		}
@@ -821,7 +853,7 @@ func (s *Service) Forget(ctx context.Context, user string) {
 
 // Watch returns what changed in a conversation, and waits a while until something does.
 func (s *Service) Watch(ctx context.Context, user, id string, since int) (View, error) {
-	l, err := s.get(user, id)
+	l, err := s.see(user, id)
 	if err != nil {
 		return View{}, err
 	}
@@ -829,7 +861,7 @@ func (s *Service) Watch(ctx context.Context, user, id string, since int) (View, 
 	defer timer.Stop()
 	for {
 		l.mu.Lock()
-		if l.gone {
+		if l.gone || !l.sees(user) {
 			l.mu.Unlock()
 			return View{}, ErrNone
 		}
@@ -841,6 +873,7 @@ func (s *Service) Watch(ctx context.Context, user, id string, since int) (View, 
 		}
 		v, changed := l.view(since), l.changed
 		l.mu.Unlock()
+		v.Thread = s.as(v.Thread, user)
 		if v.Rev != since {
 			return v, nil
 		}

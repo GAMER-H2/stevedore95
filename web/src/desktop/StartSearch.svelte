@@ -53,6 +53,7 @@
     setting('keyboard', '', t`Keyboard Shortcuts`, 'keyboard shortcuts keys hotkeys'),
     setting('sounds', '', t`Sounds and Volume`, 'sounds volume audio mute'),
     setting('accounts', 'password', t`Change Password`, 'change password login'),
+    setting('accounts', 'sessions', t`Sessions`, 'sessions windows browsers logged in keep close tab'),
     setting('about', '', t`About Stevedore95`, 'about version system information'),
     ...(isAdmin() ? [
       setting('accounts', 'people', t`User Accounts`, 'user accounts people permissions'),

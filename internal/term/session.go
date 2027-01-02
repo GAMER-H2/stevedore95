@@ -97,7 +97,7 @@ func (s *session) add(p []byte, done bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.buf = append(s.buf, p...)
-	if over := len(s.buf) - maxReplay; over > 0 {
+	if over := len(s.buf) - maxReplay; over > maxReplay/2 { // not each time: that would copy all of it for each read
 		s.buf = append([]byte(nil), s.buf[over:]...)
 		s.base += over
 	}
@@ -182,38 +182,9 @@ func Join(ctx context.Context, ws *websocket.Conn, socket string, size Size) err
 	go func() {
 		defer c.Close() // ends the loop below
 		defer cancel()
-		for {
-			kind, msg, err := ws.Read(ctx)
-			if err != nil {
-				return
-			}
-			m := message{Data: msg}
-			if kind == websocket.MessageText {
-				if m = (message{}); json.Unmarshal(msg, &m.Size) != nil {
-					continue
-				}
-			}
-			if out.Encode(m) != nil {
-				return
-			}
-		}
+		listen(ctx, ws, func(m message) error { return out.Encode(m) })
 	}()
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(30 * time.Second):
-			}
-			pctx, stop := context.WithTimeout(ctx, 10*time.Second)
-			err := ws.Ping(pctx)
-			stop()
-			if err != nil {
-				cancel()
-				return
-			}
-		}
-	}()
+	go ping(ctx, ws, cancel)
 	buf := make([]byte, 32<<10)
 	for {
 		n, err := c.Read(buf)
@@ -225,6 +196,43 @@ func Join(ctx context.Context, ws *websocket.Conn, socket string, size Size) err
 		}
 		if err != nil {
 			return nil
+		}
+	}
+}
+
+// listen passes on what the browser sends, until it goes away.
+func listen(ctx context.Context, ws *websocket.Conn, each func(message) error) {
+	for {
+		kind, msg, err := ws.Read(ctx)
+		if err != nil {
+			return
+		}
+		m := message{Data: msg}
+		if kind == websocket.MessageText {
+			if m = (message{}); json.Unmarshal(msg, &m.Size) != nil {
+				continue
+			}
+		}
+		if each(m) != nil {
+			return
+		}
+	}
+}
+
+// ping notices a laptop that went to sleep.
+func ping(ctx context.Context, ws *websocket.Conn, gone func()) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(30 * time.Second):
+		}
+		pctx, stop := context.WithTimeout(ctx, 10*time.Second)
+		err := ws.Ping(pctx)
+		stop()
+		if err != nil {
+			gone()
+			return
 		}
 	}
 }

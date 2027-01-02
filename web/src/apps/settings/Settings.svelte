@@ -108,7 +108,7 @@
     {:else if tab === 'desktop'}<Desktop bind:form bind:size id={win.id} />
     {:else if tab === 'keyboard'}<Keyboard bind:keys={form.keys} />
     {:else if tab === 'sounds'}<Sounds bind:form id={win.id} />
-    {:else if tab === 'accounts'}<Accounts id={win.id} />
+    {:else if tab === 'accounts'}<Accounts bind:form id={win.id} />
     {:else if tab === 'apps'}<Apps bind:form id={win.id} />
     {:else if tab === 'server'}<Server bind:form id={win.id} />
     {:else}<About />{/if}

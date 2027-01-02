@@ -27,7 +27,7 @@ Source, issues, releases: https://github.com/GAMER-H2/stevedore95 (code of this 
 | `start`, `stop`, `restart` | the service; apps keep running |
 | `apps [start\|stop\|restart\|update\|logs NAME]`, `apps check`, `apps update --all` | Docker apps |
 | `containers` | every container and its app |
-| `update [check]` | installs a new version of Stevedore95; goes back by itself if that doesn't run |
+| `update [check]` | installs a new version of Stevedore95; goes back by itself if that doesn't run. It doesn't ask the people who have the desktop open, and ends their terminals: look at `api GET /api/affected` first |
 | `alerts [check]` | failing disks, failed backups and so on |
 | `backups [run NAME]` | |
 | `jobs [ID]` | long tasks and their output |
@@ -61,6 +61,8 @@ JSON over HTTP. As root, `stevedore95 api` acts as the owner through `/run/steve
 | `GET /api/recycle`, `POST /api/recycle` `{"paths"}`, `POST /api/recycle/restore`, `/delete` `{"ids"}` | the Recycle Bin. Prefer it to `rm` for files of the user; `left` in the answer lists what it couldn't take |
 | `GET /api/agents`, `POST /api/agents/threads` `{"agent","access","folder","text"}`, `GET /api/agents/threads/ID` | conversations with AI agents; `POST .../ID/send` `{"text"}` goes on with one |
 | `GET /api/messages`, `GET`, `POST /api/messages/channels/general` `{"text"}` | Messages, the chat of everyone on the server. Post only if the user asks for it: it appears under their name |
+| `GET /api/sessions`, `DELETE /api/sessions/ID` | who is logged in where, and what runs in their terminals. Deleting one closes its windows and terminals |
+| `PUT /api/agents/threads/ID/shared` `{"people":[{"user","part"}]}` | who else sees a conversation; `part` lets them write in it |
 | `GET /api/users`, `/api/alerts`, `/api/network`, `/api/tailscale` | |
 
 All of them: `internal/server/routes.go` in the source.

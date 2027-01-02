@@ -86,7 +86,16 @@ export function openWith(x: Thread, o: Agents): MenuItem[] {
   ]
 }
 
-export function threadMenu(x: Thread, show: () => void, changed: () => unknown): MenuItem[] {
+export function threadMenu(x: Thread, o: Agents, show: () => void, changed: () => unknown): MenuItem[] {
+  const stop = busy(x) && x.part ? [{ label: t`Stop`, run: async () => (await act(x, 'stop'), changed()) }] : []
+  if (!x.mine) {
+    const leave = async () => {
+      if (!(await confirm(t`Take ${x.title} out of your list? ${x.owner} can share it with you again.`, t`Leave Conversation`, t`Leave`))) return
+      await api('DELETE', `/agents/threads/${x.id}/shared`).catch((e) => showError(e, x.title))
+      changed()
+    }
+    return [{ label: t`Open`, bold: true, run: show }, ...stop, null, { label: t`Leave...`, run: leave }]
+  }
   const rename = async () => {
     const title = await prompt(t`New name:`, t`Rename`, x.title)
     if (title && (await edit(x, { title }))) changed()
@@ -99,8 +108,9 @@ export function threadMenu(x: Thread, show: () => void, changed: () => unknown):
   }
   return [
     { label: t`Open`, bold: true, run: show },
-    ...(busy(x) ? [{ label: t`Stop`, run: async () => (await act(x, 'stop'), changed()) }] : []),
+    ...stop,
     null,
+    ...(o.people.length ? [{ label: t`Share...`, run: () => open('shareThread', { x, people: o.people, done: changed }) }] : []),
     { label: t`Rename...`, run: rename },
     { label: x.archived ? t`Take Out of Archive` : t`Archive`, disabled: busy(x), run: async () => (await edit(x, { archived: !x.archived }), changed()) },
     { label: t`Delete...`, run: remove },

@@ -9,7 +9,7 @@ make release    # builds release/stevedore95.tar.gz and the offline installers
 make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, where the Updater finds it
 ```
 
-`make demo` also works on a Mac. Its Terminal is a real shell on your own machine.
+`make demo` also works on a Mac, and `go run ./dev/fakehost -data FOLDER` keeps what you did for the next start. Its Terminal is a real shell on your own machine.
 
 ## Layout
 
@@ -23,6 +23,8 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 | `internal/docker` | containers and compose files; `setup.go` reads and changes one service of a file and leaves the rest as it was written |
 | `internal/agents` | AI agents: `claude.go` and `codex.go` speak to their programs, `sandbox.go`, `egress.go` and `root.go` limit or allow what they reach, `chat.go` lets them answer in Messages |
 | `internal/messages` | channels, threads and pictures of Messages. An emoji is a GIF in `web/src/apps/messages/emojis`, and its file name is its name |
+| `internal/desks` | the session of each browser: its windows, terminals and who is there |
+| `internal/docs`, `internal/watch` | texts that several people write in; folders that tell when something in them changes |
 | `internal/fakehost`, `dev/fakehost` | the simulated server for tests and the demo |
 | `web/src/desktop` | the desktop itself: icons, taskbar, Start menu, window frames, logging on |
 | `web/src/apps` | what is inside the windows, one folder for each part |
@@ -37,7 +39,7 @@ make publish VERSION=v1.2.3 NOTES="What is new"    # puts a release on GitHub, w
 
 ## Adding things
 
-- **A window:** a component in `web/src/apps`, one line in `web/src/apps/index.ts`, and one with its title, icon and size in `web/src/lib/windows/apps.ts`. Then `openOnce('name')` opens it. To have it in the Start menu, add it to `web/src/lib/programs.ts`.
+- **A window:** a component in `web/src/apps`, one line in `web/src/apps/index.ts`, and one with its title, icon and size in `web/src/lib/windows/apps.ts`. Then `openOnce('name')` opens it. To have it in the Start menu, add it to `web/src/lib/programs.ts`. It comes back after the browser was closed if it sets `win.keep` to a function that returns its props, or has `lasting: true` in `apps.ts` if they never change.
 - **A setting:** a field in `Settings` or `Prefs` (one for each user) in `internal/store`, in `web/src/lib/types.ts`, and in the fitting tab in `web/src/apps/settings`. The form is saved as a whole.
 - **An address of the API:** a line in `internal/server/routes.go`. `api` is for admins, `anyone` for every user; check a limited user's folders with `allow`.
 - **Something slow:** start it with `s.Jobs.Start`, and follow it in the desktop with `follow`.
